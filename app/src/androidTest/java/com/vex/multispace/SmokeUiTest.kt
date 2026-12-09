@@ -88,7 +88,8 @@ class SmokeUiTest {
     rule.onNodeWithText(context.getString(R.string.perms_title)).assertExists()
     // From Android 10 these are not runtime permissions any more. The row has to say so, and the
     // screenshot is the evidence a person can look at.
-    rule.onNodeWithText(context.getString(R.string.perm_sms)).performScrollTo().assertExists()
+    // Scroll to the row after it, so the SMS row and its explanation are both fully in view.
+    rule.onNodeWithText(context.getString(R.string.perm_call_log)).performScrollTo().assertExists()
     capture("06-permissions-sms")
   }
 

@@ -76,3 +76,30 @@ uses this today".
 They are declared for completeness and for features that do not exist yet, not because anything
 uses them now: the app posts no notification and writes nothing outside its own folder. Play review
 cost does not apply here, since a device-owner app cannot be published publicly on Play.
+
+## Stage D: what changed
+
+1. **Back handling** (404808a, 826509c, 1cd00fc). A `BackHandler` walks the same parent chain the
+   on-screen arrow uses: permissions and logs to setup, isolation to its own space, everything else
+   to the spaces list. The route mapping lives in `parentRoute` so the main composable stays under
+   detekt's complexity limit. An instrumented test presses system back on the setup screen and
+   asserts the home screen comes back.
+2. **Version-aware permissions** (4dffda3, 26e3c4d). `PermissionCatalog` takes the device's
+   `sdkInt`. From Android 10 `READ_SMS`, `READ_CALL_LOG` and `WRITE_CALL_LOG` are listed as
+   ungrantable with the reason; below 10 they stay runtime permissions as the user asked. The
+   notification permission is a tap only from Android 13, where Android has it.
+3. **Android 15 gate** (68c9659, aca9ee0). A separate CI job runs the instrumented tests on API 35
+   and keeps both Compose captures and a real `screencap`, because a Compose capture is the app's
+   own surface and cannot show the system bars.
+4. **Edge-to-edge** (48fa2f3). The Android 15 screencap showed white status bar icons on the app's
+   near-white background, unreadable. The app never called `enableEdgeToEdge`, so on Android 15 it
+   never set the icon appearance for its light theme. Now it asks, which is what sets dark icons.
+
+## What remains
+
+- Package visibility: `<queries>` covers the store, Google services and launcher apps, which is what
+  the app uses today. Anything else would come back as a short list on Android 11+ rather than an
+  error, so a future feature that lists non-launcher packages needs its own `<queries>` entry.
+- Cold start moved from a 2731 ms median to 2210 ms on the emulator, but two runs of the identical
+  build differed by 230 ms, so that gap is not proof of a speedup. The proof that the binder work
+  left the main thread is `MainThreadDispatchTest`.
