@@ -1,0 +1,478 @@
+package com.vex.multispace.bridge
+
+import android.app.Activity
+import android.app.admin.DevicePolicyManager
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
+import android.content.ComponentName
+import android.content.pm.PackageManager
+import android.net.Uri
+import androidx.core.net.toUri
+import android.os.Build
+import android.os.Bundle
+import android.os.Message
+import android.os.Messenger
+import android.os.Process
+import android.os.UserManager
+import android.os.RemoteException
+import com.vex.multispace.admin.ProfilePostProvisioner
+
+/**
+ * Lives inside the managed profile. It is disabled in the primary profile by the manifest,
+ * and answers only when this copy really is the profile owner.
+ */
+class BridgeActivity : Activity() {
+
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+
+    val replyTo = readReplyMessenger()
+    val nonce = intent.getStringExtra(BridgeContract.EXTRA_NONCE)
+    if (replyTo == null || nonce.isNullOrBlank()) {
+      finish()
+      return
+    }
+
+    if (!callerIsOurPackage()) {
+      reply(replyTo, nonce, agentVerified = false, ok = false, errorCode = BridgeContract.ERR_SECURITY)
+      finish()
+      return
+    }
+
+    val policy = getSystemService(DevicePolicyManager::class.java)
+    if (policy == null || !policy.isProfileOwnerApp(packageName)) {
+      // The wrong copy was reached. Say so explicitly instead of failing silently.
+      reply(replyTo, nonce, agentVerified = false, ok = false, errorCode = BridgeContract.ERR_SECURITY)
+      finish()
+      return
+    }
+
+    val command = BridgeContract.parseCommand(intent.getStringExtra(BridgeContract.EXTRA_COMMAND))
+    if (command == null) {
+      reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_INVALID_ARGS)
+      finish()
+      return
+    }
+
+    execute(policy, command, replyTo, nonce)
+    finish()
+  }
+
+  private fun execute(
+    policy: DevicePolicyManager,
+    command: BridgeContract.Command,
+    replyTo: Messenger,
+    nonce: String,
+  ) {
+    val admin = ProfilePostProvisioner.adminComponent(this)
+    when (command) {
+      BridgeContract.Command.PING ->
+        reply(replyTo, nonce, agentVerified = true, ok = true, boolValue = true)
+
+      BridgeContract.Command.SETUP_PROFILE -> {
+        val name = BridgeContract.sanitizeName(intent.getStringExtra(BridgeContract.EXTRA_PROFILE_NAME))
+          ?: getString(com.vex.multispace.R.string.default_profile_name)
+        val ok = ProfilePostProvisioner.runIdempotentSetup(this, name)
+        reply(replyTo, nonce, agentVerified = true, ok = ok, errorCode = if (ok) null else BridgeContract.ERR_SECURITY)
+      }
+
+      BridgeContract.Command.ENABLE_SYSTEM_APP -> {
+        val target = intent.getStringExtra(BridgeContract.EXTRA_PACKAGE_NAME)
+        if (!BridgeContract.isValidPackageName(target)) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_INVALID_ARGS)
+          return
+        }
+        try {
+          policy.enableSystemApp(admin, target!!)
+          reply(replyTo, nonce, agentVerified = true, ok = true)
+        } catch (_: SecurityException) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_SECURITY)
+        } catch (_: IllegalArgumentException) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_INVALID_ARGS)
+        } catch (_: RuntimeException) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_UNEXPECTED)
+        }
+      }
+
+      BridgeContract.Command.OPEN_PLAY_STORE -> {
+        val target = intent.getStringExtra(BridgeContract.EXTRA_PACKAGE_NAME)
+        if (!BridgeContract.isValidPackageName(target)) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_INVALID_ARGS)
+          return
+        }
+        try {
+          policy.enableSystemApp(admin, BridgeContract.PLAY_STORE_PACKAGE)
+        } catch (_: SecurityException) {
+        } catch (_: IllegalArgumentException) {
+        } catch (_: RuntimeException) {
+        }
+
+        val market = Intent(Intent.ACTION_VIEW, "market://details?id=$target".toUri()).apply {
+          setPackage(BridgeContract.PLAY_STORE_PACKAGE)
+          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+          packageManager.resolveActivity(market, PackageManager.ResolveInfoFlags.of(0L))
+        } else {
+          @Suppress("DEPRECATION")
+          packageManager.resolveActivity(market, 0)
+        }
+        if (resolved == null) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_PLAY_STORE_UNAVAILABLE)
+          return
+        }
+        try {
+          startActivity(market)
+          reply(replyTo, nonce, agentVerified = true, ok = true)
+        } catch (_: ActivityNotFoundException) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_PLAY_STORE_UNAVAILABLE)
+        } catch (_: SecurityException) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_SECURITY)
+        } catch (_: RuntimeException) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_UNEXPECTED)
+        }
+      }
+
+      BridgeContract.Command.RENAME_PROFILE -> {
+        val name = BridgeContract.sanitizeName(intent.getStringExtra(BridgeContract.EXTRA_PROFILE_NAME))
+        if (name == null) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_INVALID_ARGS)
+          return
+        }
+        try {
+          policy.setProfileName(admin, name)
+          reply(replyTo, nonce, agentVerified = true, ok = true)
+        } catch (_: SecurityException) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_SECURITY)
+        } catch (_: RuntimeException) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_UNEXPECTED)
+        }
+      }
+
+      BridgeContract.Command.WIPE_PROFILE -> {
+        try {
+          // Reply first: wiping the profile kills this process.
+          reply(replyTo, nonce, agentVerified = true, ok = true)
+          policy.wipeData(0)
+        } catch (_: SecurityException) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_SECURITY)
+        } catch (_: RuntimeException) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_UNEXPECTED)
+        }
+      }
+
+      BridgeContract.Command.APPLY_ISOLATION -> {
+        val control = intent.getStringExtra(BridgeContract.EXTRA_CONTROL)
+        val enabled = intent.getBooleanExtra(BridgeContract.EXTRA_ENABLED, true)
+        val applied = applyIsolation(policy, admin, control, enabled)
+        if (applied) {
+          reply(replyTo, nonce, agentVerified = true, ok = true)
+        } else {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_UNSUPPORTED_CONTROL)
+        }
+      }
+
+      BridgeContract.Command.SET_SPACE_TIMEZONE -> {
+        val zoneId = intent.getStringExtra(BridgeContract.EXTRA_TIMEZONE)
+        val ok = zoneId != null && setTimeZone(policy, admin, zoneId)
+        if (ok) {
+          reply(replyTo, nonce, agentVerified = true, ok = true)
+        } else {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_UNSUPPORTED_CONTROL)
+        }
+      }
+
+      BridgeContract.Command.SET_SPACE_HOME -> {
+        val ok = try {
+          val filter = IntentFilter(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_HOME)
+            addCategory(Intent.CATEGORY_DEFAULT)
+          }
+          policy.clearPackagePersistentPreferredActivities(admin, packageName)
+          policy.addPersistentPreferredActivity(
+            admin,
+            filter,
+            ComponentName(this, com.vex.multispace.SpaceHomeActivity::class.java),
+          )
+          true
+        } catch (_: SecurityException) {
+          false
+        } catch (_: RuntimeException) {
+          false
+        }
+        if (ok) {
+          reply(replyTo, nonce, agentVerified = true, ok = true)
+        } else {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_UNSUPPORTED_CONTROL)
+        }
+      }
+
+      BridgeContract.Command.ENABLE_GOOGLE_PLAY -> {
+        // A profile owner may switch on system apps for its own user, one package at a time.
+        var storeReady = false
+        var refused = false
+        for (packageName in GOOGLE_PACKAGES) {
+          try {
+            policy.enableSystemApp(admin, packageName)
+            if (packageName == BridgeContract.PLAY_STORE) storeReady = true
+          } catch (_: IllegalArgumentException) {
+            // This phone does not carry that package.
+          } catch (_: SecurityException) {
+            refused = true
+          } catch (_: RuntimeException) {
+          }
+        }
+        if (refused && !storeReady) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_SECURITY)
+        } else {
+          reply(replyTo, nonce, agentVerified = true, ok = true, boolValue = storeReady)
+        }
+      }
+
+      BridgeContract.Command.OPEN_ADD_ACCOUNT -> {
+        val addAccount = Intent(android.provider.Settings.ACTION_ADD_ACCOUNT).apply {
+          putExtra(
+            android.provider.Settings.EXTRA_ACCOUNT_TYPES,
+            arrayOf(BridgeContract.GOOGLE_ACCOUNT_TYPE),
+          )
+          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        try {
+          startActivity(addAccount)
+          reply(replyTo, nonce, agentVerified = true, ok = true)
+        } catch (_: ActivityNotFoundException) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_NO_ACCOUNT_SCREEN)
+        } catch (_: SecurityException) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_SECURITY)
+        } catch (_: RuntimeException) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_UNEXPECTED)
+        }
+      }
+
+      BridgeContract.Command.CLONE_PACKAGE -> {
+        val target = intent.getStringExtra(BridgeContract.EXTRA_PACKAGE_NAME)
+        if (!BridgeContract.isValidPackageName(target)) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_INVALID_ARGS)
+          return
+        }
+        when (val outcome = installExisting(policy, admin, target!!)) {
+          CloneOutcome.ACCEPTED -> reply(replyTo, nonce, agentVerified = true, ok = true)
+          CloneOutcome.UNSUPPORTED ->
+            reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_CLONE_UNSUPPORTED)
+          CloneOutcome.REFUSED ->
+            reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_SECURITY)
+        }
+      }
+
+      BridgeContract.Command.UNINSTALL_APP -> {
+        val target = intent.getStringExtra(BridgeContract.EXTRA_PACKAGE_NAME)
+        if (!BridgeContract.isValidPackageName(target)) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_INVALID_ARGS)
+          return
+        }
+        try {
+          val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            packageManager.getApplicationInfo(target!!, PackageManager.ApplicationInfoFlags.of(0L))
+          } else {
+            @Suppress("DEPRECATION")
+            packageManager.getApplicationInfo(target!!, 0)
+          }
+          if ((info.flags and ApplicationInfo.FLAG_SYSTEM) != 0) {
+            reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_SECURITY)
+            return
+          }
+          startActivity(
+            Intent(Intent.ACTION_DELETE, Uri.fromParts("package", target, null))
+              .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+          )
+          reply(replyTo, nonce, agentVerified = true, ok = true)
+        } catch (_: PackageManager.NameNotFoundException) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_INVALID_ARGS)
+        } catch (_: SecurityException) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_SECURITY)
+        } catch (_: RuntimeException) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_UNEXPECTED)
+        }
+      }
+    }
+  }
+
+  /**
+   * Defence in depth on top of the signature permission: the command has to come from our own
+   * package. Returns true when the platform cannot say who launched this activity.
+   */
+  private fun callerIsOurPackage(): Boolean {
+    // The platform only reports the launching app from Android 14 on; below that the
+    // signature permission is the control that applies.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return true
+    val uid = launchedFromUid
+    if (uid == Process.INVALID_UID) return true
+    val launchedFrom = packageManager.getNameForUid(uid)?.substringBefore(':') ?: return true
+    return launchedFrom == packageName
+  }
+
+  private enum class CloneOutcome { ACCEPTED, UNSUPPORTED, REFUSED }
+
+  @Suppress("DEPRECATION")
+  private fun applyIsolation(
+    policy: DevicePolicyManager,
+    admin: ComponentName,
+    control: String?,
+    enabled: Boolean,
+  ): Boolean {
+    return try {
+      when (control) {
+        "SCREEN_CAPTURE" -> policy.setScreenCaptureDisabled(admin, enabled)
+        "CONTACT_SEARCH" -> policy.setCrossProfileContactsSearchDisabled(admin, enabled)
+        "CALLER_ID" -> policy.setCrossProfileCallerIdDisabled(admin, enabled)
+        "BLUETOOTH_CONTACTS" -> policy.setBluetoothContactSharingDisabled(admin, enabled)
+        "PROFILE_LOCK" -> setProfileLock(policy, admin, enabled)
+        "UNKNOWN_SOURCES_INSTALLS" -> {
+          if (enabled) {
+            policy.addUserRestriction(admin, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
+          } else {
+            policy.clearUserRestriction(admin, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
+          }
+        }
+        else -> return false
+      }
+      true
+    } catch (_: SecurityException) {
+      false
+    } catch (_: IllegalArgumentException) {
+      false
+    } catch (_: RuntimeException) {
+      false
+    }
+  }
+
+  @Suppress("DEPRECATION")
+  private fun setProfileLock(
+    policy: DevicePolicyManager,
+    admin: ComponentName,
+    enabled: Boolean,
+  ): Unit {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      policy.setRequiredPasswordComplexity(
+        if (enabled) {
+          DevicePolicyManager.PASSWORD_COMPLEXITY_MEDIUM
+        } else {
+          DevicePolicyManager.PASSWORD_COMPLEXITY_NONE
+        },
+      )
+    } else {
+      policy.setPasswordQuality(
+        admin,
+        if (enabled) {
+          DevicePolicyManager.PASSWORD_QUALITY_NUMERIC
+        } else {
+          DevicePolicyManager.PASSWORD_QUALITY_UNSPECIFIED
+        },
+      )
+    }
+  }
+
+  private fun setTimeZone(
+    policy: DevicePolicyManager,
+    admin: ComponentName,
+    zoneId: String,
+  ): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
+    return try {
+      policy.setSystemSetting(admin, "auto_time_zone", "0")
+      policy.setSystemSetting(admin, "time_zone", zoneId)
+      true
+    } catch (_: SecurityException) {
+      false
+    } catch (_: IllegalArgumentException) {
+      false
+    } catch (_: RuntimeException) {
+      false
+    }
+  }
+
+  private val GOOGLE_PACKAGES = listOf(
+    BridgeContract.PLAY_STORE,
+    BridgeContract.PLAY_SERVICES,
+    BridgeContract.GOOGLE_SERVICES_FRAMEWORK,
+  )
+
+  /**
+   * Installs a copy of a package that already exists on the phone into this profile.
+   *
+   * - A system app is switched on for this user with the device policy manager (API 21+).
+   * - Android 9+ can install an existing package as the profile owner
+   *   (DevicePolicyManager.installExistingPackage, API 28+).
+   * - PackageInstaller.installExistingPackage is deliberately not used: it requires
+   *   INSTALL_PACKAGES and com.android.permission.INSTALL_EXISTING_PACKAGES, which are system
+   *   permissions an ordinary profile owner never holds.
+   * - Android 7-8 have no public way to do this, so the caller is told to use the store instead.
+   */
+  private fun installExisting(
+    policy: DevicePolicyManager,
+    admin: android.content.ComponentName,
+    packageName: String,
+  ): CloneOutcome {
+    val enabledAsSystemApp = try {
+      policy.enableSystemApp(admin, packageName)
+      true
+    } catch (_: IllegalArgumentException) {
+      false
+    } catch (_: SecurityException) {
+      return CloneOutcome.REFUSED
+    } catch (_: RuntimeException) {
+      false
+    }
+    if (enabledAsSystemApp) return CloneOutcome.ACCEPTED
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+      return try {
+        if (policy.installExistingPackage(admin, packageName)) {
+          CloneOutcome.ACCEPTED
+        } else {
+          CloneOutcome.UNSUPPORTED
+        }
+      } catch (_: SecurityException) {
+        CloneOutcome.UNSUPPORTED
+      } catch (_: IllegalArgumentException) {
+        CloneOutcome.UNSUPPORTED
+      } catch (_: RuntimeException) {
+        CloneOutcome.UNSUPPORTED
+      }
+    }
+
+    return CloneOutcome.UNSUPPORTED
+  }
+
+  private fun readReplyMessenger(): Messenger? {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      intent.getParcelableExtra(BridgeContract.EXTRA_REPLY_TO, Messenger::class.java)
+    } else {
+      @Suppress("DEPRECATION")
+      intent.getParcelableExtra(BridgeContract.EXTRA_REPLY_TO)
+    }
+  }
+
+  private fun reply(
+    replyTo: Messenger,
+    nonce: String,
+    agentVerified: Boolean,
+    ok: Boolean,
+    boolValue: Boolean = false,
+    errorCode: String? = null,
+  ) {
+    val data = Bundle().apply {
+      putString(BridgeContract.REPLY_NONCE, nonce)
+      putBoolean(BridgeContract.REPLY_AGENT_VERIFIED, agentVerified)
+      putBoolean(BridgeContract.REPLY_OK, ok)
+      putBoolean(BridgeContract.REPLY_BOOL_VALUE, boolValue)
+      if (errorCode != null) putString(BridgeContract.REPLY_ERROR_CODE, errorCode)
+    }
+    try {
+      replyTo.send(Message.obtain().apply { this.data = data })
+    } catch (_: RemoteException) {
+    }
+  }
+}
