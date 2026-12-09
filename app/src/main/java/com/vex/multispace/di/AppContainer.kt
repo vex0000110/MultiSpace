@@ -1,0 +1,50 @@
+package com.vex.multispace.di
+
+import android.app.admin.DevicePolicyManager
+import android.content.Context
+import com.vex.multispace.bridge.ActivityHost
+import com.vex.multispace.bridge.MessengerProfileBridge
+import com.vex.multispace.data.AndroidPackageGateway
+import com.vex.multispace.data.AndroidPermissionGateway
+import com.vex.multispace.data.DiagnosticLog
+import com.vex.multispace.data.AndroidSetupInspector
+import com.vex.multispace.data.AndroidSpaceGateway
+import com.vex.multispace.domain.repository.PermissionsRepository
+import com.vex.multispace.domain.repository.SetupRepository
+import com.vex.multispace.domain.repository.SpaceCreationRepository
+import com.vex.multispace.domain.repository.SpaceRepository
+
+class AppContainer(context: Context) {
+
+  val appContext: Context = context.applicationContext
+
+  val activityHost = ActivityHost(appContext)
+  val spaceGateway = AndroidSpaceGateway(appContext)
+  val packageGateway = AndroidPackageGateway(appContext, spaceGateway)
+  val bridge = MessengerProfileBridge(appContext, activityHost)
+
+  val diagnosticLog = DiagnosticLog(appContext)
+
+  val permissionGateway = AndroidPermissionGateway(appContext, activityHost)
+  val permissionsRepository = PermissionsRepository(permissionGateway)
+
+  val setupInspector = AndroidSetupInspector(appContext, spaceGateway)
+  val setupRepository = SetupRepository(setupInspector)
+
+  val spaceRepository = SpaceRepository(spaceGateway, packageGateway, bridge)
+  val spaceCreationRepository = SpaceCreationRepository(spaceGateway, bridge)
+
+  /** True when this copy runs inside the managed profile. Resolved once: it cannot change. */
+  val isProfileOwnerCopy: Boolean by lazy {
+    val policy = appContext.getSystemService(DevicePolicyManager::class.java)
+    if (policy == null) {
+      false
+    } else {
+      try {
+        policy.isProfileOwnerApp(appContext.packageName)
+      } catch (_: RuntimeException) {
+        false
+      }
+    }
+  }
+}
