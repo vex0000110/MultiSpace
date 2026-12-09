@@ -22,6 +22,7 @@ android {
     targetSdk = 35
     versionCode = 1
     versionName = "1.0.0"
+    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
   signingConfigs {
@@ -40,10 +41,10 @@ android {
 
   buildTypes {
     release {
-      // R8 cannot finish inside this build sandbox, and a shrunk APK nobody could verify is worse
-      // than a plain one. Shrinking is switched off on purpose, not forgotten.
-      isMinifyEnabled = false
-      isShrinkResources = false
+      // Shrinking is on: CI builds the release, signs it and verifies the signature with apksigner,
+      // so a shrunk APK is checked before anyone installs it.
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       signingConfig = if (keystorePropertiesFile.exists()) {
         signingConfigs.getByName("release")
@@ -93,6 +94,11 @@ dependencies {
   implementation(libs.zxing.core)
 
   testImplementation(libs.junit)
+  androidTestImplementation(libs.androidx.test.ext.junit)
+  androidTestImplementation(libs.androidx.test.runner)
+  androidTestImplementation(platform(libs.androidx.compose.bom))
+  androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+  debugImplementation(libs.androidx.compose.ui.test.manifest)
   testImplementation(libs.kotlinx.coroutines.test)
 
   debugImplementation(libs.androidx.compose.ui.tooling)
