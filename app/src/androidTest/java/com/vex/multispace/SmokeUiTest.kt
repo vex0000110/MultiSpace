@@ -44,7 +44,7 @@ class SmokeUiTest {
   fun permissionsConsoleRenders() {
     openSetup()
     rule.onNodeWithText(context.getString(R.string.perms_open)).performClick()
-    rule.waitForIdle()
+    rule.onNodeWithText(context.getString(R.string.perms_title)).assertExists()
     capture("03-permissions")
   }
 
@@ -52,7 +52,7 @@ class SmokeUiTest {
   fun activityLogRenders() {
     openSetup()
     rule.onNodeWithText(context.getString(R.string.log_open)).performClick()
-    rule.waitForIdle()
+    rule.onNodeWithText(context.getString(R.string.log_title)).assertExists()
     capture("04-activity-log")
   }
 
