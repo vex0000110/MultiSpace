@@ -146,7 +146,7 @@ jobs:
           script: |
             ./gradlew :app:connectedDebugAndroidTest --no-daemon --stacktrace
             mkdir -p screenshots
-            adb pull /sdcard/Android/data/com.vex.multispace/files/screenshots screenshots || true
+            adb pull /sdcard/Download screenshots || true
             ls -l screenshots
       - name: Keep the screenshots and test reports
         if: always()

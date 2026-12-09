@@ -1,25 +1,22 @@
 package com.vex.multispace
 
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
+import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
-import java.io.FileOutputStream
 
 /**
- * The first real render of the app: launches the activity on an emulator, checks that the UI comes
- * up without crashing, walks into the screens reachable from the home screen, and saves a screenshot
- * of each so the result can be looked at instead of trusted.
+ * The first real render of the app: launches the activity on an emulator, checks that each screen
+ * comes up without crashing, and saves a screenshot of each so the result can be looked at instead
+ * of trusted. Screenshots go to /sdcard/Download through the shell so they survive the uninstall
+ * that follows the test run.
  */
 @RunWith(AndroidJUnit4::class)
 class SmokeUiTest {
@@ -36,35 +33,38 @@ class SmokeUiTest {
   }
 
   @Test
+  fun setupScreenRenders() {
+    openSetup()
+    capture("02-setup")
+  }
+
+  @Test
   fun permissionsConsoleRenders() {
+    openSetup()
+    rule.onNodeWithText(context.getString(R.string.perms_open)).performClick()
     rule.waitForIdle()
-    val label = context.getString(R.string.perms_open)
-    assertTrue("the permissions button is not on the home screen", open(label))
-    capture("02-permissions")
+    capture("03-permissions")
   }
 
   @Test
   fun activityLogRenders() {
+    openSetup()
+    rule.onNodeWithText(context.getString(R.string.log_open)).performClick()
     rule.waitForIdle()
-    val label = context.getString(R.string.log_open)
-    assertTrue("the activity log button is not on the home screen", open(label))
-    capture("03-activity-log")
+    capture("04-activity-log")
   }
 
-  private fun open(label: String): Boolean {
-    val found = rule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()
-    if (found) {
-      rule.onNodeWithText(label).performClick()
-      rule.waitForIdle()
-    }
-    return found
+  private fun openSetup() {
+    rule.waitForIdle()
+    rule.onNodeWithContentDescription(context.getString(R.string.setup_open)).performClick()
+    rule.waitForIdle()
   }
 
   private fun capture(name: String) {
-    val dir = File(context.getExternalFilesDir(null), "screenshots").apply { mkdirs() }
-    val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
-    FileOutputStream(File(dir, "$name.png")).use { out ->
-      bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
-    }
+    val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+    ParcelFileDescriptor
+      .AutoCloseInputStream(
+        ui.executeShellCommand("screencap -p /sdcard/Download/$name.png"),
+      ).close()
   }
 }
