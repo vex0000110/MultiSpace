@@ -69,6 +69,9 @@ interface ProfileBridge {
 interface PermissionGateway {
   val appPackage: String
 
+  /** The Android version the console is answering for, so a tap is only offered where it works. */
+  val sdkInt: Int
+
   fun declaredPermissions(): Set<String>
 
   fun probe(spec: PermissionSpec): PermissionProbe

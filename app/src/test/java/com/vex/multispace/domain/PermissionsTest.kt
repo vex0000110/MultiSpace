@@ -87,7 +87,7 @@ class PermissionsTest {
 
   @Test
   fun `sms and call log are declared as runtime permissions, on the user instruction`() {
-    val all = PermissionCatalog.all("com.vex.multispace")
+    val all = PermissionCatalog.all("com.vex.multispace", 28)
     for (permission in listOf(
       "android.permission.READ_SMS",
       "android.permission.READ_CALL_LOG",
@@ -103,8 +103,32 @@ class PermissionsTest {
   }
 
   @Test
+  fun `from android 10 sms and call log are shown as ungrantable, not as a tap`() {
+    val all = PermissionCatalog.all("com.vex.multispace", 34)
+    for (permission in listOf(
+      "android.permission.READ_SMS",
+      "android.permission.READ_CALL_LOG",
+      "android.permission.WRITE_CALL_LOG",
+    )) {
+      val spec = all.firstOrNull { it.permission == permission }
+      assertNotNull(permission, spec)
+      assertEquals(permission, PermissionKind.IMPOSSIBLE, spec!!.kind)
+      assertNull(spec.adbCommand)
+      assertNotNull(permission, spec.note)
+    }
+  }
+
+  @Test
+  fun `the notification permission only appears where android has it`() {
+    val old = PermissionCatalog.all("com.vex.multispace", 32).first { it.id == "notifications" }
+    assertEquals(PermissionKind.IMPOSSIBLE, old.kind)
+    val current = PermissionCatalog.all("com.vex.multispace", 33).first { it.id == "notifications" }
+    assertEquals(PermissionKind.RUNTIME, current.kind)
+  }
+
+  @Test
   fun `every adb only permission carries the exact command for this package`() {
-    val all = PermissionCatalog.all("com.vex.multispace")
+    val all = PermissionCatalog.all("com.vex.multispace", 34)
     val adb = all.filter { it.kind == PermissionKind.ADB_ONLY }
     assertTrue(adb.isNotEmpty())
     for (spec in adb) {
@@ -120,7 +144,7 @@ class PermissionsTest {
   fun `impossible permissions carry no adb command, because adb cannot grant them`() {
     val impossible =
       PermissionCatalog
-        .all("com.vex.multispace")
+        .all("com.vex.multispace", 34)
         .filter { it.kind == PermissionKind.IMPOSSIBLE }
     assertTrue(impossible.isNotEmpty())
     for (spec in impossible) {
@@ -131,20 +155,33 @@ class PermissionsTest {
 
   @Test
   fun `ids are unique so every row is one permission`() {
-    val ids = PermissionCatalog.all("com.vex.multispace").map { it.id }
+    val ids = PermissionCatalog.all("com.vex.multispace", 34).map { it.id }
     assertEquals(ids.size, ids.distinct().size)
   }
 
   @Test
   fun `runtime entries are exactly the runtime kind and never repeat`() {
-    val runtime = PermissionCatalog.runtime()
-    assertTrue(runtime.all { it.kind == PermissionKind.RUNTIME })
+    val runtime = PermissionCatalog.runtime(28)
+    // The notification permission does not exist before Android 13, so it is not grantable there.
+    assertTrue(runtime.filter { it.id != "notifications" }.all { it.kind == PermissionKind.RUNTIME })
     assertEquals(runtime.size, runtime.map { it.permission }.distinct().size)
   }
 
   @Test
+  fun `on a current version every declared runtime entry is listed once, and the ungrantable ones say why`() {
+    val runtime = PermissionCatalog.runtime(34)
+    assertEquals(runtime.size, runtime.map { it.permission }.distinct().size)
+    val ungrantable = runtime.filter { it.kind == PermissionKind.IMPOSSIBLE }
+    assertTrue(ungrantable.isNotEmpty())
+    for (spec in ungrantable) {
+      assertNotNull(spec.id, spec.note)
+      assertNull(spec.id, spec.adbCommand)
+    }
+  }
+
+  @Test
   fun `nothing claims to be used by a feature that does not exist yet`() {
-    for (spec in PermissionCatalog.all("com.vex.multispace")) {
+    for (spec in PermissionCatalog.all("com.vex.multispace", 34)) {
       assertNull(spec.id, spec.usedByFeature)
     }
   }

@@ -285,6 +285,7 @@ class FakeSetupGateway : SetupGateway {
 /** Permission state a test can set directly, with the same rules the real gateway applies. */
 class FakePermissionGateway : PermissionGateway {
   override val appPackage: String = "com.vex.multispace"
+  override var sdkInt: Int = 34
   var declared: Set<String> =
     setOf(
       "android.permission.POST_NOTIFICATIONS",

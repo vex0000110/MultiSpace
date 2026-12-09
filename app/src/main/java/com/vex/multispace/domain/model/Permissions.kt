@@ -79,19 +79,38 @@ object PermissionPolicy {
  * adb commands carry the real package name.
  */
 object PermissionCatalog {
-  fun all(packageName: String): List<PermissionSpec> =
-    runtime() + special() + adbOnly(packageName) +
+  fun all(
+    packageName: String,
+    sdkInt: Int,
+  ): List<PermissionSpec> =
+    runtime(sdkInt) + special() + adbOnly(packageName) +
       impossible()
 
-  /** Declared in the manifest and grantable by a tap. */
-  fun runtime(): List<PermissionSpec> =
+  /**
+   * Declared in the manifest and grantable by a tap, on this Android version.
+   *
+   * Three of these stopped being ordinary runtime permissions in Android 10, and the notification
+   * permission did not exist before Android 13. The catalog answers for the version it is given
+   * instead of offering a tap the system will silently refuse.
+   */
+  fun runtime(sdkInt: Int): List<PermissionSpec> =
     listOf(
-      PermissionSpec(
-        id = "notifications",
-        permission = "android.permission.POST_NOTIFICATIONS",
-        kind = PermissionKind.RUNTIME,
-        usedByFeature = null,
-      ),
+      if (sdkInt >= 33) {
+        PermissionSpec(
+          id = "notifications",
+          permission = "android.permission.POST_NOTIFICATIONS",
+          kind = PermissionKind.RUNTIME,
+          usedByFeature = null,
+        )
+      } else {
+        PermissionSpec(
+          id = "notifications",
+          permission = "android.permission.POST_NOTIFICATIONS",
+          kind = PermissionKind.IMPOSSIBLE,
+          usedByFeature = null,
+          note = "Android only asks about notifications from version 13. This phone has no such permission.",
+        )
+      },
       PermissionSpec(
         id = "accounts",
         permission = "android.permission.GET_ACCOUNTS",
@@ -116,25 +135,37 @@ object PermissionCatalog {
         kind = PermissionKind.RUNTIME,
         usedByFeature = null,
       ),
-      PermissionSpec(
-        id = "sms",
-        permission = "android.permission.READ_SMS",
-        kind = PermissionKind.RUNTIME,
-        usedByFeature = null,
-      ),
-      PermissionSpec(
-        id = "call_log",
-        permission = "android.permission.READ_CALL_LOG",
-        kind = PermissionKind.RUNTIME,
-        usedByFeature = null,
-      ),
-      PermissionSpec(
-        id = "write_call_log",
-        permission = "android.permission.WRITE_CALL_LOG",
-        kind = PermissionKind.RUNTIME,
-        usedByFeature = null,
-      ),
+      restricted(id = "sms", permission = "android.permission.READ_SMS", sdkInt = sdkInt),
+      restricted(id = "call_log", permission = "android.permission.READ_CALL_LOG", sdkInt = sdkInt),
+      restricted(id = "write_call_log", permission = "android.permission.WRITE_CALL_LOG", sdkInt = sdkInt),
     )
+
+  /**
+   * A declared permission that Android stopped handing to ordinary apps in version 10: from there
+   * only the phone's default SMS or dialler app can hold it, so no tap and no dialog can grant it.
+   * Below version 10 it is an ordinary runtime permission.
+   */
+  private fun restricted(
+    id: String,
+    permission: String,
+    sdkInt: Int,
+  ): PermissionSpec =
+    if (sdkInt >= 29) {
+      PermissionSpec(
+        id = id,
+        permission = permission,
+        kind = PermissionKind.IMPOSSIBLE,
+        usedByFeature = null,
+        note = "Android 10 and later only give this to the phone's default SMS or dialler app. Nothing on this screen can grant it.",
+      )
+    } else {
+      PermissionSpec(
+        id = id,
+        permission = permission,
+        kind = PermissionKind.RUNTIME,
+        usedByFeature = null,
+      )
+    }
 
   /** Declared, and switched on from a Settings screen the user opens. */
   fun special(): List<PermissionSpec> =

@@ -33,6 +33,8 @@ class AndroidPermissionGateway(
 
   override val appPackage: String = context.packageName
 
+  override val sdkInt: Int get() = Build.VERSION.SDK_INT
+
   private val declared: Set<String> by lazy {
     try {
       val info =

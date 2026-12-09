@@ -12,7 +12,7 @@ class PermissionsRepository(
   private val gateway: PermissionGateway,
 ) {
   fun load(): List<PermissionRow> =
-    PermissionCatalog.all(gateway.appPackage).map { spec ->
+    PermissionCatalog.all(gateway.appPackage, gateway.sdkInt).map { spec ->
       PermissionRow(spec = spec, state = PermissionPolicy.state(spec.kind, gateway.probe(spec)))
     }
 
