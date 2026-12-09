@@ -178,7 +178,7 @@ jobs:
             | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Run the instrumented tests with the device in Arabic
+      - name: Run the instrumented tests with the app in Arabic
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -187,21 +187,15 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            # Put the whole device into Arabic (Egypt) and reboot so the framework picks it up.
-            adb root || true
-            sleep 3
-            adb shell "setprop persist.sys.locale ar-EG"
-            adb shell "setprop persist.sys.language ar"
-            adb shell "setprop persist.sys.country EG"
-            adb reboot || true
-            adb wait-for-device
-            for i in $(seq 1 90); do
-              if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
-              sleep 3
-            done
-            echo "device locale: $(adb shell getprop persist.sys.locale | tr -d '\r')"
-            ./gradlew :app:connectedDebugAndroidTest --no-daemon --stacktrace \
-              -Pandroid.testInstrumentationRunnerArguments.expectLocale=ar
+            # Build both APKs, install them by hand, then put the app itself into Arabic (Egypt)
+            # with the per-app locale API. No reboot: rebooting kills the emulator the action owns.
+            ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --stacktrace
+            adb install -r -t app/build/outputs/apk/debug/app-debug.apk
+            adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell cmd locale set-app-locales com.vex.multispace --user 0 --locales ar-EG
+            adb shell cmd locale get-app-locales com.vex.multispace --user 0
+            adb shell am instrument -w -e expectLocale ar \
+              com.vex.multispace.test/androidx.test.runner.AndroidJUnitRunner
             mkdir -p screenshots-ar
             adb pull /sdcard/Download screenshots-ar || true
             ls -l screenshots-ar
