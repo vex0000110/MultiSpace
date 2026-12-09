@@ -1,0 +1,170 @@
+package com.vex.multispace.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.vex.multispace.R
+import com.vex.multispace.domain.model.DomainError
+import com.vex.multispace.domain.model.IsolationControl
+import com.vex.multispace.domain.model.IsolationSupport
+import com.vex.multispace.ui.components.ErrorBanner
+import com.vex.multispace.ui.components.domainErrorText
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun IsolationScreen(
+  support: (IsolationControl) -> IsolationSupport,
+  applied: Set<IsolationControl>,
+  error: DomainError?,
+  onToggle: (IsolationControl, Boolean) -> Unit,
+  onUseSpaceHome: () -> Unit,
+  onApplyTimeZone: () -> Unit,
+  onSuspendPersonal: (Boolean) -> Unit,
+  onDismissError: () -> Unit,
+  onBack: () -> Unit,
+) {
+  Scaffold(
+    topBar = {
+      TopAppBar(
+        title = { Text(stringResource(R.string.isolation_title)) },
+        navigationIcon = {
+          IconButton(onClick = onBack) {
+            Icon(
+              Icons.AutoMirrored.Filled.ArrowBack,
+              contentDescription = stringResource(R.string.action_back),
+            )
+          }
+        },
+      )
+    },
+  ) { padding ->
+    Column(
+      modifier = Modifier
+        .fillMaxSize()
+        .padding(padding)
+        .verticalScroll(rememberScrollState())
+        .padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      Text(
+        text = stringResource(R.string.isolation_body),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      if (error != null) {
+        ErrorBanner(text = domainErrorText(error))
+        TextButton(onClick = onDismissError) { Text(stringResource(R.string.action_dismiss)) }
+      }
+
+      for (control in IsolationControl.entries) {
+        val state = support(control)
+        HorizontalDivider()
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(
+              text = controlLabel(control),
+              style = MaterialTheme.typography.bodyLarge,
+              modifier = Modifier.weight(1f),
+            )
+            when (state) {
+              IsolationSupport.AVAILABLE -> Switch(
+                checked = control in applied,
+                onCheckedChange = { checked ->
+                  when (control) {
+                    IsolationControl.SPACE_HOME -> if (checked) onUseSpaceHome()
+                    IsolationControl.SPACE_TIMEZONE -> if (checked) onApplyTimeZone()
+                    IsolationControl.SUSPEND_PERSONAL_APPS -> onSuspendPersonal(checked)
+                    else -> onToggle(control, checked)
+                  }
+                },
+              )
+              else -> Text(
+                text = supportLabel(state),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+          }
+          Text(
+            text = controlDescription(control),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun controlLabel(control: IsolationControl): String = stringResource(
+  when (control) {
+    IsolationControl.SCREEN_CAPTURE -> R.string.iso_screen_capture
+    IsolationControl.CONTACT_SEARCH -> R.string.iso_contact_search
+    IsolationControl.CALLER_ID -> R.string.iso_caller_id
+    IsolationControl.BLUETOOTH_CONTACTS -> R.string.iso_bluetooth
+    IsolationControl.CLIPBOARD -> R.string.iso_clipboard
+    IsolationControl.PROFILE_LOCK -> R.string.iso_profile_lock
+    IsolationControl.SPACE_HOME -> R.string.iso_space_home
+    IsolationControl.UNKNOWN_SOURCES_INSTALLS -> R.string.iso_unknown_sources
+    IsolationControl.SPACE_TIMEZONE -> R.string.iso_timezone
+    IsolationControl.FULL_DISABLE -> R.string.iso_full_disable
+    IsolationControl.SUSPEND_PERSONAL_APPS -> R.string.iso_suspend_personal
+    IsolationControl.SPACE_LOCALE -> R.string.iso_locale
+  },
+)
+
+@Composable
+private fun controlDescription(control: IsolationControl): String = stringResource(
+  when (control) {
+    IsolationControl.SCREEN_CAPTURE -> R.string.iso_screen_capture_body
+    IsolationControl.CONTACT_SEARCH -> R.string.iso_contact_search_body
+    IsolationControl.CALLER_ID -> R.string.iso_caller_id_body
+    IsolationControl.BLUETOOTH_CONTACTS -> R.string.iso_bluetooth_body
+    IsolationControl.CLIPBOARD -> R.string.iso_clipboard_body
+    IsolationControl.PROFILE_LOCK -> R.string.iso_profile_lock_body
+    IsolationControl.SPACE_HOME -> R.string.iso_space_home_body
+    IsolationControl.UNKNOWN_SOURCES_INSTALLS -> R.string.iso_unknown_sources_body
+    IsolationControl.SPACE_TIMEZONE -> R.string.iso_timezone_body
+    IsolationControl.FULL_DISABLE -> R.string.iso_full_disable_body
+    IsolationControl.SUSPEND_PERSONAL_APPS -> R.string.iso_suspend_personal_body
+    IsolationControl.SPACE_LOCALE -> R.string.iso_locale_body
+  },
+)
+
+@Composable
+private fun supportLabel(state: IsolationSupport): String = stringResource(
+  when (state) {
+    IsolationSupport.AVAILABLE -> R.string.support_available
+    IsolationSupport.NEEDS_ANDROID_9 -> R.string.support_needs_9
+    IsolationSupport.NEEDS_ANDROID_10 -> R.string.support_needs_10
+    IsolationSupport.NEEDS_ANDROID_12 -> R.string.support_needs_12
+    IsolationSupport.PROFILE_ONLY -> R.string.support_profile_only
+    IsolationSupport.OUT_OF_REACH -> R.string.support_out_of_reach
+  },
+)
