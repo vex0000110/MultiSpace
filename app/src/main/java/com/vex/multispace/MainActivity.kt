@@ -89,6 +89,8 @@ private const val ROUTE_LOGS = "logs"
 private fun parentRoute(route: String): String =
   when (route) {
     ROUTE_PERMISSIONS, ROUTE_LOGS -> ROUTE_SETUP
+    // The isolation screen's own back arrow returns to the space it belongs to.
+    ROUTE_ISOLATION -> ROUTE_DETAIL
     else -> ROUTE_SPACES
   }
 
