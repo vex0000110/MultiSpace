@@ -9,7 +9,6 @@ import org.junit.Test
 
 /** The bridge is the only cross-profile entry point, so its input checks are tested directly. */
 class BridgeContractTest {
-
   @Test
   fun `only known commands parse`() {
     assertEquals(BridgeContract.Command.PING, BridgeContract.parseCommand("PING"))

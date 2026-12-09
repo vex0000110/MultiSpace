@@ -14,9 +14,11 @@ import org.junit.Test
 
 /** The permission state machine and the catalog behind the console. */
 class PermissionsTest {
-
-  private fun probe(granted: Boolean, asked: Boolean, canAsk: Boolean) =
-    PermissionProbe(granted = granted, askedBefore = asked, canAskAgain = canAsk)
+  private fun probe(
+    granted: Boolean,
+    asked: Boolean,
+    canAsk: Boolean,
+  ) = PermissionProbe(granted = granted, askedBefore = asked, canAskAgain = canAsk)
 
   @Test
   fun `a runtime permission starts as never asked`() {
@@ -116,8 +118,10 @@ class PermissionsTest {
 
   @Test
   fun `impossible permissions carry no adb command, because adb cannot grant them`() {
-    val impossible = PermissionCatalog.all("com.vex.multispace")
-      .filter { it.kind == PermissionKind.IMPOSSIBLE }
+    val impossible =
+      PermissionCatalog
+        .all("com.vex.multispace")
+        .filter { it.kind == PermissionKind.IMPOSSIBLE }
     assertTrue(impossible.isNotEmpty())
     for (spec in impossible) {
       assertNull(spec.id, spec.adbCommand)

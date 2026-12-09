@@ -32,7 +32,6 @@ enum class IsolationSupport {
  * rather than quietly skipped.
  */
 object IsolationPolicy {
-
   fun support(
     control: IsolationControl,
     spaceType: SpaceType,
@@ -43,58 +42,66 @@ object IsolationPolicy {
     return when (control) {
       // Device policy calls act on the caller's own user, so a profile owner can only harden
       // the profile it owns, never a secondary user.
-      IsolationControl.SCREEN_CAPTURE -> if (isProfile) {
-        IsolationSupport.AVAILABLE
-      } else {
-        IsolationSupport.PROFILE_ONLY
-      }
+      IsolationControl.SCREEN_CAPTURE ->
+        if (isProfile) {
+          IsolationSupport.AVAILABLE
+        } else {
+          IsolationSupport.PROFILE_ONLY
+        }
 
-      IsolationControl.CONTACT_SEARCH -> if (isProfile) {
-        IsolationSupport.AVAILABLE
-      } else {
-        IsolationSupport.PROFILE_ONLY
-      }
+      IsolationControl.CONTACT_SEARCH ->
+        if (isProfile) {
+          IsolationSupport.AVAILABLE
+        } else {
+          IsolationSupport.PROFILE_ONLY
+        }
 
-      IsolationControl.CALLER_ID -> if (isProfile) {
-        IsolationSupport.AVAILABLE
-      } else {
-        IsolationSupport.PROFILE_ONLY
-      }
+      IsolationControl.CALLER_ID ->
+        if (isProfile) {
+          IsolationSupport.AVAILABLE
+        } else {
+          IsolationSupport.PROFILE_ONLY
+        }
 
-      IsolationControl.BLUETOOTH_CONTACTS -> if (isProfile) {
-        IsolationSupport.AVAILABLE
-      } else {
-        IsolationSupport.PROFILE_ONLY
-      }
+      IsolationControl.BLUETOOTH_CONTACTS ->
+        if (isProfile) {
+          IsolationSupport.AVAILABLE
+        } else {
+          IsolationSupport.PROFILE_ONLY
+        }
 
       // Android has no public API for cross-profile clipboard control.
       IsolationControl.CLIPBOARD -> IsolationSupport.OUT_OF_REACH
 
       // A profile can carry its own lock on every version we support; 12 only adds complexity
       // rules on top of it.
-      IsolationControl.PROFILE_LOCK -> if (isProfile) {
-        IsolationSupport.AVAILABLE
-      } else {
-        IsolationSupport.PROFILE_ONLY
-      }
+      IsolationControl.PROFILE_LOCK ->
+        if (isProfile) {
+          IsolationSupport.AVAILABLE
+        } else {
+          IsolationSupport.PROFILE_ONLY
+        }
 
-      IsolationControl.SPACE_HOME -> if (isProfile) {
-        IsolationSupport.AVAILABLE
-      } else {
-        IsolationSupport.PROFILE_ONLY
-      }
+      IsolationControl.SPACE_HOME ->
+        if (isProfile) {
+          IsolationSupport.AVAILABLE
+        } else {
+          IsolationSupport.PROFILE_ONLY
+        }
 
-      IsolationControl.UNKNOWN_SOURCES_INSTALLS -> if (isProfile) {
-        IsolationSupport.AVAILABLE
-      } else {
-        IsolationSupport.PROFILE_ONLY
-      }
+      IsolationControl.UNKNOWN_SOURCES_INSTALLS ->
+        if (isProfile) {
+          IsolationSupport.AVAILABLE
+        } else {
+          IsolationSupport.PROFILE_ONLY
+        }
 
-      IsolationControl.SPACE_TIMEZONE -> when {
-        !isProfile -> IsolationSupport.PROFILE_ONLY
-        sdkInt >= 28 -> IsolationSupport.AVAILABLE
-        else -> IsolationSupport.NEEDS_ANDROID_9
-      }
+      IsolationControl.SPACE_TIMEZONE ->
+        when {
+          !isProfile -> IsolationSupport.PROFILE_ONLY
+          sdkInt >= 28 -> IsolationSupport.AVAILABLE
+          else -> IsolationSupport.NEEDS_ANDROID_9
+        }
 
       // Public Android can enable a profile but not disable one: quiet mode is the strongest
       // switch there is, and it is already on the spaces screen.
@@ -102,18 +109,23 @@ object IsolationPolicy {
 
       // Suspending the personal side happens in the parent user, so it needs the device owner
       // and has nothing to do with which space is open.
-      IsolationControl.SUSPEND_PERSONAL_APPS -> when {
-        !isDeviceOwner -> IsolationSupport.OUT_OF_REACH
-        sdkInt >= 24 -> IsolationSupport.AVAILABLE
-        else -> IsolationSupport.OUT_OF_REACH
-      }
+      IsolationControl.SUSPEND_PERSONAL_APPS ->
+        when {
+          !isDeviceOwner -> IsolationSupport.OUT_OF_REACH
+          sdkInt >= 24 -> IsolationSupport.AVAILABLE
+          else -> IsolationSupport.OUT_OF_REACH
+        }
 
       // Per-user locale has no public API; LocaleManager only covers our own app.
       IsolationControl.SPACE_LOCALE -> IsolationSupport.OUT_OF_REACH
     }
   }
 
-  fun availableFor(spaceType: SpaceType, sdkInt: Int, isDeviceOwner: Boolean): List<IsolationControl> =
+  fun availableFor(
+    spaceType: SpaceType,
+    sdkInt: Int,
+    isDeviceOwner: Boolean,
+  ): List<IsolationControl> =
     IsolationControl.entries.filter {
       support(it, spaceType, sdkInt, isDeviceOwner) == IsolationSupport.AVAILABLE
     }

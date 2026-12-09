@@ -105,7 +105,9 @@ fun SpaceDetailScreen(
   ) { padding ->
     LazyColumn(
       modifier = Modifier.fillMaxSize().padding(padding),
-      contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+      contentPadding =
+        androidx.compose.foundation.layout
+          .PaddingValues(16.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       item {
@@ -115,20 +117,22 @@ fun SpaceDetailScreen(
         ) {
           Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-              text = stringResource(
-                if (space.type == SpaceType.MANAGED_PROFILE) R.string.badge_profile else R.string.badge_user,
-              ),
+              text =
+                stringResource(
+                  if (space.type == SpaceType.MANAGED_PROFILE) R.string.badge_profile else R.string.badge_user,
+                ),
               style = MaterialTheme.typography.labelLarge,
               color = MaterialTheme.colorScheme.primary,
             )
             Text(
-              text = stringResource(
-                when {
-                  space.isPaused -> R.string.state_paused
-                  space.isActive -> R.string.state_running
-                  else -> R.string.state_stopped
-                },
-              ),
+              text =
+                stringResource(
+                  when {
+                    space.isPaused -> R.string.state_paused
+                    space.isActive -> R.string.state_running
+                    else -> R.string.state_stopped
+                  },
+                ),
               style = MaterialTheme.typography.bodyMedium,
             )
             Row(
@@ -198,13 +202,20 @@ fun SpaceDetailScreen(
 
         when (apps) {
           is UiState.Loading -> item { LoadingBlock(text = stringResource(R.string.detail_apps_loading)) }
-          is UiState.Failure -> item { EmptyBlock(stringResource(R.string.detail_apps_title), domainErrorText(apps.error)) }
-          is UiState.Empty -> item {
-            EmptyBlock(
-              title = stringResource(R.string.detail_apps_title),
-              body = stringResource(R.string.detail_apps_empty),
-            )
-          }
+          is UiState.Failure ->
+            item {
+              EmptyBlock(
+                stringResource(R.string.detail_apps_title),
+                domainErrorText(apps.error),
+              )
+            }
+          is UiState.Empty ->
+            item {
+              EmptyBlock(
+                title = stringResource(R.string.detail_apps_title),
+                body = stringResource(R.string.detail_apps_empty),
+              )
+            }
           is UiState.Success -> {
             if (apps.data.isEmpty()) {
               item {
@@ -272,25 +283,28 @@ fun SpaceDetailScreen(
           )
         }
 
-        val installing = install.entries.filter {
-          it.value !is AppInstallState.Installed && it.value !is AppInstallState.Failed
-        }
+        val installing =
+          install.entries.filter {
+            it.value !is AppInstallState.Installed && it.value !is AppInstallState.Failed
+          }
         if (installing.isNotEmpty()) {
           item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
               for ((packageName, state) in installing) {
                 Text(
-                  text = packageName + " - " + stringResource(
-                    when (state) {
-                      AppInstallState.Requested -> R.string.detail_install_requested
-                      AppInstallState.WaitingForUser -> R.string.detail_install_waiting
-                      AppInstallState.Verifying -> R.string.detail_install_verifying
-                      AppInstallState.TimedOut -> R.string.detail_install_timeout
-                      AppInstallState.Installed -> R.string.detail_install_installed
-                      is AppInstallState.Failed -> R.string.detail_install_failed
-                      AppInstallState.Idle -> R.string.detail_install_requested
-                    },
-                  ),
+                  text =
+                    packageName + " - " +
+                      stringResource(
+                        when (state) {
+                          AppInstallState.Requested -> R.string.detail_install_requested
+                          AppInstallState.WaitingForUser -> R.string.detail_install_waiting
+                          AppInstallState.Verifying -> R.string.detail_install_verifying
+                          AppInstallState.TimedOut -> R.string.detail_install_timeout
+                          AppInstallState.Installed -> R.string.detail_install_installed
+                          is AppInstallState.Failed -> R.string.detail_install_failed
+                          AppInstallState.Idle -> R.string.detail_install_requested
+                        },
+                      ),
                   style = MaterialTheme.typography.bodySmall,
                   color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -378,26 +392,32 @@ fun SpaceDetailScreen(
 }
 
 @Composable
-private fun googleStatusText(state: GoogleSetup): String = when (state) {
-  GoogleSetup.Unknown -> stringResource(R.string.google_status_unknown)
-  GoogleSetup.Working -> stringResource(R.string.google_status_working)
-  GoogleSetup.StoreReady -> stringResource(R.string.google_status_ready)
-  GoogleSetup.StoreMissing -> stringResource(R.string.google_status_missing)
-  is GoogleSetup.Failed -> domainErrorText(state.error)
-}
+private fun googleStatusText(state: GoogleSetup): String =
+  when (state) {
+    GoogleSetup.Unknown -> stringResource(R.string.google_status_unknown)
+    GoogleSetup.Working -> stringResource(R.string.google_status_working)
+    GoogleSetup.StoreReady -> stringResource(R.string.google_status_ready)
+    GoogleSetup.StoreMissing -> stringResource(R.string.google_status_missing)
+    is GoogleSetup.Failed -> domainErrorText(state.error)
+  }
 
 @Composable
-private fun cloneStatusText(state: CloneState): String? = when (state) {
-  CloneState.Idle -> null
-  is CloneState.Requesting -> stringResource(R.string.clone_requested)
-  is CloneState.WaitingForInstall -> stringResource(R.string.clone_waiting)
-  is CloneState.Installed -> stringResource(R.string.clone_installed)
-  is CloneState.Unsupported -> stringResource(R.string.clone_unsupported)
-  is CloneState.Failed -> domainErrorText(state.error)
-}
+private fun cloneStatusText(state: CloneState): String? =
+  when (state) {
+    CloneState.Idle -> null
+    is CloneState.Requesting -> stringResource(R.string.clone_requested)
+    is CloneState.WaitingForInstall -> stringResource(R.string.clone_waiting)
+    is CloneState.Installed -> stringResource(R.string.clone_installed)
+    is CloneState.Unsupported -> stringResource(R.string.clone_unsupported)
+    is CloneState.Failed -> domainErrorText(state.error)
+  }
 
 @Composable
-private fun AppRow(app: SpaceApp, trailing: String, onClick: () -> Unit) {
+private fun AppRow(
+  app: SpaceApp,
+  trailing: String,
+  onClick: () -> Unit,
+) {
   Card(
     modifier = Modifier.fillMaxWidth(),
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),

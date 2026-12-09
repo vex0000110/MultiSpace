@@ -60,11 +60,12 @@ fun CreateSpaceScreen(
     },
   ) { padding ->
     Column(
-      modifier = Modifier
-        .fillMaxSize()
-        .padding(padding)
-        .verticalScroll(rememberScrollState())
-        .padding(16.dp),
+      modifier =
+        Modifier
+          .fillMaxSize()
+          .padding(padding)
+          .verticalScroll(rememberScrollState())
+          .padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       Text(
@@ -82,14 +83,15 @@ fun CreateSpaceScreen(
 
         is CreationState.Blocked -> {
           ErrorBanner(
-            text = stringResource(
-              when (state.reason) {
-                BlockReason.FEATURE_MISSING -> R.string.create_blocked_feature
-                BlockReason.PROVISIONING_DISALLOWED -> R.string.create_blocked_provisioning
-                BlockReason.POLICY_RESTRICTION -> R.string.create_blocked_policy
-                BlockReason.FOREIGN_PROFILE -> R.string.create_blocked_foreign
-              },
-            ),
+            text =
+              stringResource(
+                when (state.reason) {
+                  BlockReason.FEATURE_MISSING -> R.string.create_blocked_feature
+                  BlockReason.PROVISIONING_DISALLOWED -> R.string.create_blocked_provisioning
+                  BlockReason.POLICY_RESTRICTION -> R.string.create_blocked_policy
+                  BlockReason.FOREIGN_PROFILE -> R.string.create_blocked_foreign
+                },
+              ),
           )
           SecondaryAction(text = stringResource(R.string.create_retry), onClick = onRetry)
         }
@@ -121,11 +123,12 @@ fun CreateSpaceScreen(
 
           InfoCard(
             title = stringResource(R.string.create_user_title),
-            body = if (state.canCreateUser) {
-              stringResource(R.string.create_user_body)
-            } else {
-              stringResource(R.string.create_user_unavailable)
-            },
+            body =
+              if (state.canCreateUser) {
+                stringResource(R.string.create_user_body)
+              } else {
+                stringResource(R.string.create_user_unavailable)
+              },
             action = {
               if (state.canCreateUser) {
                 OutlinedTextField(

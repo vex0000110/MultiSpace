@@ -6,16 +6,17 @@ import com.vex.multispace.bridge.ActivityHost
 import com.vex.multispace.bridge.MessengerProfileBridge
 import com.vex.multispace.data.AndroidPackageGateway
 import com.vex.multispace.data.AndroidPermissionGateway
-import com.vex.multispace.data.DiagnosticLog
 import com.vex.multispace.data.AndroidSetupInspector
 import com.vex.multispace.data.AndroidSpaceGateway
+import com.vex.multispace.data.DiagnosticLog
 import com.vex.multispace.domain.repository.PermissionsRepository
 import com.vex.multispace.domain.repository.SetupRepository
 import com.vex.multispace.domain.repository.SpaceCreationRepository
 import com.vex.multispace.domain.repository.SpaceRepository
 
-class AppContainer(context: Context) {
-
+class AppContainer(
+  context: Context,
+) {
   val appContext: Context = context.applicationContext
 
   val activityHost = ActivityHost(appContext)

@@ -20,24 +20,26 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.vex.multispace.R
 
 @Composable
-fun ErrorBanner(text: String, modifier: Modifier = Modifier) {
+fun ErrorBanner(
+  text: String,
+  modifier: Modifier = Modifier,
+) {
   Box(
-    modifier = modifier
-      .fillMaxWidth()
-      // Screen readers announce a new error without the user having to hunt for it.
-      .semantics { liveRegion = LiveRegionMode.Polite }
-      .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(12.dp))
-      .padding(horizontal = 14.dp, vertical = 10.dp),
+    modifier =
+      modifier
+        .fillMaxWidth()
+        // Screen readers announce a new error without the user having to hunt for it.
+        .semantics { liveRegion = LiveRegionMode.Polite }
+        .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(12.dp))
+        .padding(horizontal = 14.dp, vertical = 10.dp),
   ) {
     Text(
       text = text,
@@ -71,7 +73,10 @@ fun InfoCard(
 }
 
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+fun SectionTitle(
+  text: String,
+  modifier: Modifier = Modifier,
+) {
   Text(
     text = text,
     style = MaterialTheme.typography.titleSmall,
@@ -81,11 +86,15 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun LoadingBlock(text: String, modifier: Modifier = Modifier) {
+fun LoadingBlock(
+  text: String,
+  modifier: Modifier = Modifier,
+) {
   Row(
-    modifier = modifier
-      .fillMaxWidth()
-      .padding(24.dp),
+    modifier =
+      modifier
+        .fillMaxWidth()
+        .padding(24.dp),
     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
     verticalAlignment = Alignment.CenterVertically,
   ) {
@@ -102,9 +111,10 @@ fun EmptyBlock(
   action: (@Composable () -> Unit)? = null,
 ) {
   Column(
-    modifier = modifier
-      .fillMaxWidth()
-      .padding(horizontal = 24.dp, vertical = 40.dp),
+    modifier =
+      modifier
+        .fillMaxWidth()
+        .padding(horizontal = 24.dp, vertical = 40.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
@@ -120,24 +130,39 @@ fun EmptyBlock(
 }
 
 @Composable
-fun PrimaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun PrimaryAction(
+  text: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+) {
   Button(onClick = onClick, modifier = modifier.fillMaxWidth(), enabled = enabled) {
     Text(text = text)
   }
 }
 
 @Composable
-fun SecondaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun SecondaryAction(
+  text: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+) {
   TextButton(onClick = onClick, modifier = modifier, enabled = enabled) {
     Text(text = text)
   }
 }
 
 @Composable
-fun ClickableRow(modifier: Modifier = Modifier, onClick: () -> Unit, content: @Composable () -> Unit) {
+fun ClickableRow(
+  modifier: Modifier = Modifier,
+  onClick: () -> Unit,
+  content: @Composable () -> Unit,
+) {
   Box(
-    modifier = modifier
-      .fillMaxWidth()
-      .clickable(role = Role.Button, onClick = onClick),
+    modifier =
+      modifier
+        .fillMaxWidth()
+        .clickable(role = Role.Button, onClick = onClick),
   ) { content() }
 }

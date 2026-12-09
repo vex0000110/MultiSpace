@@ -8,7 +8,6 @@ import android.os.Bundle
 
 /** Answers Android 10+ provisioning: we only ever create a managed profile. */
 class ProvisioningModeActivity : Activity() {
-
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {

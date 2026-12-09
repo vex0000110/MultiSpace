@@ -11,38 +11,54 @@ enum class BlockReason {
 sealed interface CreationState {
   data object Checking : CreationState
 
-  data class Blocked(val reason: BlockReason) : CreationState
+  data class Blocked(
+    val reason: BlockReason,
+  ) : CreationState
 
   data object ProfilePaused : CreationState
 
   /** [canProvisionProfile]: no profile yet and the system allows creating one.
    *  [canCreateUser]: the app is device owner, so extra spaces are possible. */
-  data class Ready(val canProvisionProfile: Boolean, val canCreateUser: Boolean) : CreationState
+  data class Ready(
+    val canProvisionProfile: Boolean,
+    val canCreateUser: Boolean,
+  ) : CreationState
 
   data object CreatingUser : CreationState
 
-  data class UserCreated(val name: String) : CreationState
+  data class UserCreated(
+    val name: String,
+  ) : CreationState
 
-  data class Failed(val error: DomainError) : CreationState
+  data class Failed(
+    val error: DomainError,
+  ) : CreationState
 }
 
 sealed interface CreationEvent {
   data object StartCheck : CreationEvent
 
-  data class EnvironmentLoaded(val environment: SpaceEnvironment) : CreationEvent
+  data class EnvironmentLoaded(
+    val environment: SpaceEnvironment,
+  ) : CreationEvent
 
   data object CreateUserRequested : CreationEvent
 
-  data class CreateUserResult(val name: String?, val error: DomainError?) : CreationEvent
+  data class CreateUserResult(
+    val name: String?,
+    val error: DomainError?,
+  ) : CreationEvent
 
   data object Retry : CreationEvent
 }
 
 /** Pure state machine: no Android types, unit-tested on the JVM. */
 object SpaceCreationStateMachine {
-
-  fun reduce(state: CreationState, event: CreationEvent): CreationState {
-    return when (event) {
+  fun reduce(
+    state: CreationState,
+    event: CreationEvent,
+  ): CreationState =
+    when (event) {
       CreationEvent.StartCheck, CreationEvent.Retry -> CreationState.Checking
       is CreationEvent.EnvironmentLoaded -> classify(event.environment)
       CreationEvent.CreateUserRequested ->
@@ -61,7 +77,6 @@ object SpaceCreationStateMachine {
         }
       }
     }
-  }
 
   private fun classify(environment: SpaceEnvironment): CreationState {
     if (!environment.featureManagedUsers) {
@@ -70,10 +85,11 @@ object SpaceCreationStateMachine {
     if (environment.hasManagedProfile) {
       return when {
         environment.isManagedPaused -> CreationState.ProfilePaused
-        environment.bridgeAnswered -> CreationState.Ready(
-          canProvisionProfile = false,
-          canCreateUser = canCreateExtraUser(environment),
-        )
+        environment.bridgeAnswered ->
+          CreationState.Ready(
+            canProvisionProfile = false,
+            canCreateUser = canCreateExtraUser(environment),
+          )
         // A profile exists but our agent does not answer it: another MDM's profile,
         // a private space on Android 15+, or our agent is broken.
         else -> CreationState.Blocked(BlockReason.FOREIGN_PROFILE)
@@ -91,10 +107,9 @@ object SpaceCreationStateMachine {
     )
   }
 
-  private fun canCreateExtraUser(environment: SpaceEnvironment): Boolean {
-    return environment.isDeviceOwner &&
+  private fun canCreateExtraUser(environment: SpaceEnvironment): Boolean =
+    environment.isDeviceOwner &&
       environment.supportsMultipleUsers &&
       environment.supportsSecondaryUserManagement &&
       !environment.disallowAddUser
-  }
 }

@@ -67,6 +67,5 @@ object BridgeContract {
 
   fun sanitizeName(raw: String?): String? = SpaceNames.normalize(raw)
 
-  fun createBridgeIntent(ownPackageName: String): Intent =
-    Intent(ACTION_AGENT_BRIDGE).setPackage(ownPackageName)
+  fun createBridgeIntent(ownPackageName: String): Intent = Intent(ACTION_AGENT_BRIDGE).setPackage(ownPackageName)
 }

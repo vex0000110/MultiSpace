@@ -29,7 +29,6 @@ class SpaceDetailViewModel(
   private val bridge: ProfileBridge,
   private val packageGateway: PackageGateway,
 ) : ViewModel() {
-
   private val _space = MutableStateFlow(initialSpace)
   val space: StateFlow<SpaceItem> = _space.asStateFlow()
 
@@ -98,29 +97,30 @@ class SpaceDetailViewModel(
 
   fun addApp(app: SpaceApp) {
     installJob?.cancel()
-    installJob = viewModelScope.launch {
-      updateInstall(app.packageName, AppInstallState.Requested)
-      when (val opened = bridge.openPlayStore(app.packageName)) {
-        is BridgeResult.Success -> Unit
-        is BridgeResult.Unreachable -> {
-          updateInstall(app.packageName, AppInstallState.Failed(DomainError.BridgeUnreachable))
-          return@launch
+    installJob =
+      viewModelScope.launch {
+        updateInstall(app.packageName, AppInstallState.Requested)
+        when (val opened = bridge.openPlayStore(app.packageName)) {
+          is BridgeResult.Success -> Unit
+          is BridgeResult.Unreachable -> {
+            updateInstall(app.packageName, AppInstallState.Failed(DomainError.BridgeUnreachable))
+            return@launch
+          }
+          is BridgeResult.Error -> {
+            updateInstall(app.packageName, AppInstallState.Failed(opened.error))
+            return@launch
+          }
         }
-        is BridgeResult.Error -> {
-          updateInstall(app.packageName, AppInstallState.Failed(opened.error))
-          return@launch
+        updateInstall(app.packageName, AppInstallState.WaitingForUser)
+        val added = packageGateway.awaitAddedInManagedProfile(app.packageName, INSTALL_TIMEOUT_MS)
+        if (added) {
+          updateInstall(app.packageName, AppInstallState.Verifying)
+          loadApps()
+          updateInstall(app.packageName, AppInstallState.Installed)
+        } else {
+          updateInstall(app.packageName, AppInstallState.TimedOut)
         }
       }
-      updateInstall(app.packageName, AppInstallState.WaitingForUser)
-      val added = packageGateway.awaitAddedInManagedProfile(app.packageName, INSTALL_TIMEOUT_MS)
-      if (added) {
-        updateInstall(app.packageName, AppInstallState.Verifying)
-        loadApps()
-        updateInstall(app.packageName, AppInstallState.Installed)
-      } else {
-        updateInstall(app.packageName, AppInstallState.TimedOut)
-      }
-    }
   }
 
   /**
@@ -129,28 +129,31 @@ class SpaceDetailViewModel(
    */
   fun cloneApp(app: SpaceApp) {
     installJob?.cancel()
-    installJob = viewModelScope.launch {
-      _clone.value = CloneStateMachine.reduce(_clone.value, CloneEvent.Requested(app.packageName))
-      repository.cloneIntoProfile(_space.value, app.packageName).fold(
-        onSuccess = {
-          _clone.value = CloneStateMachine.reduce(_clone.value, CloneEvent.Accepted(app.packageName))
-          val installed = packageGateway.awaitAddedInManagedProfile(app.packageName, CLONE_TIMEOUT_MS)
-          _clone.value = CloneStateMachine.reduce(
-            _clone.value,
-            CloneEvent.Verified(app.packageName, installed),
-          )
-          if (installed) loadApps()
-        },
-        onFailure = { throwable ->
-          val error = throwable.domainError()
-          _clone.value = if (error == DomainError.CloneUnsupported) {
-            CloneStateMachine.reduce(_clone.value, CloneEvent.Unsupported(app.packageName))
-          } else {
-            CloneStateMachine.reduce(_clone.value, CloneEvent.Failed(app.packageName, error))
-          }
-        },
-      )
-    }
+    installJob =
+      viewModelScope.launch {
+        _clone.value = CloneStateMachine.reduce(_clone.value, CloneEvent.Requested(app.packageName))
+        repository.cloneIntoProfile(_space.value, app.packageName).fold(
+          onSuccess = {
+            _clone.value = CloneStateMachine.reduce(_clone.value, CloneEvent.Accepted(app.packageName))
+            val installed = packageGateway.awaitAddedInManagedProfile(app.packageName, CLONE_TIMEOUT_MS)
+            _clone.value =
+              CloneStateMachine.reduce(
+                _clone.value,
+                CloneEvent.Verified(app.packageName, installed),
+              )
+            if (installed) loadApps()
+          },
+          onFailure = { throwable ->
+            val error = throwable.domainError()
+            _clone.value =
+              if (error == DomainError.CloneUnsupported) {
+                CloneStateMachine.reduce(_clone.value, CloneEvent.Unsupported(app.packageName))
+              } else {
+                CloneStateMachine.reduce(_clone.value, CloneEvent.Failed(app.packageName, error))
+              }
+          },
+        )
+      }
   }
 
   /** Reads whether this space already has a Play Store. */
@@ -160,11 +163,12 @@ class SpaceDetailViewModel(
         _google.value = GoogleSetup.StoreMissing
         return@launch
       }
-      _google.value = if (repository.isPlayStoreInProfile()) {
-        GoogleSetup.StoreReady
-      } else {
-        GoogleSetup.Unknown
-      }
+      _google.value =
+        if (repository.isPlayStoreInProfile()) {
+          GoogleSetup.StoreReady
+        } else {
+          GoogleSetup.Unknown
+        }
     }
   }
 
@@ -191,7 +195,10 @@ class SpaceDetailViewModel(
   }
 
   /** Switches one isolation control, and only records it once the space confirmed it. */
-  fun setIsolation(control: IsolationControl, enabled: Boolean) {
+  fun setIsolation(
+    control: IsolationControl,
+    enabled: Boolean,
+  ) {
     viewModelScope.launch {
       repository.applyIsolation(_space.value, control, enabled).fold(
         onSuccess = {
@@ -232,11 +239,12 @@ class SpaceDetailViewModel(
       repository.setPersonalAppsSuspended(suspended).fold(
         onSuccess = {
           _isolationError.value = null
-          _isolation.value = if (suspended) {
-            _isolation.value + IsolationControl.SUSPEND_PERSONAL_APPS
-          } else {
-            _isolation.value - IsolationControl.SUSPEND_PERSONAL_APPS
-          }
+          _isolation.value =
+            if (suspended) {
+              _isolation.value + IsolationControl.SUSPEND_PERSONAL_APPS
+            } else {
+              _isolation.value - IsolationControl.SUSPEND_PERSONAL_APPS
+            }
         },
         onFailure = { _isolationError.value = it.domainError() },
       )
@@ -251,7 +259,10 @@ class SpaceDetailViewModel(
     _clone.value = CloneState.Idle
   }
 
-  fun rename(newName: String, onDone: () -> Unit) {
+  fun rename(
+    newName: String,
+    onDone: () -> Unit,
+  ) {
     viewModelScope.launch {
       repository.renameSpace(_space.value, newName).fold(
         onSuccess = {
@@ -308,7 +319,10 @@ class SpaceDetailViewModel(
     _deleted.value = false
   }
 
-  private fun updateInstall(packageName: String, state: AppInstallState) {
+  private fun updateInstall(
+    packageName: String,
+    state: AppInstallState,
+  ) {
     _install.value = _install.value + (packageName to state)
   }
 

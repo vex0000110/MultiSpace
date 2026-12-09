@@ -72,11 +72,12 @@ fun PermissionsScreen(
     },
   ) { padding ->
     Column(
-      modifier = Modifier
-        .fillMaxSize()
-        .padding(padding)
-        .verticalScroll(rememberScrollState())
-        .padding(16.dp),
+      modifier =
+        Modifier
+          .fillMaxSize()
+          .padding(padding)
+          .verticalScroll(rememberScrollState())
+          .padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       Text(
@@ -95,11 +96,12 @@ fun PermissionsScreen(
       Section(rows, PermissionKind.RUNTIME) { spec, row ->
         RowAction(
           row = row,
-          actionLabel = if (row.state == PermissionState.BLOCKED) {
-            stringResource(R.string.perms_open_app_settings)
-          } else {
-            stringResource(R.string.perms_allow)
-          },
+          actionLabel =
+            if (row.state == PermissionState.BLOCKED) {
+              stringResource(R.string.perms_open_app_settings)
+            } else {
+              stringResource(R.string.perms_allow)
+            },
           onAction = {
             if (row.state == PermissionState.BLOCKED) onOpenSettings(spec) else onRequest(spec)
           },
@@ -152,10 +154,11 @@ private fun Section(
       Text(
         text = stringResource(R.string.perms_state) + ": " + stateLabel(row.state),
         style = MaterialTheme.typography.labelMedium,
-        color = when (row.state) {
-          PermissionState.GRANTED -> MaterialTheme.colorScheme.primary
-          else -> MaterialTheme.colorScheme.onSurfaceVariant
-        },
+        color =
+          when (row.state) {
+            PermissionState.GRANTED -> MaterialTheme.colorScheme.primary
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+          },
       )
       row.spec.note?.let {
         Text(
@@ -170,7 +173,11 @@ private fun Section(
 }
 
 @Composable
-private fun RowAction(row: PermissionRow, actionLabel: String, onAction: () -> Unit) {
+private fun RowAction(
+  row: PermissionRow,
+  actionLabel: String,
+  onAction: () -> Unit,
+) {
   if (row.state == PermissionState.GRANTED) return
   TextButton(onClick = onAction) { Text(actionLabel) }
 }
@@ -181,10 +188,11 @@ private fun CopyableCommand(command: String) {
   var copied by remember { mutableStateOf(false) }
   Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     Box(
-      modifier = Modifier
-        .fillMaxWidth()
-        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
-        .padding(10.dp),
+      modifier =
+        Modifier
+          .fillMaxWidth()
+          .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
+          .padding(10.dp),
     ) {
       Text(text = command, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
     }
@@ -200,17 +208,22 @@ private fun CopyableCommand(command: String) {
 }
 
 @Composable
-private fun AnswerBanner(answer: PermissionAnswer, onDismiss: () -> Unit) {
-  val text = when {
-    answer.granted -> stringResource(R.string.perms_answer_granted)
-    answer.blocked -> stringResource(R.string.perms_answer_blocked)
-    else -> stringResource(R.string.perms_answer_denied)
-  }
+private fun AnswerBanner(
+  answer: PermissionAnswer,
+  onDismiss: () -> Unit,
+) {
+  val text =
+    when {
+      answer.granted -> stringResource(R.string.perms_answer_granted)
+      answer.blocked -> stringResource(R.string.perms_answer_blocked)
+      else -> stringResource(R.string.perms_answer_denied)
+    }
   Box(
-    modifier = Modifier
-      .fillMaxWidth()
-      .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
-      .padding(10.dp),
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
+        .padding(10.dp),
   ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
       Text(text = text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
@@ -220,74 +233,79 @@ private fun AnswerBanner(answer: PermissionAnswer, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun sectionTitle(kind: PermissionKind): String = stringResource(
-  when (kind) {
-    PermissionKind.RUNTIME -> R.string.perms_section_runtime
-    PermissionKind.SPECIAL -> R.string.perms_section_special
-    PermissionKind.ADB_ONLY -> R.string.perms_section_adb
-    PermissionKind.IMPOSSIBLE -> R.string.perms_section_impossible
-  },
-)
+private fun sectionTitle(kind: PermissionKind): String =
+  stringResource(
+    when (kind) {
+      PermissionKind.RUNTIME -> R.string.perms_section_runtime
+      PermissionKind.SPECIAL -> R.string.perms_section_special
+      PermissionKind.ADB_ONLY -> R.string.perms_section_adb
+      PermissionKind.IMPOSSIBLE -> R.string.perms_section_impossible
+    },
+  )
 
 @Composable
-private fun sectionBody(kind: PermissionKind): String = stringResource(
-  when (kind) {
-    PermissionKind.RUNTIME -> R.string.perms_body_runtime
-    PermissionKind.SPECIAL -> R.string.perms_body_special
-    PermissionKind.ADB_ONLY -> R.string.perms_body_adb
-    PermissionKind.IMPOSSIBLE -> R.string.perms_body_impossible
-  },
-)
+private fun sectionBody(kind: PermissionKind): String =
+  stringResource(
+    when (kind) {
+      PermissionKind.RUNTIME -> R.string.perms_body_runtime
+      PermissionKind.SPECIAL -> R.string.perms_body_special
+      PermissionKind.ADB_ONLY -> R.string.perms_body_adb
+      PermissionKind.IMPOSSIBLE -> R.string.perms_body_impossible
+    },
+  )
 
 @Composable
-private fun permissionLabel(spec: PermissionSpec): String = stringResource(
-  when (spec.id) {
-    "notifications" -> R.string.perm_notifications
-    "accounts" -> R.string.perm_accounts
-    "contacts" -> R.string.perm_contacts
-    "calendar" -> R.string.perm_calendar
-    "phone_state" -> R.string.perm_phone_state
-    "sms" -> R.string.perm_sms
-    "call_log" -> R.string.perm_call_log
-    "write_call_log" -> R.string.perm_write_call_log
-    "overlay" -> R.string.perm_overlay
-    "write_settings" -> R.string.perm_write_settings
-    "all_files" -> R.string.perm_all_files
-    "battery" -> R.string.perm_battery
-    "usage" -> R.string.perm_usage
-    "secure_settings" -> R.string.perm_secure_settings
-    "logs" -> R.string.perm_logs
-    "dump" -> R.string.perm_dump
-    "manage_users" -> R.string.perm_manage_users
-    "create_users" -> R.string.perm_create_users
-    "interact_across_users" -> R.string.perm_interact_across_users
-    "install_packages" -> R.string.perm_install_packages
-    "delete_packages" -> R.string.perm_delete_packages
-    "manage_device_admins" -> R.string.perm_manage_device_admins
-    "manage_owners" -> R.string.perm_manage_owners
-    "privileged_phone_state" -> R.string.perm_privileged_phone_state
-    else -> R.string.perms_unknown
-  },
-)
+private fun permissionLabel(spec: PermissionSpec): String =
+  stringResource(
+    when (spec.id) {
+      "notifications" -> R.string.perm_notifications
+      "accounts" -> R.string.perm_accounts
+      "contacts" -> R.string.perm_contacts
+      "calendar" -> R.string.perm_calendar
+      "phone_state" -> R.string.perm_phone_state
+      "sms" -> R.string.perm_sms
+      "call_log" -> R.string.perm_call_log
+      "write_call_log" -> R.string.perm_write_call_log
+      "overlay" -> R.string.perm_overlay
+      "write_settings" -> R.string.perm_write_settings
+      "all_files" -> R.string.perm_all_files
+      "battery" -> R.string.perm_battery
+      "usage" -> R.string.perm_usage
+      "secure_settings" -> R.string.perm_secure_settings
+      "logs" -> R.string.perm_logs
+      "dump" -> R.string.perm_dump
+      "manage_users" -> R.string.perm_manage_users
+      "create_users" -> R.string.perm_create_users
+      "interact_across_users" -> R.string.perm_interact_across_users
+      "install_packages" -> R.string.perm_install_packages
+      "delete_packages" -> R.string.perm_delete_packages
+      "manage_device_admins" -> R.string.perm_manage_device_admins
+      "manage_owners" -> R.string.perm_manage_owners
+      "privileged_phone_state" -> R.string.perm_privileged_phone_state
+      else -> R.string.perms_unknown
+    },
+  )
 
 @Composable
 private fun permissionBody(spec: PermissionSpec): String {
   val used = spec.usedByFeature
-  val description = if (used == null) {
-    stringResource(R.string.perms_not_used)
-  } else {
-    stringResource(R.string.perms_used_by, used)
-  }
+  val description =
+    if (used == null) {
+      stringResource(R.string.perms_not_used)
+    } else {
+      stringResource(R.string.perms_used_by, used)
+    }
   return "$description  ${spec.permission}"
 }
 
 @Composable
-private fun stateLabel(state: PermissionState): String = stringResource(
-  when (state) {
-    PermissionState.GRANTED -> R.string.perms_state_granted
-    PermissionState.DENIED -> R.string.perms_state_denied
-    PermissionState.NEVER_ASKED -> R.string.perms_state_never_asked
-    PermissionState.BLOCKED -> R.string.perms_state_blocked
-    PermissionState.NOT_GRANTABLE -> R.string.perms_state_not_grantable
-  },
-)
+private fun stateLabel(state: PermissionState): String =
+  stringResource(
+    when (state) {
+      PermissionState.GRANTED -> R.string.perms_state_granted
+      PermissionState.DENIED -> R.string.perms_state_denied
+      PermissionState.NEVER_ASKED -> R.string.perms_state_never_asked
+      PermissionState.BLOCKED -> R.string.perms_state_blocked
+      PermissionState.NOT_GRANTABLE -> R.string.perms_state_not_grantable
+    },
+  )

@@ -11,10 +11,10 @@ import android.os.Messenger
 import com.vex.multispace.domain.gateway.BridgeResult
 import com.vex.multispace.domain.gateway.ProfileBridge
 import com.vex.multispace.domain.model.DomainError
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Sends commands to the profile-owner copy. A reply is only accepted when that copy proved
@@ -25,7 +25,6 @@ class MessengerProfileBridge(
   private val activityHost: ActivityHost,
   private val timeoutMs: Long = 10_000L,
 ) : ProfileBridge {
-
   private val pending = ConcurrentHashMap<String, CompletableDeferred<Bundle>>()
 
   private val replyMessenger: Messenger by lazy {
@@ -54,14 +53,20 @@ class MessengerProfileBridge(
     if (!BridgeContract.isValidPackageName(packageName)) {
       return BridgeResult.Error(DomainError.InvalidName("packageName"))
     }
-    return send(BridgeContract.Command.ENABLE_SYSTEM_APP, { putExtra(BridgeContract.EXTRA_PACKAGE_NAME, packageName) }) { }
+    return send(
+      BridgeContract.Command.ENABLE_SYSTEM_APP,
+      { putExtra(BridgeContract.EXTRA_PACKAGE_NAME, packageName) },
+    ) { }
   }
 
   override suspend fun openPlayStore(packageName: String): BridgeResult<Unit> {
     if (!BridgeContract.isValidPackageName(packageName)) {
       return BridgeResult.Error(DomainError.InvalidName("packageName"))
     }
-    return send(BridgeContract.Command.OPEN_PLAY_STORE, { putExtra(BridgeContract.EXTRA_PACKAGE_NAME, packageName) }) { }
+    return send(
+      BridgeContract.Command.OPEN_PLAY_STORE,
+      { putExtra(BridgeContract.EXTRA_PACKAGE_NAME, packageName) },
+    ) { }
   }
 
   override suspend fun renameProfile(name: String): BridgeResult<Unit> {
@@ -69,8 +74,7 @@ class MessengerProfileBridge(
     return send(BridgeContract.Command.RENAME_PROFILE, { putExtra(BridgeContract.EXTRA_PROFILE_NAME, safe) }) { }
   }
 
-  override suspend fun wipeProfile(): BridgeResult<Unit> =
-    send(BridgeContract.Command.WIPE_PROFILE) { }
+  override suspend fun wipeProfile(): BridgeResult<Unit> = send(BridgeContract.Command.WIPE_PROFILE) { }
 
   override suspend fun uninstallApp(packageName: String): BridgeResult<Unit> {
     if (!BridgeContract.isValidPackageName(packageName)) {
@@ -91,10 +95,12 @@ class MessengerProfileBridge(
       bundle.getBoolean(BridgeContract.REPLY_BOOL_VALUE, false)
     }
 
-  override suspend fun openAddAccount(): BridgeResult<Unit> =
-    send(BridgeContract.Command.OPEN_ADD_ACCOUNT) { }
+  override suspend fun openAddAccount(): BridgeResult<Unit> = send(BridgeContract.Command.OPEN_ADD_ACCOUNT) { }
 
-  override suspend fun applyIsolation(control: String, enabled: Boolean): BridgeResult<Unit> =
+  override suspend fun applyIsolation(
+    control: String,
+    enabled: Boolean,
+  ): BridgeResult<Unit> =
     send(
       BridgeContract.Command.APPLY_ISOLATION,
       {
@@ -106,8 +112,7 @@ class MessengerProfileBridge(
   override suspend fun setSpaceTimeZone(zoneId: String): BridgeResult<Unit> =
     send(BridgeContract.Command.SET_SPACE_TIMEZONE, { putExtra(BridgeContract.EXTRA_TIMEZONE, zoneId) }) { }
 
-  override suspend fun setSpaceHome(): BridgeResult<Unit> =
-    send(BridgeContract.Command.SET_SPACE_HOME) { }
+  override suspend fun setSpaceHome(): BridgeResult<Unit> = send(BridgeContract.Command.SET_SPACE_HOME) { }
 
   private suspend fun <T> send(
     command: BridgeContract.Command,
@@ -116,12 +121,13 @@ class MessengerProfileBridge(
   ): BridgeResult<T> {
     val nonce = UUID.randomUUID().toString()
     val deferred = CompletableDeferred<Bundle>()
-    val intent = BridgeContract.createBridgeIntent(context.packageName).apply {
-      putExtra(BridgeContract.EXTRA_COMMAND, command.name)
-      putExtra(BridgeContract.EXTRA_NONCE, nonce)
-      putExtra(BridgeContract.EXTRA_REPLY_TO, replyMessenger)
-      configure()
-    }
+    val intent =
+      BridgeContract.createBridgeIntent(context.packageName).apply {
+        putExtra(BridgeContract.EXTRA_COMMAND, command.name)
+        putExtra(BridgeContract.EXTRA_NONCE, nonce)
+        putExtra(BridgeContract.EXTRA_REPLY_TO, replyMessenger)
+        configure()
+      }
 
     pending[nonce] = deferred
     try {
@@ -138,11 +144,12 @@ class MessengerProfileBridge(
     }
 
     // The profile may be paused or busy: a late reply is dropped rather than left registered.
-    val reply = try {
-      withTimeoutOrNull(timeoutMs) { deferred.await() }
-    } finally {
-      pending.remove(nonce)
-    } ?: return BridgeResult.Unreachable
+    val reply =
+      try {
+        withTimeoutOrNull(timeoutMs) { deferred.await() }
+      } finally {
+        pending.remove(nonce)
+      } ?: return BridgeResult.Unreachable
 
     if (!reply.getBoolean(BridgeContract.REPLY_AGENT_VERIFIED, false)) {
       // A copy that is not the profile owner answered. Treat the bridge as unavailable.
@@ -154,13 +161,14 @@ class MessengerProfileBridge(
     return BridgeResult.Error(mapError(reply.getString(BridgeContract.REPLY_ERROR_CODE)))
   }
 
-  private fun mapError(code: String?): DomainError = when (code) {
-    BridgeContract.ERR_SECURITY -> DomainError.SecurityDenied
-    BridgeContract.ERR_INVALID_ARGS -> DomainError.InvalidName("bridge")
-    BridgeContract.ERR_PLAY_STORE_UNAVAILABLE -> DomainError.PlayStoreUnavailable
-    BridgeContract.ERR_CLONE_UNSUPPORTED -> DomainError.CloneUnsupported
-    BridgeContract.ERR_NO_ACCOUNT_SCREEN -> DomainError.PlayStoreUnavailable
-    BridgeContract.ERR_UNSUPPORTED_CONTROL -> DomainError.UnsupportedOnThisAndroid
-    else -> DomainError.Unexpected(code ?: "BRIDGE_ERROR")
-  }
+  private fun mapError(code: String?): DomainError =
+    when (code) {
+      BridgeContract.ERR_SECURITY -> DomainError.SecurityDenied
+      BridgeContract.ERR_INVALID_ARGS -> DomainError.InvalidName("bridge")
+      BridgeContract.ERR_PLAY_STORE_UNAVAILABLE -> DomainError.PlayStoreUnavailable
+      BridgeContract.ERR_CLONE_UNSUPPORTED -> DomainError.CloneUnsupported
+      BridgeContract.ERR_NO_ACCOUNT_SCREEN -> DomainError.PlayStoreUnavailable
+      BridgeContract.ERR_UNSUPPORTED_CONTROL -> DomainError.UnsupportedOnThisAndroid
+      else -> DomainError.Unexpected(code ?: "BRIDGE_ERROR")
+    }
 }

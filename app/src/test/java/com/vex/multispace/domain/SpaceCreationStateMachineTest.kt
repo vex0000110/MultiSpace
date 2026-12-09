@@ -11,7 +11,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SpaceCreationStateMachineTest {
-
   private fun env(
     featureManagedUsers: Boolean = true,
     hasManagedProfile: Boolean = false,

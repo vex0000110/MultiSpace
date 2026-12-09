@@ -10,11 +10,15 @@ import com.vex.multispace.domain.model.SpaceItem
 
 /** Result of a call that has to travel to the copy of this app inside the managed profile. */
 sealed interface BridgeResult<out T> {
-  data class Success<T>(val value: T) : BridgeResult<T>
+  data class Success<T>(
+    val value: T,
+  ) : BridgeResult<T>
 
   data object Unreachable : BridgeResult<Nothing>
 
-  data class Error(val error: DomainError) : BridgeResult<Nothing>
+  data class Error(
+    val error: DomainError,
+  ) : BridgeResult<Nothing>
 }
 
 /**
@@ -49,7 +53,10 @@ interface ProfileBridge {
   suspend fun openAddAccount(): BridgeResult<Unit>
 
   /** Switches one isolation control on or off inside the profile. */
-  suspend fun applyIsolation(control: String, enabled: Boolean): BridgeResult<Unit>
+  suspend fun applyIsolation(
+    control: String,
+    enabled: Boolean,
+  ): BridgeResult<Unit>
 
   /** Sets the profile's time zone. */
   suspend fun setSpaceTimeZone(zoneId: String): BridgeResult<Unit>
@@ -80,7 +87,10 @@ interface SetupGateway {
 interface SpaceGateway {
   suspend fun inspectEnvironment(bridge: ProfileBridge): SpaceEnvironment
 
-  suspend fun listSpaces(bridge: ProfileBridge, packageGateway: PackageGateway): Result<List<SpaceItem>>
+  suspend fun listSpaces(
+    bridge: ProfileBridge,
+    packageGateway: PackageGateway,
+  ): Result<List<SpaceItem>>
 
   suspend fun createExtraUser(name: String): Result<SpaceItem>
 
@@ -100,10 +110,16 @@ interface SpaceGateway {
 
   fun saveManagedProfileName(name: String)
 
-  fun renameExtraUserLabel(userSerial: Long, name: String)
+  fun renameExtraUserLabel(
+    userSerial: Long,
+    name: String,
+  )
 
   /** Suspends or resumes personal apps in this (parent) user. Device owner only. */
-  suspend fun setPersonalAppsSuspended(packageNames: List<String>, suspended: Boolean): Result<Int>
+  suspend fun setPersonalAppsSuspended(
+    packageNames: List<String>,
+    suspended: Boolean,
+  ): Result<Int>
 }
 
 interface PackageGateway {
@@ -117,7 +133,13 @@ interface PackageGateway {
 
   suspend fun launchInManagedProfile(packageName: String): Result<Unit>
 
-  suspend fun awaitAddedInManagedProfile(packageName: String, timeoutMs: Long): Boolean
+  suspend fun awaitAddedInManagedProfile(
+    packageName: String,
+    timeoutMs: Long,
+  ): Boolean
 
-  suspend fun awaitRemovedInManagedProfile(packageName: String, timeoutMs: Long): Boolean
+  suspend fun awaitRemovedInManagedProfile(
+    packageName: String,
+    timeoutMs: Long,
+  ): Boolean
 }

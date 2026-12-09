@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -123,45 +122,50 @@ fun SpacesScreen(
 
       when (state) {
         is UiState.Loading -> LoadingBlock(text = stringResource(R.string.spaces_loading))
-        is UiState.Failure -> EmptyBlock(
-          title = stringResource(R.string.spaces_empty_title),
-          body = domainErrorText(state.error),
-        )
-        is UiState.Empty -> EmptyBlock(
-          title = stringResource(R.string.spaces_empty_title),
-          body = stringResource(R.string.spaces_empty_body),
-          action = if (insideProfileCopy) {
-            null
-          } else {
-            {
-              PrimaryAction(
-                text = stringResource(R.string.spaces_create_action),
-                onClick = onCreate,
+        is UiState.Failure ->
+          EmptyBlock(
+            title = stringResource(R.string.spaces_empty_title),
+            body = domainErrorText(state.error),
+          )
+        is UiState.Empty ->
+          EmptyBlock(
+            title = stringResource(R.string.spaces_empty_title),
+            body = stringResource(R.string.spaces_empty_body),
+            action =
+              if (insideProfileCopy) {
+                null
+              } else {
+                {
+                  PrimaryAction(
+                    text = stringResource(R.string.spaces_create_action),
+                    onClick = onCreate,
+                  )
+                }
+              },
+          )
+        is UiState.Success ->
+          LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            // Bottom padding keeps the last card clear of the floating action button.
+            contentPadding =
+              androidx.compose.foundation.layout.PaddingValues(
+                start = 16.dp,
+                top = 16.dp,
+                end = 16.dp,
+                bottom = 96.dp,
+              ),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+          ) {
+            items(state.data, key = { it.id }) { space ->
+              SpaceCard(
+                space = space,
+                onOpen = { onOpen(space) },
+                onPauseToggle = { paused -> onPauseToggle(space, paused) },
+                onSwitchTo = { onSwitchTo(space) },
+                onDelete = { pendingDelete = space },
               )
             }
-          },
-        )
-        is UiState.Success -> LazyColumn(
-          modifier = Modifier.fillMaxSize(),
-          // Bottom padding keeps the last card clear of the floating action button.
-          contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = 16.dp,
-            top = 16.dp,
-            end = 16.dp,
-            bottom = 96.dp,
-          ),
-          verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-          items(state.data, key = { it.id }) { space ->
-            SpaceCard(
-              space = space,
-              onOpen = { onOpen(space) },
-              onPauseToggle = { paused -> onPauseToggle(space, paused) },
-              onSwitchTo = { onSwitchTo(space) },
-              onDelete = { pendingDelete = space },
-            )
           }
-        }
       }
     }
   }
@@ -224,28 +228,33 @@ private fun SpaceCard(
             label = {
               Text(
                 stringResource(
-                  if (space.type == SpaceType.MANAGED_PROFILE) R.string.badge_profile
-                  else R.string.badge_user,
+                  if (space.type == SpaceType.MANAGED_PROFILE) {
+                    R.string.badge_profile
+                  } else {
+                    R.string.badge_user
+                  },
                 ),
               )
             },
           )
         }
         Text(
-          text = stringResource(
-            when {
-              space.isPaused -> R.string.state_paused
-              space.isActive -> R.string.state_running
-              else -> R.string.state_stopped
-            },
-          ),
+          text =
+            stringResource(
+              when {
+                space.isPaused -> R.string.state_paused
+                space.isActive -> R.string.state_running
+                else -> R.string.state_stopped
+              },
+            ),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-          text = space.appCount?.let { count ->
-            pluralStringResource(R.plurals.spaces_apps_count, count, count)
-          } ?: stringResource(R.string.spaces_apps_unknown),
+          text =
+            space.appCount?.let { count ->
+              pluralStringResource(R.plurals.spaces_apps_count, count, count)
+            } ?: stringResource(R.string.spaces_apps_unknown),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

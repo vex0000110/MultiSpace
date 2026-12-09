@@ -13,8 +13,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class SpacesViewModel(private val repository: SpaceRepository) : ViewModel() {
-
+class SpacesViewModel(
+  private val repository: SpaceRepository,
+) : ViewModel() {
   private val _state = MutableStateFlow<UiState<List<SpaceItem>>>(UiState.Loading)
   val state: StateFlow<UiState<List<SpaceItem>>> = _state.asStateFlow()
 
@@ -31,16 +32,20 @@ class SpacesViewModel(private val repository: SpaceRepository) : ViewModel() {
         _state.value = UiState.Loading
       }
       val result = repository.loadSpaces()
-      _state.value = result.fold(
-        onSuccess = { items -> if (items.isEmpty()) UiState.Empty else UiState.Success(items) },
-        onFailure = { throwable ->
-          UiState.Failure((throwable as? DomainException)?.error ?: DomainError.Unexpected("LOAD_SPACES"))
-        },
-      )
+      _state.value =
+        result.fold(
+          onSuccess = { items -> if (items.isEmpty()) UiState.Empty else UiState.Success(items) },
+          onFailure = { throwable ->
+            UiState.Failure((throwable as? DomainException)?.error ?: DomainError.Unexpected("LOAD_SPACES"))
+          },
+        )
     }
   }
 
-  fun setManagedProfilePaused(space: SpaceItem, paused: Boolean) {
+  fun setManagedProfilePaused(
+    space: SpaceItem,
+    paused: Boolean,
+  ) {
     if (space.type != SpaceType.MANAGED_PROFILE) return
     viewModelScope.launch {
       repository.setManagedProfilePaused(paused).fold(

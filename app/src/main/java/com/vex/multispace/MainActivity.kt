@@ -28,7 +28,6 @@ import com.vex.multispace.ui.screens.IsolationScreen
 import com.vex.multispace.ui.screens.LimitsScreen
 import com.vex.multispace.ui.screens.LogsScreen
 import com.vex.multispace.ui.screens.LogsViewModel
-import com.vex.multispace.ui.screens.PermissionAnswer
 import com.vex.multispace.ui.screens.PermissionsScreen
 import com.vex.multispace.ui.screens.PermissionsViewModel
 import com.vex.multispace.ui.screens.SetupScreen
@@ -40,7 +39,6 @@ import com.vex.multispace.ui.screens.SpacesViewModel
 import com.vex.multispace.ui.theme.MultiSpaceTheme
 
 class MainActivity : ComponentActivity() {
-
   private lateinit var container: AppContainer
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -111,21 +109,23 @@ private fun MultiSpaceApp(container: AppContainer) {
 
   when (route) {
     ROUTE_CREATE -> {
-      val factory = remember(container) {
-        VmFactory { CreateSpaceViewModel(container.spaceCreationRepository) }
-      }
+      val factory =
+        remember(container) {
+          VmFactory { CreateSpaceViewModel(container.spaceCreationRepository) }
+        }
       val createVm: CreateSpaceViewModel = viewModel(factory = factory)
       val createState by createVm.state.collectAsStateWithLifecycle()
       val createError by createVm.error.collectAsStateWithLifecycle()
       RecordError(container.diagnosticLog, createError)
 
       // Provisioning hands control back here: re-read the device instead of assuming success.
-      val provisionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult(),
-      ) {
-        createVm.check()
-        spacesVm.refresh()
-      }
+      val provisionLauncher =
+        rememberLauncherForActivityResult(
+          ActivityResultContracts.StartActivityForResult(),
+        ) {
+          createVm.check()
+          spacesVm.refresh()
+        }
 
       CreateSpaceScreen(
         state = createState,
@@ -164,9 +164,10 @@ private fun MultiSpaceApp(container: AppContainer) {
     }
 
     ROUTE_PERMISSIONS -> {
-      val factory = remember {
-        VmFactory { PermissionsViewModel(container.permissionsRepository) }
-      }
+      val factory =
+        remember {
+          VmFactory { PermissionsViewModel(container.permissionsRepository) }
+        }
       val permsVm: PermissionsViewModel = viewModel(key = "permissions", factory = factory)
       val rows by permsVm.rows.collectAsStateWithLifecycle()
       val answer by permsVm.lastAnswer.collectAsStateWithLifecycle()
@@ -174,20 +175,22 @@ private fun MultiSpaceApp(container: AppContainer) {
       RecordError(container.diagnosticLog, permsError)
 
       var pendingPermission by remember { mutableStateOf<String?>(null) }
-      val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-      ) { granted ->
-        val asked = pendingPermission
-        pendingPermission = null
-        if (asked != null) permsVm.onRequestResult(asked, granted)
-      }
+      val permissionLauncher =
+        rememberLauncherForActivityResult(
+          ActivityResultContracts.RequestPermission(),
+        ) { granted ->
+          val asked = pendingPermission
+          pendingPermission = null
+          if (asked != null) permsVm.onRequestResult(asked, granted)
+        }
 
       // Coming back from a Settings screen must re-read the state; nothing is assumed.
       val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
       DisposableEffect(lifecycleOwner) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-          if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) permsVm.onReturnedFromSettings()
-        }
+        val observer =
+          androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) permsVm.onReturnedFromSettings()
+          }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
       }
@@ -208,9 +211,10 @@ private fun MultiSpaceApp(container: AppContainer) {
     }
 
     ROUTE_SETUP -> {
-      val factory = remember {
-        VmFactory { SetupViewModel(container.setupRepository) }
-      }
+      val factory =
+        remember {
+          VmFactory { SetupViewModel(container.setupRepository) }
+        }
       val setupVm: SetupViewModel = viewModel(key = "setup", factory = factory)
       val setup by setupVm.setup.collectAsStateWithLifecycle()
       val verdicts by setupVm.verdicts.collectAsStateWithLifecycle()
@@ -238,16 +242,17 @@ private fun MultiSpaceApp(container: AppContainer) {
     ROUTE_ISOLATION -> {
       val space = selectedSpace
       if (space != null) {
-        val factory = remember(space.id) {
-          VmFactory {
-            SpaceDetailViewModel(
-              initialSpace = space,
-              repository = container.spaceRepository,
-              bridge = container.bridge,
-              packageGateway = container.packageGateway,
-            )
+        val factory =
+          remember(space.id) {
+            VmFactory {
+              SpaceDetailViewModel(
+                initialSpace = space,
+                repository = container.spaceRepository,
+                bridge = container.bridge,
+                packageGateway = container.packageGateway,
+              )
+            }
           }
-        }
         val detailVm: SpaceDetailViewModel = viewModel(key = "detail-${space.id}", factory = factory)
         val applied by detailVm.isolation.collectAsStateWithLifecycle()
         val isolationError by detailVm.isolationError.collectAsStateWithLifecycle()
@@ -268,7 +273,13 @@ private fun MultiSpaceApp(container: AppContainer) {
           error = isolationError,
           onToggle = { control, enabled -> detailVm.setIsolation(control, enabled) },
           onUseSpaceHome = { detailVm.useSpaceHome() },
-          onApplyTimeZone = { detailVm.applySpaceTimeZone(java.util.TimeZone.getDefault().id) },
+          onApplyTimeZone = {
+            detailVm.applySpaceTimeZone(
+              java.util.TimeZone
+                .getDefault()
+                .id,
+            )
+          },
           onSuspendPersonal = { suspended -> detailVm.setPersonalAppsSuspended(suspended) },
           onDismissError = { detailVm.clearIsolationError() },
           onBack = { route = ROUTE_DETAIL },
@@ -279,16 +290,17 @@ private fun MultiSpaceApp(container: AppContainer) {
     ROUTE_DETAIL -> {
       val space = selectedSpace
       if (space != null) {
-        val factory = remember(space.id) {
-          VmFactory {
-            SpaceDetailViewModel(
-              initialSpace = space,
-              repository = container.spaceRepository,
-              bridge = container.bridge,
-              packageGateway = container.packageGateway,
-            )
+        val factory =
+          remember(space.id) {
+            VmFactory {
+              SpaceDetailViewModel(
+                initialSpace = space,
+                repository = container.spaceRepository,
+                bridge = container.bridge,
+                packageGateway = container.packageGateway,
+              )
+            }
           }
-        }
         val detailVm: SpaceDetailViewModel = viewModel(key = "detail-${space.id}", factory = factory)
         val currentSpace by detailVm.space.collectAsStateWithLifecycle()
         val apps by detailVm.apps.collectAsStateWithLifecycle()
@@ -344,23 +356,24 @@ private fun MultiSpaceApp(container: AppContainer) {
       }
     }
 
-    else -> SpacesScreen(
-      state = spacesState,
-      error = spacesError,
-      insideProfileCopy = container.isProfileOwnerCopy,
-      onCreate = { route = ROUTE_CREATE },
-      onOpen = { space ->
-        selectedId = space.id
-        route = ROUTE_DETAIL
-      },
-      onRefresh = { spacesVm.refresh() },
-      onPauseToggle = { space, paused -> spacesVm.setManagedProfilePaused(space, paused) },
-      onSwitchTo = { spacesVm.switchTo(it) },
-      onDelete = { spacesVm.delete(it) },
-      onSetup = { route = ROUTE_SETUP },
-      onLimits = { route = ROUTE_LIMITS },
-      onDismissError = { spacesVm.clearError() },
-    )
+    else ->
+      SpacesScreen(
+        state = spacesState,
+        error = spacesError,
+        insideProfileCopy = container.isProfileOwnerCopy,
+        onCreate = { route = ROUTE_CREATE },
+        onOpen = { space ->
+          selectedId = space.id
+          route = ROUTE_DETAIL
+        },
+        onRefresh = { spacesVm.refresh() },
+        onPauseToggle = { space, paused -> spacesVm.setManagedProfilePaused(space, paused) },
+        onSwitchTo = { spacesVm.switchTo(it) },
+        onDelete = { spacesVm.delete(it) },
+        onSetup = { route = ROUTE_SETUP },
+        onLimits = { route = ROUTE_LIMITS },
+        onDismissError = { spacesVm.clearError() },
+      )
   }
 }
 
@@ -369,7 +382,10 @@ private fun MultiSpaceApp(container: AppContainer) {
  * reason later instead of remembering what the banner said.
  */
 @Composable
-private fun RecordError(log: com.vex.multispace.data.DiagnosticLog, error: DomainError?) {
+private fun RecordError(
+  log: com.vex.multispace.data.DiagnosticLog,
+  error: DomainError?,
+) {
   LaunchedEffect(error) {
     if (error != null) log.record("error", error.toString())
   }

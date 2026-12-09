@@ -9,10 +9,12 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class CloneStateMachineTest {
-
   private val pkg = "com.example.mail"
 
-  private fun reduce(state: CloneState, event: CloneEvent) = CloneStateMachine.reduce(state, event)
+  private fun reduce(
+    state: CloneState,
+    event: CloneEvent,
+  ) = CloneStateMachine.reduce(state, event)
 
   @Test
   fun `a request moves to requesting`() {

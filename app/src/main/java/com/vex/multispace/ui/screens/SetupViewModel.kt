@@ -14,8 +14,9 @@ import kotlinx.coroutines.flow.asStateFlow
  * Holds one reading of the device plus the QR payload built from it. The reading is repeated only
  * when the user asks, because the owner state can change under us (adb, factory reset, profile).
  */
-class SetupViewModel(private val repository: SetupRepository) : ViewModel() {
-
+class SetupViewModel(
+  private val repository: SetupRepository,
+) : ViewModel() {
   private val _setup = MutableStateFlow<DeviceSetup?>(null)
   val setup: StateFlow<DeviceSetup?> = _setup.asStateFlow()
 
@@ -48,9 +49,10 @@ class SetupViewModel(private val repository: SetupRepository) : ViewModel() {
   }
 
   /** The command the user copies to their computer. Null until the device has been read. */
-  fun adbCommand(): String? = _setup.value?.let {
-    ProvisioningText.adbDeviceOwnerCommand(it.appPackage, it.adminComponent)
-  }
+  fun adbCommand(): String? =
+    _setup.value?.let {
+      ProvisioningText.adbDeviceOwnerCommand(it.appPackage, it.adminComponent)
+    }
 
   fun setApkUrl(url: String) {
     _apkUrl.value = url
@@ -66,14 +68,15 @@ class SetupViewModel(private val repository: SetupRepository) : ViewModel() {
     val loaded = _setup.value
     val checksum = loaded?.signatureChecksum
     val url = _apkUrl.value
-    _qrPayload.value = if (loaded != null && checksum != null && ProvisioningText.isUsableApkUrl(url)) {
-      ProvisioningText.deviceOwnerQrJson(
-        adminComponent = ProvisioningText.fullComponent(loaded.appPackage, loaded.adminComponent),
-        apkUrl = url,
-        checksum = checksum,
-      )
-    } else {
-      null
-    }
+    _qrPayload.value =
+      if (loaded != null && checksum != null && ProvisioningText.isUsableApkUrl(url)) {
+        ProvisioningText.deviceOwnerQrJson(
+          adminComponent = ProvisioningText.fullComponent(loaded.appPackage, loaded.adminComponent),
+          apkUrl = url,
+          checksum = checksum,
+        )
+      } else {
+        null
+      }
   }
 }

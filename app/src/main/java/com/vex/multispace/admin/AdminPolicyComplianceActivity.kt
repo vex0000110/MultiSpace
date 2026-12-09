@@ -6,7 +6,6 @@ import com.vex.multispace.R
 
 /** The system asks the new profile owner to confirm it is ready. */
 class AdminPolicyComplianceActivity : Activity() {
-
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     ProfilePostProvisioner.runIdempotentSetup(

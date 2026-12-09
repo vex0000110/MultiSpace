@@ -41,8 +41,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Reads the log and lets the user copy or clear it. It never changes anything else. */
-class LogsViewModel(private val log: DiagnosticLog) : ViewModel() {
-
+class LogsViewModel(
+  private val log: DiagnosticLog,
+) : ViewModel() {
   private val _entries = MutableStateFlow<List<LogEntry>>(emptyList())
   val entries: StateFlow<List<LogEntry>> = _entries.asStateFlow()
 
@@ -93,10 +94,11 @@ fun LogsScreen(
     },
   ) { padding ->
     Column(
-      modifier = Modifier
-        .fillMaxSize()
-        .padding(padding)
-        .padding(horizontal = 16.dp),
+      modifier =
+        Modifier
+          .fillMaxSize()
+          .padding(padding)
+          .padding(horizontal = 16.dp),
     ) {
       Text(
         text = stringResource(R.string.log_intro),
@@ -127,9 +129,10 @@ fun LogsScreen(
           items(entries) { entry ->
             HorizontalDivider()
             Column(
-              modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 6.dp),
+              modifier =
+                Modifier
+                  .fillMaxWidth()
+                  .padding(vertical = 6.dp),
             ) {
               Text(
                 text = "${entry.time}  ${entry.tag}",
@@ -140,13 +143,13 @@ fun LogsScreen(
                 text = entry.detail,
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = FontFamily.Monospace,
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .background(
-                    MaterialTheme.colorScheme.surfaceVariant,
-                    RoundedCornerShape(6.dp),
-                  )
-                  .padding(8.dp),
+                modifier =
+                  Modifier
+                    .fillMaxWidth()
+                    .background(
+                      MaterialTheme.colorScheme.surfaceVariant,
+                      RoundedCornerShape(6.dp),
+                    ).padding(8.dp),
               )
             }
           }

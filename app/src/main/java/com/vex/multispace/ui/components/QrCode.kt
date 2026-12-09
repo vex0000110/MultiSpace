@@ -27,22 +27,24 @@ fun QrCode(
   modifier: Modifier = Modifier,
   size: Dp = 240.dp,
 ) {
-  val matrix = remember(content) {
-    runCatching {
-      QRCodeWriter().encode(
-        content,
-        BarcodeFormat.QR_CODE,
-        QR_PIXELS,
-        QR_PIXELS,
-        mapOf(EncodeHintType.MARGIN to 1, EncodeHintType.CHARACTER_SET to "UTF-8"),
-      )
-    }.getOrNull()
-  } ?: return
+  val matrix =
+    remember(content) {
+      runCatching {
+        QRCodeWriter().encode(
+          content,
+          BarcodeFormat.QR_CODE,
+          QR_PIXELS,
+          QR_PIXELS,
+          mapOf(EncodeHintType.MARGIN to 1, EncodeHintType.CHARACTER_SET to "UTF-8"),
+        )
+      }.getOrNull()
+    } ?: return
 
   Canvas(
-    modifier = modifier
-      .size(size)
-      .semantics { contentDescription = description },
+    modifier =
+      modifier
+        .size(size)
+        .semantics { contentDescription = description },
   ) {
     drawRect(Color.White, size = this.size)
     val cell = this.size.minDimension / matrix.width

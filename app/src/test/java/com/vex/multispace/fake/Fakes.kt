@@ -8,10 +8,10 @@ import com.vex.multispace.domain.gateway.SetupGateway
 import com.vex.multispace.domain.gateway.SpaceGateway
 import com.vex.multispace.domain.model.DeviceSetup
 import com.vex.multispace.domain.model.DomainError
+import com.vex.multispace.domain.model.DomainException
 import com.vex.multispace.domain.model.PermissionKind
 import com.vex.multispace.domain.model.PermissionProbe
 import com.vex.multispace.domain.model.PermissionSpec
-import com.vex.multispace.domain.model.DomainException
 import com.vex.multispace.domain.model.SpaceApp
 import com.vex.multispace.domain.model.SpaceEnvironment
 import com.vex.multispace.domain.model.SpaceItem
@@ -67,7 +67,10 @@ class FakeProfileBridge : ProfileBridge {
   var timeZoneResult: BridgeResult<Unit> = BridgeResult.Success(Unit)
   var spaceHomeResult: BridgeResult<Unit> = BridgeResult.Success(Unit)
 
-  override suspend fun applyIsolation(control: String, enabled: Boolean): BridgeResult<Unit> {
+  override suspend fun applyIsolation(
+    control: String,
+    enabled: Boolean,
+  ): BridgeResult<Unit> {
     isolationCalls.add(control to enabled)
     return if (answers) BridgeResult.Success(Unit) else BridgeResult.Unreachable
   }
@@ -75,8 +78,7 @@ class FakeProfileBridge : ProfileBridge {
   override suspend fun setSpaceTimeZone(zoneId: String): BridgeResult<Unit> =
     if (answers) timeZoneResult else BridgeResult.Unreachable
 
-  override suspend fun setSpaceHome(): BridgeResult<Unit> =
-    if (answers) spaceHomeResult else BridgeResult.Unreachable
+  override suspend fun setSpaceHome(): BridgeResult<Unit> = if (answers) spaceHomeResult else BridgeResult.Unreachable
 
   override suspend fun enableGooglePlay(): BridgeResult<Boolean> =
     if (answers) enableGoogleResult else BridgeResult.Unreachable
@@ -106,29 +108,38 @@ class FakePackageGateway : PackageGateway {
 
   override suspend fun launchInManagedProfile(packageName: String): Result<Unit> {
     launched.add(packageName)
-    return if (isInManagedProfile(packageName)) Result.success(Unit)
-    else Result.failure(DomainException(DomainError.LaunchFailed(packageName)))
+    return if (isInManagedProfile(packageName)) {
+      Result.success(Unit)
+    } else {
+      Result.failure(DomainException(DomainError.LaunchFailed(packageName)))
+    }
   }
 
-  override suspend fun awaitAddedInManagedProfile(packageName: String, timeoutMs: Long): Boolean =
-    addedInProfile
+  override suspend fun awaitAddedInManagedProfile(
+    packageName: String,
+    timeoutMs: Long,
+  ): Boolean = addedInProfile
 
-  override suspend fun awaitRemovedInManagedProfile(packageName: String, timeoutMs: Long): Boolean = true
+  override suspend fun awaitRemovedInManagedProfile(
+    packageName: String,
+    timeoutMs: Long,
+  ): Boolean = true
 }
 
 class FakeSpaceGateway : SpaceGateway {
-  var environment = SpaceEnvironment(
-    featureManagedUsers = true,
-    hasManagedProfile = false,
-    bridgeAnswered = false,
-    isManagedPaused = false,
-    provisioningAllowed = true,
-    disallowAddManaged = false,
-    isDeviceOwner = false,
-    supportsMultipleUsers = true,
-    supportsSecondaryUserManagement = true,
-    disallowAddUser = false,
-  )
+  var environment =
+    SpaceEnvironment(
+      featureManagedUsers = true,
+      hasManagedProfile = false,
+      bridgeAnswered = false,
+      isManagedPaused = false,
+      provisioningAllowed = true,
+      disallowAddManaged = false,
+      isDeviceOwner = false,
+      supportsMultipleUsers = true,
+      supportsSecondaryUserManagement = true,
+      disallowAddUser = false,
+    )
   var spaces: List<SpaceItem> = emptyList()
   var listFailure: DomainError? = null
   var deviceOwner = false
@@ -186,7 +197,10 @@ class FakeSpaceGateway : SpaceGateway {
     savedName = name
   }
 
-  override fun renameExtraUserLabel(userSerial: Long, name: String) {
+  override fun renameExtraUserLabel(
+    userSerial: Long,
+    name: String,
+  ) {
     extraNames[userSerial] = name
   }
 
@@ -227,28 +241,29 @@ fun deviceSetup(
   playStorePresent: Boolean = true,
   playServicesPresent: Boolean = true,
   signatureChecksum: String? = "AbCdEf123",
-): DeviceSetup = DeviceSetup(
-  sdkInt = sdkInt,
-  androidRelease = androidRelease,
-  manufacturer = manufacturer,
-  model = model,
-  appPackage = appPackage,
-  adminComponent = adminComponent,
-  isDeviceOwner = isDeviceOwner,
-  isProfileOwner = isProfileOwner,
-  supportsManagedUsers = supportsManagedUsers,
-  hasManagedProfile = hasManagedProfile,
-  managedProfilePaused = managedProfilePaused,
-  supportsMultipleUsers = supportsMultipleUsers,
-  userCount = userCount,
-  disallowAddUser = disallowAddUser,
-  disallowAddManagedProfile = disallowAddManagedProfile,
-  provisioningAllowedManagedProfile = provisioningAllowedManagedProfile,
-  provisioningAllowedDeviceOwner = provisioningAllowedDeviceOwner,
-  playStorePresent = playStorePresent,
-  playServicesPresent = playServicesPresent,
-  signatureChecksum = signatureChecksum,
-)
+): DeviceSetup =
+  DeviceSetup(
+    sdkInt = sdkInt,
+    androidRelease = androidRelease,
+    manufacturer = manufacturer,
+    model = model,
+    appPackage = appPackage,
+    adminComponent = adminComponent,
+    isDeviceOwner = isDeviceOwner,
+    isProfileOwner = isProfileOwner,
+    supportsManagedUsers = supportsManagedUsers,
+    hasManagedProfile = hasManagedProfile,
+    managedProfilePaused = managedProfilePaused,
+    supportsMultipleUsers = supportsMultipleUsers,
+    userCount = userCount,
+    disallowAddUser = disallowAddUser,
+    disallowAddManagedProfile = disallowAddManagedProfile,
+    provisioningAllowedManagedProfile = provisioningAllowedManagedProfile,
+    provisioningAllowedDeviceOwner = provisioningAllowedDeviceOwner,
+    playStorePresent = playStorePresent,
+    playServicesPresent = playServicesPresent,
+    signatureChecksum = signatureChecksum,
+  )
 
 class FakeSetupGateway : SetupGateway {
   var setup: DeviceSetup = deviceSetup()
@@ -263,10 +278,11 @@ class FakeSetupGateway : SetupGateway {
 /** Permission state a test can set directly, with the same rules the real gateway applies. */
 class FakePermissionGateway : PermissionGateway {
   override val appPackage: String = "com.vex.multispace"
-  var declared: Set<String> = setOf(
-    "android.permission.POST_NOTIFICATIONS",
-    "android.permission.GET_ACCOUNTS",
-  )
+  var declared: Set<String> =
+    setOf(
+      "android.permission.POST_NOTIFICATIONS",
+      "android.permission.GET_ACCOUNTS",
+    )
   val granted = mutableSetOf<String>()
   val asked = mutableSetOf<String>()
   val canAsk = mutableMapOf<String, Boolean>()
@@ -276,23 +292,27 @@ class FakePermissionGateway : PermissionGateway {
 
   override fun declaredPermissions(): Set<String> = declared
 
-  override fun probe(spec: PermissionSpec): PermissionProbe = when (spec.kind) {
-    PermissionKind.RUNTIME -> PermissionProbe(
-      granted = spec.permission in granted,
-      askedBefore = spec.permission in asked,
-      canAskAgain = canAsk[spec.permission] ?: true,
-    )
-    PermissionKind.SPECIAL -> PermissionProbe(
-      granted = spec.id in specialOn,
-      askedBefore = true,
-      canAskAgain = false,
-    )
-    else -> PermissionProbe(
-      granted = spec.permission in granted,
-      askedBefore = true,
-      canAskAgain = false,
-    )
-  }
+  override fun probe(spec: PermissionSpec): PermissionProbe =
+    when (spec.kind) {
+      PermissionKind.RUNTIME ->
+        PermissionProbe(
+          granted = spec.permission in granted,
+          askedBefore = spec.permission in asked,
+          canAskAgain = canAsk[spec.permission] ?: true,
+        )
+      PermissionKind.SPECIAL ->
+        PermissionProbe(
+          granted = spec.id in specialOn,
+          askedBefore = true,
+          canAskAgain = false,
+        )
+      else ->
+        PermissionProbe(
+          granted = spec.permission in granted,
+          askedBefore = true,
+          canAskAgain = false,
+        )
+    }
 
   override fun markAsked(permission: String) {
     asked.add(permission)

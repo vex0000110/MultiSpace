@@ -14,7 +14,6 @@ class SpaceCreationRepository(
   private val spaceGateway: SpaceGateway,
   private val bridge: ProfileBridge,
 ) {
-
   /** Reads the device and returns what it is allowed to do. */
   suspend fun check(): CreationState {
     val environment = spaceGateway.inspectEnvironment(bridge)
@@ -25,8 +24,9 @@ class SpaceCreationRepository(
   }
 
   suspend fun createExtraUser(name: String): Result<SpaceItem> {
-    val trimmed = SpaceNames.normalize(name)
-      ?: return Result.failure(DomainException(DomainError.InvalidName("name")))
+    val trimmed =
+      SpaceNames.normalize(name)
+        ?: return Result.failure(DomainException(DomainError.InvalidName("name")))
     if (!spaceGateway.isDeviceOwner()) {
       return Result.failure(DomainException(DomainError.DeviceOwnerRequired))
     }

@@ -61,11 +61,12 @@ fun IsolationScreen(
     },
   ) { padding ->
     Column(
-      modifier = Modifier
-        .fillMaxSize()
-        .padding(padding)
-        .verticalScroll(rememberScrollState())
-        .padding(16.dp),
+      modifier =
+        Modifier
+          .fillMaxSize()
+          .padding(padding)
+          .verticalScroll(rememberScrollState())
+          .padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       Text(
@@ -92,22 +93,24 @@ fun IsolationScreen(
               modifier = Modifier.weight(1f),
             )
             when (state) {
-              IsolationSupport.AVAILABLE -> Switch(
-                checked = control in applied,
-                onCheckedChange = { checked ->
-                  when (control) {
-                    IsolationControl.SPACE_HOME -> if (checked) onUseSpaceHome()
-                    IsolationControl.SPACE_TIMEZONE -> if (checked) onApplyTimeZone()
-                    IsolationControl.SUSPEND_PERSONAL_APPS -> onSuspendPersonal(checked)
-                    else -> onToggle(control, checked)
-                  }
-                },
-              )
-              else -> Text(
-                text = supportLabel(state),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-              )
+              IsolationSupport.AVAILABLE ->
+                Switch(
+                  checked = control in applied,
+                  onCheckedChange = { checked ->
+                    when (control) {
+                      IsolationControl.SPACE_HOME -> if (checked) onUseSpaceHome()
+                      IsolationControl.SPACE_TIMEZONE -> if (checked) onApplyTimeZone()
+                      IsolationControl.SUSPEND_PERSONAL_APPS -> onSuspendPersonal(checked)
+                      else -> onToggle(control, checked)
+                    }
+                  },
+                )
+              else ->
+                Text(
+                  text = supportLabel(state),
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
           }
           Text(
@@ -122,49 +125,52 @@ fun IsolationScreen(
 }
 
 @Composable
-private fun controlLabel(control: IsolationControl): String = stringResource(
-  when (control) {
-    IsolationControl.SCREEN_CAPTURE -> R.string.iso_screen_capture
-    IsolationControl.CONTACT_SEARCH -> R.string.iso_contact_search
-    IsolationControl.CALLER_ID -> R.string.iso_caller_id
-    IsolationControl.BLUETOOTH_CONTACTS -> R.string.iso_bluetooth
-    IsolationControl.CLIPBOARD -> R.string.iso_clipboard
-    IsolationControl.PROFILE_LOCK -> R.string.iso_profile_lock
-    IsolationControl.SPACE_HOME -> R.string.iso_space_home
-    IsolationControl.UNKNOWN_SOURCES_INSTALLS -> R.string.iso_unknown_sources
-    IsolationControl.SPACE_TIMEZONE -> R.string.iso_timezone
-    IsolationControl.FULL_DISABLE -> R.string.iso_full_disable
-    IsolationControl.SUSPEND_PERSONAL_APPS -> R.string.iso_suspend_personal
-    IsolationControl.SPACE_LOCALE -> R.string.iso_locale
-  },
-)
+private fun controlLabel(control: IsolationControl): String =
+  stringResource(
+    when (control) {
+      IsolationControl.SCREEN_CAPTURE -> R.string.iso_screen_capture
+      IsolationControl.CONTACT_SEARCH -> R.string.iso_contact_search
+      IsolationControl.CALLER_ID -> R.string.iso_caller_id
+      IsolationControl.BLUETOOTH_CONTACTS -> R.string.iso_bluetooth
+      IsolationControl.CLIPBOARD -> R.string.iso_clipboard
+      IsolationControl.PROFILE_LOCK -> R.string.iso_profile_lock
+      IsolationControl.SPACE_HOME -> R.string.iso_space_home
+      IsolationControl.UNKNOWN_SOURCES_INSTALLS -> R.string.iso_unknown_sources
+      IsolationControl.SPACE_TIMEZONE -> R.string.iso_timezone
+      IsolationControl.FULL_DISABLE -> R.string.iso_full_disable
+      IsolationControl.SUSPEND_PERSONAL_APPS -> R.string.iso_suspend_personal
+      IsolationControl.SPACE_LOCALE -> R.string.iso_locale
+    },
+  )
 
 @Composable
-private fun controlDescription(control: IsolationControl): String = stringResource(
-  when (control) {
-    IsolationControl.SCREEN_CAPTURE -> R.string.iso_screen_capture_body
-    IsolationControl.CONTACT_SEARCH -> R.string.iso_contact_search_body
-    IsolationControl.CALLER_ID -> R.string.iso_caller_id_body
-    IsolationControl.BLUETOOTH_CONTACTS -> R.string.iso_bluetooth_body
-    IsolationControl.CLIPBOARD -> R.string.iso_clipboard_body
-    IsolationControl.PROFILE_LOCK -> R.string.iso_profile_lock_body
-    IsolationControl.SPACE_HOME -> R.string.iso_space_home_body
-    IsolationControl.UNKNOWN_SOURCES_INSTALLS -> R.string.iso_unknown_sources_body
-    IsolationControl.SPACE_TIMEZONE -> R.string.iso_timezone_body
-    IsolationControl.FULL_DISABLE -> R.string.iso_full_disable_body
-    IsolationControl.SUSPEND_PERSONAL_APPS -> R.string.iso_suspend_personal_body
-    IsolationControl.SPACE_LOCALE -> R.string.iso_locale_body
-  },
-)
+private fun controlDescription(control: IsolationControl): String =
+  stringResource(
+    when (control) {
+      IsolationControl.SCREEN_CAPTURE -> R.string.iso_screen_capture_body
+      IsolationControl.CONTACT_SEARCH -> R.string.iso_contact_search_body
+      IsolationControl.CALLER_ID -> R.string.iso_caller_id_body
+      IsolationControl.BLUETOOTH_CONTACTS -> R.string.iso_bluetooth_body
+      IsolationControl.CLIPBOARD -> R.string.iso_clipboard_body
+      IsolationControl.PROFILE_LOCK -> R.string.iso_profile_lock_body
+      IsolationControl.SPACE_HOME -> R.string.iso_space_home_body
+      IsolationControl.UNKNOWN_SOURCES_INSTALLS -> R.string.iso_unknown_sources_body
+      IsolationControl.SPACE_TIMEZONE -> R.string.iso_timezone_body
+      IsolationControl.FULL_DISABLE -> R.string.iso_full_disable_body
+      IsolationControl.SUSPEND_PERSONAL_APPS -> R.string.iso_suspend_personal_body
+      IsolationControl.SPACE_LOCALE -> R.string.iso_locale_body
+    },
+  )
 
 @Composable
-private fun supportLabel(state: IsolationSupport): String = stringResource(
-  when (state) {
-    IsolationSupport.AVAILABLE -> R.string.support_available
-    IsolationSupport.NEEDS_ANDROID_9 -> R.string.support_needs_9
-    IsolationSupport.NEEDS_ANDROID_10 -> R.string.support_needs_10
-    IsolationSupport.NEEDS_ANDROID_12 -> R.string.support_needs_12
-    IsolationSupport.PROFILE_ONLY -> R.string.support_profile_only
-    IsolationSupport.OUT_OF_REACH -> R.string.support_out_of_reach
-  },
-)
+private fun supportLabel(state: IsolationSupport): String =
+  stringResource(
+    when (state) {
+      IsolationSupport.AVAILABLE -> R.string.support_available
+      IsolationSupport.NEEDS_ANDROID_9 -> R.string.support_needs_9
+      IsolationSupport.NEEDS_ANDROID_10 -> R.string.support_needs_10
+      IsolationSupport.NEEDS_ANDROID_12 -> R.string.support_needs_12
+      IsolationSupport.PROFILE_ONLY -> R.string.support_profile_only
+      IsolationSupport.OUT_OF_REACH -> R.string.support_out_of_reach
+    },
+  )

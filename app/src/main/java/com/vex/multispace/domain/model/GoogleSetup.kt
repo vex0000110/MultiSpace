@@ -13,5 +13,7 @@ sealed interface GoogleSetup {
   /** This phone does not carry Play for that user, so the space cannot have a store. */
   data object StoreMissing : GoogleSetup
 
-  data class Failed(val error: DomainError) : GoogleSetup
+  data class Failed(
+    val error: DomainError,
+  ) : GoogleSetup
 }

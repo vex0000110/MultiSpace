@@ -6,8 +6,9 @@ import com.vex.multispace.domain.model.DiagnosticsPolicy
 import com.vex.multispace.domain.model.FeatureVerdict
 
 /** Reads the device report and turns it into the per-feature verdicts the setup screen shows. */
-class SetupRepository(private val gateway: SetupGateway) {
-
+class SetupRepository(
+  private val gateway: SetupGateway,
+) {
   fun load(): Result<DeviceSetup> = runCatching { gateway.readSetup() }
 
   fun verdicts(setup: DeviceSetup): List<FeatureVerdict> = DiagnosticsPolicy.verdicts(setup)

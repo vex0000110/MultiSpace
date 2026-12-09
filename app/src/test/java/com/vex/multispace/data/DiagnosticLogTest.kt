@@ -1,15 +1,14 @@
 package com.vex.multispace.data
 
-import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 
 /** The in-app log has to stay readable and bounded, and must survive being written to a lot. */
 class DiagnosticLogTest {
-
   @get:Rule
   val tmp = TemporaryFolder()
 

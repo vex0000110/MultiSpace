@@ -19,14 +19,18 @@ data class LogEntry(
  * A small, bounded record of what the app did and what failed, kept on disk so the user can read
  * it and copy it. It never stores anything secret: no passwords, no message contents.
  */
-class DiagnosticLog(private val file: File) {
-
+class DiagnosticLog(
+  private val file: File,
+) {
   constructor(context: Context) : this(File(context.filesDir, "diagnostics.log"))
 
   private val lock = Any()
   private val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
 
-  fun record(tag: String, detail: String) {
+  fun record(
+    tag: String,
+    detail: String,
+  ) {
     val entry = LogEntry(time = stamp.format(Date()), tag = tag, detail = detail)
     synchronized(lock) {
       try {
@@ -38,25 +42,26 @@ class DiagnosticLog(private val file: File) {
     }
   }
 
-  fun entries(): List<LogEntry> = synchronized(lock) {
-    try {
-      if (!file.exists()) return emptyList()
-      file.readLines()
-        .filter { it.isNotBlank() }
-        .mapNotNull { line ->
-          val parts = line.split("  ", limit = 3)
-          if (parts.size < 3) {
-            LogEntry(time = "", tag = "log", detail = line)
-          } else {
-            LogEntry(time = parts[0], tag = parts[1], detail = parts[2])
-          }
-        }
-        .takeLast(MAX_ENTRIES)
-        .reversed()
-    } catch (_: RuntimeException) {
-      emptyList()
+  fun entries(): List<LogEntry> =
+    synchronized(lock) {
+      try {
+        if (!file.exists()) return emptyList()
+        file
+          .readLines()
+          .filter { it.isNotBlank() }
+          .mapNotNull { line ->
+            val parts = line.split("  ", limit = 3)
+            if (parts.size < 3) {
+              LogEntry(time = "", tag = "log", detail = line)
+            } else {
+              LogEntry(time = parts[0], tag = parts[1], detail = parts[2])
+            }
+          }.takeLast(MAX_ENTRIES)
+          .reversed()
+      } catch (_: RuntimeException) {
+        emptyList()
+      }
     }
-  }
 
   fun asText(): String = entries().joinToString("\n") { it.line() }
 

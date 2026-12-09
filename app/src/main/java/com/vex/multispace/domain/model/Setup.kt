@@ -37,11 +37,12 @@ data class DeviceSetup(
   val signatureChecksum: String?,
 ) {
   val owner: SetupOwner
-    get() = when {
-      isDeviceOwner -> SetupOwner.DEVICE_OWNER
-      isProfileOwner -> SetupOwner.PROFILE_OWNER
-      else -> SetupOwner.NONE
-    }
+    get() =
+      when {
+        isDeviceOwner -> SetupOwner.DEVICE_OWNER
+        isProfileOwner -> SetupOwner.PROFILE_OWNER
+        else -> SetupOwner.NONE
+      }
 
   /**
    * Android has no public API for the maximum number of users. The cap is enforced when a space
@@ -83,58 +84,69 @@ data class FeatureVerdict(
  * only renders what this decides.
  */
 object DiagnosticsPolicy {
+  fun verdicts(setup: DeviceSetup): List<FeatureVerdict> = Feature.entries.map { verdict(it, setup) }
 
-  fun verdicts(setup: DeviceSetup): List<FeatureVerdict> =
-    Feature.entries.map { verdict(it, setup) }
+  fun verdict(
+    feature: Feature,
+    setup: DeviceSetup,
+  ): FeatureVerdict =
+    when (feature) {
+      // A managed profile is the one space a profile owner can create by itself.
+      Feature.MANAGED_PROFILE ->
+        when {
+          !setup.supportsManagedUsers -> blocked(feature, FeatureStatus.NOT_SUPPORTED_BY_DEVICE)
+          setup.hasManagedProfile -> blocked(feature, FeatureStatus.READY)
+          !setup.provisioningAllowedManagedProfile ->
+            blocked(feature, FeatureStatus.BLOCKED_BY_DEVICE_POLICY)
+          else -> blocked(feature, FeatureStatus.READY)
+        }
 
-  fun verdict(feature: Feature, setup: DeviceSetup): FeatureVerdict = when (feature) {
-    // A managed profile is the one space a profile owner can create by itself.
-    Feature.MANAGED_PROFILE -> when {
-      !setup.supportsManagedUsers -> blocked(feature, FeatureStatus.NOT_SUPPORTED_BY_DEVICE)
-      setup.hasManagedProfile -> blocked(feature, FeatureStatus.READY)
-      !setup.provisioningAllowedManagedProfile ->
-        blocked(feature, FeatureStatus.BLOCKED_BY_DEVICE_POLICY)
-      else -> blocked(feature, FeatureStatus.READY)
+      // Extra spaces are Android users: creating and managing them needs the device owner.
+      Feature.EXTRA_SPACES ->
+        when {
+          !setup.supportsMultipleUsers -> blocked(feature, FeatureStatus.NOT_SUPPORTED_BY_DEVICE)
+          setup.sdkInt < SECONDARY_USER_SDK ->
+            FeatureVerdict(feature, FeatureStatus.NEEDS_ANDROID_VERSION, SECONDARY_USER_SDK)
+          setup.disallowAddUser -> blocked(feature, FeatureStatus.BLOCKED_BY_DEVICE_POLICY)
+          !setup.isDeviceOwner -> blocked(feature, FeatureStatus.NEEDS_DEVICE_OWNER)
+          else -> blocked(feature, FeatureStatus.READY)
+        }
+
+      // Cloning runs in the profile owner, but the call itself is Android 9+.
+      Feature.CLONE_APP ->
+        when {
+          setup.sdkInt < CLONE_SDK ->
+            FeatureVerdict(feature, FeatureStatus.NEEDS_ANDROID_VERSION, CLONE_SDK)
+          !setup.hasManagedProfile -> blocked(feature, FeatureStatus.NEEDS_MANAGED_PROFILE)
+          else -> blocked(feature, FeatureStatus.READY)
+        }
+
+      Feature.PLAY_IN_SPACE ->
+        when {
+          !setup.playStorePresent -> blocked(feature, FeatureStatus.NOT_SUPPORTED_BY_DEVICE)
+          !setup.hasManagedProfile -> blocked(feature, FeatureStatus.NEEDS_MANAGED_PROFILE)
+          else -> blocked(feature, FeatureStatus.READY)
+        }
+
+      Feature.QUIET_MODE ->
+        when {
+          !setup.hasManagedProfile -> blocked(feature, FeatureStatus.NEEDS_MANAGED_PROFILE)
+          setup.sdkInt < QUIET_MODE_SDK ->
+            FeatureVerdict(feature, FeatureStatus.NEEDS_ANDROID_VERSION, QUIET_MODE_SDK)
+          else -> blocked(feature, FeatureStatus.READY)
+        }
+
+      Feature.ISOLATION ->
+        when {
+          !setup.hasManagedProfile -> blocked(feature, FeatureStatus.NEEDS_MANAGED_PROFILE)
+          else -> blocked(feature, FeatureStatus.READY)
+        }
     }
 
-    // Extra spaces are Android users: creating and managing them needs the device owner.
-    Feature.EXTRA_SPACES -> when {
-      !setup.supportsMultipleUsers -> blocked(feature, FeatureStatus.NOT_SUPPORTED_BY_DEVICE)
-      setup.sdkInt < SECONDARY_USER_SDK ->
-        FeatureVerdict(feature, FeatureStatus.NEEDS_ANDROID_VERSION, SECONDARY_USER_SDK)
-      setup.disallowAddUser -> blocked(feature, FeatureStatus.BLOCKED_BY_DEVICE_POLICY)
-      !setup.isDeviceOwner -> blocked(feature, FeatureStatus.NEEDS_DEVICE_OWNER)
-      else -> blocked(feature, FeatureStatus.READY)
-    }
-
-    // Cloning runs in the profile owner, but the call itself is Android 9+.
-    Feature.CLONE_APP -> when {
-      setup.sdkInt < CLONE_SDK ->
-        FeatureVerdict(feature, FeatureStatus.NEEDS_ANDROID_VERSION, CLONE_SDK)
-      !setup.hasManagedProfile -> blocked(feature, FeatureStatus.NEEDS_MANAGED_PROFILE)
-      else -> blocked(feature, FeatureStatus.READY)
-    }
-
-    Feature.PLAY_IN_SPACE -> when {
-      !setup.playStorePresent -> blocked(feature, FeatureStatus.NOT_SUPPORTED_BY_DEVICE)
-      !setup.hasManagedProfile -> blocked(feature, FeatureStatus.NEEDS_MANAGED_PROFILE)
-      else -> blocked(feature, FeatureStatus.READY)
-    }
-
-    Feature.QUIET_MODE -> when {
-      !setup.hasManagedProfile -> blocked(feature, FeatureStatus.NEEDS_MANAGED_PROFILE)
-      setup.sdkInt < QUIET_MODE_SDK ->
-        FeatureVerdict(feature, FeatureStatus.NEEDS_ANDROID_VERSION, QUIET_MODE_SDK)
-      else -> blocked(feature, FeatureStatus.READY)
-    }
-
-    Feature.ISOLATION -> when {
-      !setup.hasManagedProfile -> blocked(feature, FeatureStatus.NEEDS_MANAGED_PROFILE)
-      else -> blocked(feature, FeatureStatus.READY)
-    }
-  }
-
-  private fun blocked(feature: Feature, status: FeatureStatus) = FeatureVerdict(feature, status)
+  private fun blocked(
+    feature: Feature,
+    status: FeatureStatus,
+  ) = FeatureVerdict(feature, status)
 
   /** DevicePolicyManager.getSecondaryUsers, the only public way to manage extra users. */
   const val SECONDARY_USER_SDK = 28

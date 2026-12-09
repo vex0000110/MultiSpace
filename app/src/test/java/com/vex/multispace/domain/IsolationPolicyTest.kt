@@ -11,7 +11,6 @@ import org.junit.Test
 
 /** The isolation matrix, checked as pure data so every claim in the UI has a test behind it. */
 class IsolationPolicyTest {
-
   private fun support(
     control: IsolationControl,
     type: SpaceType = SpaceType.MANAGED_PROFILE,
@@ -21,15 +20,16 @@ class IsolationPolicyTest {
 
   @Test
   fun `profile owner controls are available in a managed profile`() {
-    val profileControls = listOf(
-      IsolationControl.SCREEN_CAPTURE,
-      IsolationControl.CONTACT_SEARCH,
-      IsolationControl.CALLER_ID,
-      IsolationControl.BLUETOOTH_CONTACTS,
-      IsolationControl.SPACE_HOME,
-      IsolationControl.UNKNOWN_SOURCES_INSTALLS,
-      IsolationControl.PROFILE_LOCK,
-    )
+    val profileControls =
+      listOf(
+        IsolationControl.SCREEN_CAPTURE,
+        IsolationControl.CONTACT_SEARCH,
+        IsolationControl.CALLER_ID,
+        IsolationControl.BLUETOOTH_CONTACTS,
+        IsolationControl.SPACE_HOME,
+        IsolationControl.UNKNOWN_SOURCES_INSTALLS,
+        IsolationControl.PROFILE_LOCK,
+      )
     for (control in profileControls) {
       assertEquals(control.name, IsolationSupport.AVAILABLE, support(control))
     }
@@ -37,16 +37,17 @@ class IsolationPolicyTest {
 
   @Test
   fun `a profile owner can never harden a secondary user`() {
-    val profileOnly = listOf(
-      IsolationControl.SCREEN_CAPTURE,
-      IsolationControl.CONTACT_SEARCH,
-      IsolationControl.CALLER_ID,
-      IsolationControl.BLUETOOTH_CONTACTS,
-      IsolationControl.SPACE_HOME,
-      IsolationControl.UNKNOWN_SOURCES_INSTALLS,
-      IsolationControl.PROFILE_LOCK,
-      IsolationControl.SPACE_TIMEZONE,
-    )
+    val profileOnly =
+      listOf(
+        IsolationControl.SCREEN_CAPTURE,
+        IsolationControl.CONTACT_SEARCH,
+        IsolationControl.CALLER_ID,
+        IsolationControl.BLUETOOTH_CONTACTS,
+        IsolationControl.SPACE_HOME,
+        IsolationControl.UNKNOWN_SOURCES_INSTALLS,
+        IsolationControl.PROFILE_LOCK,
+        IsolationControl.SPACE_TIMEZONE,
+      )
     for (control in profileOnly) {
       assertEquals(
         control.name,
@@ -111,11 +112,12 @@ class IsolationPolicyTest {
 
   @Test
   fun `availableFor lists only what this device can really do`() {
-    val profileOwner = IsolationPolicy.availableFor(
-      SpaceType.MANAGED_PROFILE,
-      sdkInt = 27,
-      isDeviceOwner = false,
-    )
+    val profileOwner =
+      IsolationPolicy.availableFor(
+        SpaceType.MANAGED_PROFILE,
+        sdkInt = 27,
+        isDeviceOwner = false,
+      )
     assertTrue(profileOwner.contains(IsolationControl.SCREEN_CAPTURE))
     assertTrue(profileOwner.contains(IsolationControl.PROFILE_LOCK))
     assertFalse(profileOwner.contains(IsolationControl.SPACE_TIMEZONE))
@@ -124,19 +126,21 @@ class IsolationPolicyTest {
     assertFalse(profileOwner.contains(IsolationControl.FULL_DISABLE))
     assertFalse(profileOwner.contains(IsolationControl.SPACE_LOCALE))
 
-    val deviceOwner = IsolationPolicy.availableFor(
-      SpaceType.MANAGED_PROFILE,
-      sdkInt = 35,
-      isDeviceOwner = true,
-    )
+    val deviceOwner =
+      IsolationPolicy.availableFor(
+        SpaceType.MANAGED_PROFILE,
+        sdkInt = 35,
+        isDeviceOwner = true,
+      )
     assertTrue(deviceOwner.contains(IsolationControl.SUSPEND_PERSONAL_APPS))
     assertTrue(deviceOwner.contains(IsolationControl.SPACE_TIMEZONE))
 
-    val secondary = IsolationPolicy.availableFor(
-      SpaceType.EXTRA_USER,
-      sdkInt = 35,
-      isDeviceOwner = true,
-    )
+    val secondary =
+      IsolationPolicy.availableFor(
+        SpaceType.EXTRA_USER,
+        sdkInt = 35,
+        isDeviceOwner = true,
+      )
     assertTrue(secondary.none { it == IsolationControl.SCREEN_CAPTURE })
   }
 }

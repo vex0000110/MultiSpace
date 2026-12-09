@@ -11,9 +11,7 @@ import com.vex.multispace.bridge.BridgeActivity
 import com.vex.multispace.bridge.BridgeContract
 
 object ProfilePostProvisioner {
-
-  fun adminComponent(context: Context): ComponentName =
-    ComponentName(context, MultiSpaceAdminReceiver::class.java)
+  fun adminComponent(context: Context): ComponentName = ComponentName(context, MultiSpaceAdminReceiver::class.java)
 
   /** Called by the primary copy on every launch: its bridge must stay closed. */
   fun ensureBridgeClosedInPrimary(context: Context) {
@@ -22,12 +20,18 @@ object ProfilePostProvisioner {
     setBridgeEnabled(context, enabled = false)
   }
 
-  fun setBridgeEnabled(context: Context, enabled: Boolean) {
+  fun setBridgeEnabled(
+    context: Context,
+    enabled: Boolean,
+  ) {
     try {
       context.packageManager.setComponentEnabledSetting(
         ComponentName(context, BridgeActivity::class.java),
-        if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-        else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+        if (enabled) {
+          PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        } else {
+          PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        },
         PackageManager.DONT_KILL_APP,
       )
     } catch (_: RuntimeException) {
@@ -35,13 +39,17 @@ object ProfilePostProvisioner {
   }
 
   /** Runs inside the managed profile. Safe to call more than once. */
-  fun runIdempotentSetup(context: Context, profileName: String): Boolean {
+  fun runIdempotentSetup(
+    context: Context,
+    profileName: String,
+  ): Boolean {
     val policy = context.getSystemService(DevicePolicyManager::class.java) ?: return false
     if (!policy.isProfileOwnerApp(context.packageName)) return false
 
     val admin = adminComponent(context)
-    val name = BridgeContract.sanitizeName(profileName)
-      ?: context.getString(R.string.default_profile_name)
+    val name =
+      BridgeContract.sanitizeName(profileName)
+        ?: context.getString(R.string.default_profile_name)
 
     setBridgeEnabled(context, enabled = true)
 
@@ -52,9 +60,10 @@ object ProfilePostProvisioner {
     }
 
     try {
-      val filter = IntentFilter(BridgeContract.ACTION_AGENT_BRIDGE).apply {
-        addCategory(Intent.CATEGORY_DEFAULT)
-      }
+      val filter =
+        IntentFilter(BridgeContract.ACTION_AGENT_BRIDGE).apply {
+          addCategory(Intent.CATEGORY_DEFAULT)
+        }
       policy.clearCrossProfileIntentFilters(admin)
       policy.addCrossProfileIntentFilter(
         admin,

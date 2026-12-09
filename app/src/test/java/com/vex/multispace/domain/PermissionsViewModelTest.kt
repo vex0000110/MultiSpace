@@ -14,7 +14,6 @@ import org.junit.Test
 
 /** The console's behaviour: what it shows, what a denial does, and what a tap on Settings does. */
 class PermissionsViewModelTest {
-
   private val gateway = FakePermissionGateway()
   private val repository = PermissionsRepository(gateway)
 
@@ -44,7 +43,9 @@ class PermissionsViewModelTest {
     val vm = viewModel()
     assertEquals(
       PermissionState.GRANTED,
-      vm.rows.value.first { it.spec.permission == notifications }.state,
+      vm.rows.value
+        .first { it.spec.permission == notifications }
+        .state,
     )
   }
 
@@ -55,7 +56,9 @@ class PermissionsViewModelTest {
     assertTrue(gateway.asked.contains(notifications))
     assertEquals(
       PermissionState.DENIED,
-      vm.rows.value.first { it.spec.permission == notifications }.state,
+      vm.rows.value
+        .first { it.spec.permission == notifications }
+        .state,
     )
     val answer = vm.lastAnswer.value
     assertTrue(answer != null && !answer.granted && !answer.blocked)
@@ -69,7 +72,9 @@ class PermissionsViewModelTest {
     vm.onRequestResult(notifications, granted = false)
     assertEquals(
       PermissionState.BLOCKED,
-      vm.rows.value.first { it.spec.permission == notifications }.state,
+      vm.rows.value
+        .first { it.spec.permission == notifications }
+        .state,
     )
     assertTrue(vm.lastAnswer.value?.blocked == true)
   }
@@ -82,7 +87,9 @@ class PermissionsViewModelTest {
     vm.onRequestResult(notifications, granted = true)
     assertEquals(
       PermissionState.GRANTED,
-      vm.rows.value.first { it.spec.permission == notifications }.state,
+      vm.rows.value
+        .first { it.spec.permission == notifications }
+        .state,
     )
     assertTrue(vm.lastAnswer.value?.granted == true)
   }
@@ -95,7 +102,9 @@ class PermissionsViewModelTest {
     assertEquals(listOf("overlay"), gateway.openedSpecs)
     assertEquals(
       PermissionState.DENIED,
-      vm.rows.value.first { it.spec.id == "overlay" }.state,
+      vm.rows.value
+        .first { it.spec.id == "overlay" }
+        .state,
     )
   }
 
@@ -106,7 +115,9 @@ class PermissionsViewModelTest {
     vm.onReturnedFromSettings()
     assertEquals(
       PermissionState.GRANTED,
-      vm.rows.value.first { it.spec.id == "overlay" }.state,
+      vm.rows.value
+        .first { it.spec.id == "overlay" }
+        .state,
     )
   }
 
@@ -123,7 +134,11 @@ class PermissionsViewModelTest {
 
   @Test
   fun `the console covers every group, including the impossible ones`() {
-    val kinds = viewModel().rows.value.map { it.spec.kind }.toSet()
+    val kinds =
+      viewModel()
+        .rows.value
+        .map { it.spec.kind }
+        .toSet()
     assertEquals(PermissionKind.entries.toSet(), kinds)
   }
 
@@ -141,7 +156,8 @@ class PermissionsViewModelTest {
   @Test
   fun `the catalog is built with the real package name`() {
     assertTrue(
-      PermissionCatalog.adbOnly("com.other.app")
+      PermissionCatalog
+        .adbOnly("com.other.app")
         .all { it.adbCommand!!.contains("com.other.app") },
     )
   }

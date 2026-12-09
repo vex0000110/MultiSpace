@@ -8,7 +8,6 @@ import org.junit.Test
 
 /** The adb command and the QR payload are strings Android parses exactly, so they are pinned here. */
 class ProvisioningTextTest {
-
   private val pkg = "com.vex.multispace"
   private val admin = "com.vex.multispace/com.vex.multispace.admin.MultiSpaceAdminReceiver"
 
@@ -44,11 +43,12 @@ class ProvisioningTextTest {
 
   @Test
   fun `qr payload carries the documented keys in a fixed order`() {
-    val json = ProvisioningText.deviceOwnerQrJson(
-      adminComponent = admin,
-      apkUrl = "https://example.com/multispace.apk",
-      checksum = "AbC-_123",
-    )
+    val json =
+      ProvisioningText.deviceOwnerQrJson(
+        adminComponent = admin,
+        apkUrl = "https://example.com/multispace.apk",
+        checksum = "AbC-_123",
+      )
     assertEquals(
       "{\"android.app.extra.PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME\":" +
         "\"com.vex.multispace/com.vex.multispace.admin.MultiSpaceAdminReceiver\"," +
@@ -62,11 +62,12 @@ class ProvisioningTextTest {
 
   @Test
   fun `qr payload escapes a url that contains quotes`() {
-    val json = ProvisioningText.deviceOwnerQrJson(
-      adminComponent = admin,
-      apkUrl = "https://example.com/a\"b.apk",
-      checksum = "x",
-    )
+    val json =
+      ProvisioningText.deviceOwnerQrJson(
+        adminComponent = admin,
+        apkUrl = "https://example.com/a\"b.apk",
+        checksum = "x",
+      )
     assertTrue(json.contains("a\\\"b.apk"))
   }
 

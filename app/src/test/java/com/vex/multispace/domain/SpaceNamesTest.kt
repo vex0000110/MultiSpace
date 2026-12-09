@@ -6,7 +6,6 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SpaceNamesTest {
-
   @Test
   fun `names are trimmed`() {
     assertEquals("Bank", SpaceNames.normalize("  Bank  "))

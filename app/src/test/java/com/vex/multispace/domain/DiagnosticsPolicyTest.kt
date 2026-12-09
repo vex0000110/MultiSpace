@@ -10,9 +10,10 @@ import org.junit.Test
 
 /** The per-device verdict matrix: every claim the setup screen makes has a case here. */
 class DiagnosticsPolicyTest {
-
-  private fun status(feature: Feature, setup: com.vex.multispace.domain.model.DeviceSetup) =
-    DiagnosticsPolicy.verdict(feature, setup).status
+  private fun status(
+    feature: Feature,
+    setup: com.vex.multispace.domain.model.DeviceSetup,
+  ) = DiagnosticsPolicy.verdict(feature, setup).status
 
   @Test
   fun `a fresh phone with nothing set up can still create a work profile`() {

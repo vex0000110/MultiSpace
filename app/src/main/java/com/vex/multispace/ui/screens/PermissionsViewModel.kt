@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.asStateFlow
 class PermissionsViewModel(
   private val repository: PermissionsRepository,
 ) : ViewModel() {
-
   private val _rows = MutableStateFlow<List<PermissionRow>>(emptyList())
   val rows: StateFlow<List<PermissionRow>> = _rows.asStateFlow()
 
@@ -34,14 +33,18 @@ class PermissionsViewModel(
   }
 
   /** Called with the system's answer. The ask is recorded either way, so a denial is remembered. */
-  fun onRequestResult(permission: String, granted: Boolean) {
+  fun onRequestResult(
+    permission: String,
+    granted: Boolean,
+  ) {
     repository.markAsked(permission)
     refresh()
-    _lastAnswer.value = PermissionAnswer(
-      permission = permission,
-      granted = granted,
-      blocked = repository.stateOf(permission) == PermissionState.BLOCKED,
-    )
+    _lastAnswer.value =
+      PermissionAnswer(
+        permission = permission,
+        granted = granted,
+        blocked = repository.stateOf(permission) == PermissionState.BLOCKED,
+      )
   }
 
   fun openSpecial(spec: PermissionSpec) {

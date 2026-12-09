@@ -15,7 +15,6 @@ import org.junit.Test
 
 /** What the setup screen is given: the device reading, its verdicts, and when a QR code may appear. */
 class SetupViewModelTest {
-
   private val gateway = FakeSetupGateway()
   private val repository = SetupRepository(gateway)
 
@@ -91,14 +90,22 @@ class SetupViewModelTest {
   fun `refreshing picks up a phone that became device owner in the meantime`() {
     gateway.setup = deviceSetup(isDeviceOwner = false)
     val vm = viewModel()
-    assertEquals(FeatureStatus.NEEDS_DEVICE_OWNER, vm.verdicts.value.first {
-      it.feature == Feature.EXTRA_SPACES
-    }.status)
+    assertEquals(
+      FeatureStatus.NEEDS_DEVICE_OWNER,
+      vm.verdicts.value
+        .first {
+          it.feature == Feature.EXTRA_SPACES
+        }.status,
+    )
 
     gateway.setup = deviceSetup(isDeviceOwner = true)
     vm.refresh()
-    assertEquals(FeatureStatus.READY, vm.verdicts.value.first {
-      it.feature == Feature.EXTRA_SPACES
-    }.status)
+    assertEquals(
+      FeatureStatus.READY,
+      vm.verdicts.value
+        .first {
+          it.feature == Feature.EXTRA_SPACES
+        }.status,
+    )
   }
 }

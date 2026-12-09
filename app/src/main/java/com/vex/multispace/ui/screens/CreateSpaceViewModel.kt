@@ -10,8 +10,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class CreateSpaceViewModel(private val repository: SpaceCreationRepository) : ViewModel() {
-
+class CreateSpaceViewModel(
+  private val repository: SpaceCreationRepository,
+) : ViewModel() {
   private val _state = MutableStateFlow<CreationState>(CreationState.Checking)
   val state: StateFlow<CreationState> = _state.asStateFlow()
 

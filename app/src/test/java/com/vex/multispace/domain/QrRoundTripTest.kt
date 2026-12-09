@@ -16,22 +16,23 @@ import org.junit.Test
  * screen does and reads it back, so the code a user scans is proven to carry the right string.
  */
 class QrRoundTripTest {
-
-  private val payload = ProvisioningText.deviceOwnerQrJson(
-    adminComponent = "com.vex.multispace/com.vex.multispace.admin.MultiSpaceAdminReceiver",
-    apkUrl = "https://example.com/multispace-1.0.0-debug.apk",
-    checksum = "dGhpcy1pcy1hLWNoZWNrc3Vt",
-  )
+  private val payload =
+    ProvisioningText.deviceOwnerQrJson(
+      adminComponent = "com.vex.multispace/com.vex.multispace.admin.MultiSpaceAdminReceiver",
+      apkUrl = "https://example.com/multispace-1.0.0-debug.apk",
+      checksum = "dGhpcy1pcy1hLWNoZWNrc3Vt",
+    )
 
   @Test
   fun `the qr payload survives a real encode and decode`() {
-    val matrix = QRCodeWriter().encode(
-      payload,
-      BarcodeFormat.QR_CODE,
-      512,
-      512,
-      mapOf(EncodeHintType.MARGIN to 1, EncodeHintType.CHARACTER_SET to "UTF-8"),
-    )
+    val matrix =
+      QRCodeWriter().encode(
+        payload,
+        BarcodeFormat.QR_CODE,
+        512,
+        512,
+        mapOf(EncodeHintType.MARGIN to 1, EncodeHintType.CHARACTER_SET to "UTF-8"),
+      )
     val source = MatrixLuminanceSource(matrix)
     val result = MultiFormatReader().decode(BinaryBitmap(HybridBinarizer(source)))
     assertEquals(payload, result.text)
@@ -41,8 +42,10 @@ class QrRoundTripTest {
   private class MatrixLuminanceSource(
     private val matrix: com.google.zxing.common.BitMatrix,
   ) : LuminanceSource(matrix.width, matrix.height) {
-
-    override fun getRow(y: Int, row: ByteArray?): ByteArray {
+    override fun getRow(
+      y: Int,
+      row: ByteArray?,
+    ): ByteArray {
       val width = matrix.width
       val out = if (row == null || row.size < width) ByteArray(width) else row
       for (x in 0 until width) {

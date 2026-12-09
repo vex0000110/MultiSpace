@@ -1,7 +1,6 @@
 package com.vex.multispace.data
 
 import android.app.admin.DevicePolicyManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -10,7 +9,6 @@ import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
 import androidx.core.content.edit
-import kotlinx.coroutines.delay
 import com.vex.multispace.R
 import com.vex.multispace.admin.ProfilePostProvisioner
 import com.vex.multispace.bridge.BridgeContract
@@ -23,9 +21,11 @@ import com.vex.multispace.domain.model.DomainException
 import com.vex.multispace.domain.model.SpaceEnvironment
 import com.vex.multispace.domain.model.SpaceItem
 import com.vex.multispace.domain.model.SpaceType
+import kotlinx.coroutines.delay
 
-class AndroidSpaceGateway(private val context: Context) : SpaceGateway {
-
+class AndroidSpaceGateway(
+  private val context: Context,
+) : SpaceGateway {
   private val prefs = context.getSharedPreferences("multispace_spaces", Context.MODE_PRIVATE)
   private val dpm: DevicePolicyManager? = context.getSystemService(DevicePolicyManager::class.java)
   private val userManager: UserManager? = context.getSystemService(UserManager::class.java)
@@ -46,68 +46,73 @@ class AndroidSpaceGateway(private val context: Context) : SpaceGateway {
     }
   }
 
-  private fun isProfileOwnerCopy(): Boolean {
-    return try {
+  private fun isProfileOwnerCopy(): Boolean =
+    try {
       dpm?.isProfileOwnerApp(context.packageName) ?: false
     } catch (_: RuntimeException) {
       false
     }
-  }
 
   override suspend fun inspectEnvironment(bridge: ProfileBridge): SpaceEnvironment {
-    val featureManagedUsers = try {
-      context.packageManager.hasSystemFeature(PackageManager.FEATURE_MANAGED_USERS)
-    } catch (_: RuntimeException) {
-      false
-    }
+    val featureManagedUsers =
+      try {
+        context.packageManager.hasSystemFeature(PackageManager.FEATURE_MANAGED_USERS)
+      } catch (_: RuntimeException) {
+        false
+      }
 
     val workUser = findManagedProfileUser()
     val hasManagedProfile = workUser != null
     val isPaused = if (workUser != null) isQuietMode(workUser) else false
 
-    val bridgeAnswered = if (hasManagedProfile && !isPaused) {
-      when (val ping = bridge.ping()) {
-        is BridgeResult.Success -> ping.value
-        is BridgeResult.Unreachable -> false
-        is BridgeResult.Error -> false
+    val bridgeAnswered =
+      if (hasManagedProfile && !isPaused) {
+        when (val ping = bridge.ping()) {
+          is BridgeResult.Success -> ping.value
+          is BridgeResult.Unreachable -> false
+          is BridgeResult.Error -> false
+        }
+      } else {
+        false
       }
-    } else {
-      false
-    }
 
-    val disallowAddManaged = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+    val disallowAddManaged =
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        try {
+          @Suppress("DEPRECATION")
+          userManager?.hasUserRestriction(UserManager.DISALLOW_ADD_MANAGED_PROFILE) ?: false
+        } catch (_: RuntimeException) {
+          false
+        }
+      } else {
+        false
+      }
+
+    val provisioningAllowed =
       try {
-        @Suppress("DEPRECATION")
-        userManager?.hasUserRestriction(UserManager.DISALLOW_ADD_MANAGED_PROFILE) ?: false
+        dpm?.isProvisioningAllowed(DevicePolicyManager.ACTION_PROVISION_MANAGED_PROFILE) ?: false
       } catch (_: RuntimeException) {
         false
       }
-    } else {
-      false
-    }
 
-    val provisioningAllowed = try {
-      dpm?.isProvisioningAllowed(DevicePolicyManager.ACTION_PROVISION_MANAGED_PROFILE) ?: false
-    } catch (_: RuntimeException) {
-      false
-    }
-
-    val supportsMultipleUsers = try {
-      UserManager.supportsMultipleUsers()
-    } catch (_: RuntimeException) {
-      false
-    }
+    val supportsMultipleUsers =
+      try {
+        UserManager.supportsMultipleUsers()
+      } catch (_: RuntimeException) {
+        false
+      }
 
     // DevicePolicyManager.getSecondaryUsers, the only way to list, switch and remove the
     // spaces we create, is Android 9+. Below that a space could be created and never managed.
     val supportsSecondaryUserManagement = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
 
-    val disallowAddUser = try {
-      @Suppress("DEPRECATION")
-      userManager?.hasUserRestriction(UserManager.DISALLOW_ADD_USER) ?: false
-    } catch (_: RuntimeException) {
-      false
-    }
+    val disallowAddUser =
+      try {
+        @Suppress("DEPRECATION")
+        userManager?.hasUserRestriction(UserManager.DISALLOW_ADD_USER) ?: false
+      } catch (_: RuntimeException) {
+        false
+      }
 
     return SpaceEnvironment(
       featureManagedUsers = featureManagedUsers,
@@ -133,14 +138,15 @@ class AndroidSpaceGateway(private val context: Context) : SpaceGateway {
     val workUser = findManagedProfileUser()
     if (workUser != null) {
       val paused = isQuietMode(workUser)
-      val answered = if (paused) {
-        false
-      } else {
-        when (val ping = bridge.ping()) {
-          is BridgeResult.Success -> ping.value
-          else -> false
+      val answered =
+        if (paused) {
+          false
+        } else {
+          when (val ping = bridge.ping()) {
+            is BridgeResult.Success -> ping.value
+            else -> false
+          }
         }
-      }
       // Only claim the profile as ours when our agent answers it. A profile that is paused
       // cannot answer, so it is shown with a "paused" state rather than silently dropped.
       if (answered || paused) {
@@ -163,11 +169,12 @@ class AndroidSpaceGateway(private val context: Context) : SpaceGateway {
       forEachSecondaryUser { index, user ->
         val serial = serialOf(manager, user)
         if (serial >= 0L) {
-          val running = try {
-            manager.isUserRunning(user)
-          } catch (_: RuntimeException) {
-            false
-          }
+          val running =
+            try {
+              manager.isUserRunning(user)
+            } catch (_: RuntimeException) {
+              false
+            }
           items.add(
             SpaceItem(
               id = "user_$serial",
@@ -194,13 +201,14 @@ class AndroidSpaceGateway(private val context: Context) : SpaceGateway {
     }
     val admin = ProfilePostProvisioner.adminComponent(context)
     return try {
-      val user = policy.createAndManageUser(
-        admin,
-        name,
-        admin,
-        null,
-        DevicePolicyManager.SKIP_SETUP_WIZARD,
-      ) ?: return Result.failure(DomainException(DomainError.Unexpected("NULL_USER")))
+      val user =
+        policy.createAndManageUser(
+          admin,
+          name,
+          admin,
+          null,
+          DevicePolicyManager.SKIP_SETUP_WIZARD,
+        ) ?: return Result.failure(DomainException(DomainError.Unexpected("NULL_USER")))
 
       val serial = serialOf(manager, user)
       renameExtraUserLabel(serial, name)
@@ -210,11 +218,12 @@ class AndroidSpaceGateway(private val context: Context) : SpaceGateway {
           userSerial = serial,
           type = SpaceType.EXTRA_USER,
           name = name,
-          isActive = try {
-            manager.isUserRunning(user)
-          } catch (_: RuntimeException) {
-            false
-          },
+          isActive =
+            try {
+              manager.isUserRunning(user)
+            } catch (_: RuntimeException) {
+              false
+            },
           isPaused = false,
           appCount = null,
         ),
@@ -248,8 +257,9 @@ class AndroidSpaceGateway(private val context: Context) : SpaceGateway {
     if (!isDeviceOwner()) {
       return Result.failure(DomainException(DomainError.DeviceOwnerRequired))
     }
-    val target = findSecondaryUser(userSerial)
-      ?: return Result.failure(DomainException(DomainError.Unexpected("USER_NOT_FOUND")))
+    val target =
+      findSecondaryUser(userSerial)
+        ?: return Result.failure(DomainException(DomainError.Unexpected("USER_NOT_FOUND")))
     return try {
       val switched = policy.switchUser(ProfilePostProvisioner.adminComponent(context), target)
       if (switched) Result.success(Unit) else Result.failure(DomainException(DomainError.Unexpected("SWITCH_REFUSED")))
@@ -265,8 +275,9 @@ class AndroidSpaceGateway(private val context: Context) : SpaceGateway {
     if (!isDeviceOwner()) {
       return Result.failure(DomainException(DomainError.DeviceOwnerRequired))
     }
-    val target = findSecondaryUser(userSerial)
-      ?: return Result.failure(DomainException(DomainError.Unexpected("USER_NOT_FOUND")))
+    val target =
+      findSecondaryUser(userSerial)
+        ?: return Result.failure(DomainException(DomainError.Unexpected("USER_NOT_FOUND")))
     return try {
       val removed = policy.removeUser(ProfilePostProvisioner.adminComponent(context), target)
       if (removed) {
@@ -284,8 +295,9 @@ class AndroidSpaceGateway(private val context: Context) : SpaceGateway {
 
   override suspend fun setManagedProfilePaused(paused: Boolean): Result<Boolean> {
     val manager = userManager ?: return Result.failure(DomainException(DomainError.Unexpected("NO_USER_MANAGER")))
-    val workUser = findManagedProfileUser()
-      ?: return Result.failure(DomainException(DomainError.Unexpected("NO_PROFILE")))
+    val workUser =
+      findManagedProfileUser()
+        ?: return Result.failure(DomainException(DomainError.Unexpected("NO_PROFILE")))
 
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
       // Quiet mode arrived in Android 9.0; older devices must pause from the launcher.
@@ -327,18 +339,20 @@ class AndroidSpaceGateway(private val context: Context) : SpaceGateway {
     // Never suspend the home screen or the keyboard: without them the phone is unusable and
     // the user has no way back into this app to undo it.
     val keepRunning = protectedPackages()
-    val targets = packageNames
-      .filter { it != context.packageName && it !in keepRunning }
-      .filter { BridgeContract.isValidPackageName(it) }
-      .distinct()
-      .toTypedArray()
+    val targets =
+      packageNames
+        .filter { it != context.packageName && it !in keepRunning }
+        .filter { BridgeContract.isValidPackageName(it) }
+        .distinct()
+        .toTypedArray()
     if (targets.isEmpty()) return Result.success(0)
     return try {
-      val failed = policy.setPackagesSuspended(
-        ProfilePostProvisioner.adminComponent(context),
-        targets,
-        suspended,
-      )
+      val failed =
+        policy.setPackagesSuspended(
+          ProfilePostProvisioner.adminComponent(context),
+          targets,
+          suspended,
+        )
       Result.success(targets.size - failed.orEmpty().size)
     } catch (_: SecurityException) {
       Result.failure(DomainException(DomainError.DeviceOwnerRequired))
@@ -366,13 +380,12 @@ class AndroidSpaceGateway(private val context: Context) : SpaceGateway {
     return result
   }
 
-  override fun isDeviceOwner(): Boolean {
-    return try {
+  override fun isDeviceOwner(): Boolean =
+    try {
       dpm?.isDeviceOwnerApp(context.packageName) ?: false
     } catch (_: RuntimeException) {
       false
     }
-  }
 
   override fun getManagedProfileName(): String =
     prefs.getString(KEY_MANAGED_NAME, null) ?: context.getString(R.string.default_profile_name)
@@ -381,27 +394,34 @@ class AndroidSpaceGateway(private val context: Context) : SpaceGateway {
     prefs.edit { putString(KEY_MANAGED_NAME, name) }
   }
 
-  override fun renameExtraUserLabel(userSerial: Long, name: String) {
+  override fun renameExtraUserLabel(
+    userSerial: Long,
+    name: String,
+  ) {
     prefs.edit { putString(extraNameKey(userSerial), name) }
   }
 
-  private fun isQuietMode(handle: UserHandle): Boolean {
-    return try {
+  private fun isQuietMode(handle: UserHandle): Boolean =
+    try {
       userManager?.isQuietModeEnabled(handle) ?: false
     } catch (_: RuntimeException) {
       false
     }
-  }
 
-  private fun serialOf(manager: UserManager, handle: UserHandle): Long {
-    return try {
+  private fun serialOf(
+    manager: UserManager,
+    handle: UserHandle,
+  ): Long =
+    try {
       manager.getSerialNumberForUser(handle)
     } catch (_: RuntimeException) {
       -1L
     }
-  }
 
-  private fun extraUserName(serial: Long, position: Int): String =
+  private fun extraUserName(
+    serial: Long,
+    position: Int,
+  ): String =
     prefs.getString(extraNameKey(serial), null)
       ?: context.getString(R.string.default_extra_space_name, position)
 

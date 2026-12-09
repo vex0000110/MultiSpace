@@ -6,8 +6,9 @@ import android.content.Intent
 import java.lang.ref.WeakReference
 
 /** Starts the bridge activity from the current screen, or from the application context. */
-class ActivityHost(private val appContext: Context) {
-
+class ActivityHost(
+  private val appContext: Context,
+) {
   private var current: WeakReference<Activity>? = null
 
   fun attach(activity: Activity) {

@@ -6,8 +6,10 @@ import android.content.Intent
 import com.vex.multispace.R
 
 class MultiSpaceAdminReceiver : DeviceAdminReceiver() {
-
-  override fun onProfileProvisioningComplete(context: Context, intent: Intent) {
+  override fun onProfileProvisioningComplete(
+    context: Context,
+    intent: Intent,
+  ) {
     super.onProfileProvisioningComplete(context, intent)
     ProfilePostProvisioner.runIdempotentSetup(
       context = context,

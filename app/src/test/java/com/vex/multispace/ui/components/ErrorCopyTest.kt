@@ -13,24 +13,24 @@ import org.junit.Test
  * no failure may fall back to a generic sentence, and no two failures may read the same.
  */
 class ErrorCopyTest {
-
-  private val all: List<DomainError> = listOf(
-    DomainError.BridgeUnreachable,
-    DomainError.ProfilePaused,
-    DomainError.DeviceOwnerRequired,
-    DomainError.MaxUsersReached,
-    DomainError.MultiUserDisabled,
-    DomainError.SecurityDenied,
-    DomainError.InvalidName("space"),
-    DomainError.LaunchFailed("com.example.app"),
-    DomainError.SystemAppCannotUninstall,
-    DomainError.PlayStoreUnavailable,
-    DomainError.UnsupportedOnThisAndroid,
-    DomainError.CloneUnsupported,
-    DomainError.CloneTimedOut,
-    DomainError.ProfileOnly,
-    DomainError.Unexpected("NO_USER_MANAGER"),
-  )
+  private val all: List<DomainError> =
+    listOf(
+      DomainError.BridgeUnreachable,
+      DomainError.ProfilePaused,
+      DomainError.DeviceOwnerRequired,
+      DomainError.MaxUsersReached,
+      DomainError.MultiUserDisabled,
+      DomainError.SecurityDenied,
+      DomainError.InvalidName("space"),
+      DomainError.LaunchFailed("com.example.app"),
+      DomainError.SystemAppCannotUninstall,
+      DomainError.PlayStoreUnavailable,
+      DomainError.UnsupportedOnThisAndroid,
+      DomainError.CloneUnsupported,
+      DomainError.CloneTimedOut,
+      DomainError.ProfileOnly,
+      DomainError.Unexpected("NO_USER_MANAGER"),
+    )
 
   @Test
   fun everyErrorHasTitleBodyAndNextStep() {
@@ -64,12 +64,26 @@ class ErrorCopyTest {
 
   @Test
   fun knownStepCodesGetTheirOwnReason() {
-    val known = listOf(
-      "NO_SETTINGS_SCREEN", "NO_USER_MANAGER", "NO_USER", "NO_DEVICE_POLICY", "NO_PROFILE",
-      "NO_LAUNCHER_APPS", "LIST_APPS", "SUSPEND_APPS", "QUIET_MODE", "CREATE_USER",
-      "SWITCH_USER", "SWITCH_REFUSED", "REMOVE_USER", "REMOVE_REFUSED", "SETUP_INSPECT",
-      "LOAD_SPACES", "CRASH",
-    )
+    val known =
+      listOf(
+        "NO_SETTINGS_SCREEN",
+        "NO_USER_MANAGER",
+        "NO_USER",
+        "NO_DEVICE_POLICY",
+        "NO_PROFILE",
+        "NO_LAUNCHER_APPS",
+        "LIST_APPS",
+        "SUSPEND_APPS",
+        "QUIET_MODE",
+        "CREATE_USER",
+        "SWITCH_USER",
+        "SWITCH_REFUSED",
+        "REMOVE_USER",
+        "REMOVE_REFUSED",
+        "SETUP_INSPECT",
+        "LOAD_SPACES",
+        "CRASH",
+      )
     known.forEach { code ->
       val copy = errorCopyOf(DomainError.Unexpected(code))
       assertNotEquals("$code has no specific reason", R.string.err_step_unknown, copy.bodyRes)

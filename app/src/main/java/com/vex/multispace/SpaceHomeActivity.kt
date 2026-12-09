@@ -20,7 +20,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -34,21 +33,22 @@ import com.vex.multispace.ui.theme.MultiSpaceTheme
  * its own phone instead of borrowing the personal launcher.
  */
 class SpaceHomeActivity : ComponentActivity() {
-
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     val launcher = getSystemService(LauncherApps::class.java)
-    val apps = launcher?.getActivityList(null, Process.myUserHandle())
-      ?.map { info ->
-        SpaceHomeApp(
-          label = info.label?.toString()?.ifBlank { info.applicationInfo.packageName }
-            ?: info.applicationInfo.packageName,
-          componentName = info.componentName.flattenToString(),
-        )
-      }
-      ?.distinctBy { it.componentName }
-      ?.sortedBy { it.label.lowercase() }
-      .orEmpty()
+    val apps =
+      launcher
+        ?.getActivityList(null, Process.myUserHandle())
+        ?.map { info ->
+          SpaceHomeApp(
+            label =
+              info.label?.toString()?.ifBlank { info.applicationInfo.packageName }
+                ?: info.applicationInfo.packageName,
+            componentName = info.componentName.flattenToString(),
+          )
+        }?.distinctBy { it.componentName }
+        ?.sortedBy { it.label.lowercase() }
+        .orEmpty()
 
     setContent {
       MultiSpaceTheme {
@@ -97,10 +97,16 @@ class SpaceHomeActivity : ComponentActivity() {
   }
 }
 
-private data class SpaceHomeApp(val label: String, val componentName: String)
+private data class SpaceHomeApp(
+  val label: String,
+  val componentName: String,
+)
 
 @Composable
-private fun SpaceHomeRow(app: SpaceHomeApp, onOpen: () -> Unit) {
+private fun SpaceHomeRow(
+  app: SpaceHomeApp,
+  onOpen: () -> Unit,
+) {
   Card(
     modifier = Modifier.fillMaxWidth(),
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
