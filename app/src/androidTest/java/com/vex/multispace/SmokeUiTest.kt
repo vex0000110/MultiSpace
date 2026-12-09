@@ -35,6 +35,8 @@ class SmokeUiTest {
   @Test
   fun setupScreenRenders() {
     openSetup()
+    // Prove the screen is really on before the picture is taken, so a blank frame cannot pass.
+    rule.onNodeWithText(context.getString(R.string.setup_title)).assertExists()
     capture("02-setup")
   }
 
