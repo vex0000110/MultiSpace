@@ -198,6 +198,16 @@ jobs:
             mkdir -p screenshots-api35
             adb pull /sdcard/Download screenshots-api35 || true
             ls -l screenshots-api35
+            # A Compose capture is the app's own surface, so it cannot show the status or navigation
+            # bars. This frame is the real screen on Android 15, where edge to edge is enforced.
+            adb install -r -t app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -n com.vex.multispace/.MainActivity; sleep 4
+            adb shell screencap -p /sdcard/Download/api35-real-home.png
+            adb shell am force-stop com.vex.multispace; sleep 1
+            adb shell am start -n com.vex.multispace/.MainActivity; sleep 4
+            adb shell screencap -p /sdcard/Download/api35-real-home-2.png
+            mkdir -p real-frames && adb pull /sdcard/Download/api35-real-home.png real-frames || true
+            adb pull /sdcard/Download/api35-real-home-2.png real-frames || true
       - name: Keep the Android 15 screenshots and test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -205,6 +215,7 @@ jobs:
           name: emulator-screenshots-api35
           path: |
             screenshots-api35
+            real-frames
             app/build/reports/androidTests/connected
           if-no-files-found: warn
           retention-days: 30

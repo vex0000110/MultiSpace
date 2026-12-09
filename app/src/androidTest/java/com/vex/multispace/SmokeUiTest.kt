@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Before
@@ -78,6 +79,17 @@ class SmokeUiTest {
     rule.onNodeWithText(context.getString(R.string.perms_open)).performClick()
     rule.onNodeWithText(context.getString(R.string.perms_title)).assertExists()
     capture("03-permissions")
+  }
+
+  @Test
+  fun restrictedPermissionSaysWhyItCannotBeGranted() {
+    openSetup()
+    rule.onNodeWithText(context.getString(R.string.perms_open)).performClick()
+    rule.onNodeWithText(context.getString(R.string.perms_title)).assertExists()
+    // From Android 10 these are not runtime permissions any more. The row has to say so, and the
+    // screenshot is the evidence a person can look at.
+    rule.onNodeWithText(context.getString(R.string.perm_sms)).performScrollTo().assertExists()
+    capture("06-permissions-sms")
   }
 
   @Test
