@@ -1,0 +1,376 @@
+package com.vex.multispace
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.vex.multispace.admin.ProfilePostProvisioner
+import com.vex.multispace.admin.ProvisioningIntents
+import com.vex.multispace.di.AppContainer
+import com.vex.multispace.domain.model.DomainError
+import com.vex.multispace.domain.model.UiState
+import com.vex.multispace.ui.VmFactory
+import com.vex.multispace.ui.screens.CreateSpaceScreen
+import com.vex.multispace.ui.screens.CreateSpaceViewModel
+import com.vex.multispace.ui.screens.IsolationScreen
+import com.vex.multispace.ui.screens.LimitsScreen
+import com.vex.multispace.ui.screens.LogsScreen
+import com.vex.multispace.ui.screens.LogsViewModel
+import com.vex.multispace.ui.screens.PermissionAnswer
+import com.vex.multispace.ui.screens.PermissionsScreen
+import com.vex.multispace.ui.screens.PermissionsViewModel
+import com.vex.multispace.ui.screens.SetupScreen
+import com.vex.multispace.ui.screens.SetupViewModel
+import com.vex.multispace.ui.screens.SpaceDetailScreen
+import com.vex.multispace.ui.screens.SpaceDetailViewModel
+import com.vex.multispace.ui.screens.SpacesScreen
+import com.vex.multispace.ui.screens.SpacesViewModel
+import com.vex.multispace.ui.theme.MultiSpaceTheme
+
+class MainActivity : ComponentActivity() {
+
+  private lateinit var container: AppContainer
+
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    container = AppContainer(this)
+    container.activityHost.attach(this)
+    // The primary copy must never be able to answer a bridge call.
+    ProfilePostProvisioner.ensureBridgeClosedInPrimary(this)
+
+    recordCrashes()
+
+    setContent {
+      MultiSpaceTheme {
+        MultiSpaceApp(container)
+      }
+    }
+  }
+
+  /** A crash is written to the in-app log first, so the user can read and copy the reason. */
+  private fun recordCrashes() {
+    val previous = Thread.getDefaultUncaughtExceptionHandler()
+    Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+      container.diagnosticLog.record(
+        "CRASH",
+        "${throwable.javaClass.simpleName}: ${throwable.message ?: "no message"}",
+      )
+      previous?.uncaughtException(thread, throwable)
+    }
+  }
+
+  override fun onDestroy() {
+    if (::container.isInitialized) container.activityHost.detach(this)
+    super.onDestroy()
+  }
+}
+
+private const val ROUTE_SPACES = "spaces"
+private const val ROUTE_CREATE = "create"
+private const val ROUTE_DETAIL = "detail"
+private const val ROUTE_LIMITS = "limits"
+private const val ROUTE_ISOLATION = "isolation"
+private const val ROUTE_SETUP = "setup"
+private const val ROUTE_PERMISSIONS = "permissions"
+private const val ROUTE_LOGS = "logs"
+
+@Composable
+private fun MultiSpaceApp(container: AppContainer) {
+  val context = LocalContext.current
+
+  val spacesFactory = remember(container) { VmFactory { SpacesViewModel(container.spaceRepository) } }
+  val spacesVm: SpacesViewModel = viewModel(factory = spacesFactory)
+  val spacesState by spacesVm.state.collectAsStateWithLifecycle()
+  val spacesError by spacesVm.error.collectAsStateWithLifecycle()
+  RecordError(container.diagnosticLog, spacesError)
+
+  var route by rememberSaveable { mutableStateOf(ROUTE_SPACES) }
+  var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+  var spaceName by rememberSaveable { mutableStateOf("") }
+
+  val selectedSpace = (spacesState as? UiState.Success)?.data?.firstOrNull { it.id == selectedId }
+
+  LaunchedEffect(route, selectedSpace) {
+    if (route == ROUTE_DETAIL && selectedSpace == null) {
+      route = ROUTE_SPACES
+      spacesVm.refresh()
+    }
+  }
+
+  when (route) {
+    ROUTE_CREATE -> {
+      val factory = remember(container) {
+        VmFactory { CreateSpaceViewModel(container.spaceCreationRepository) }
+      }
+      val createVm: CreateSpaceViewModel = viewModel(factory = factory)
+      val createState by createVm.state.collectAsStateWithLifecycle()
+      val createError by createVm.error.collectAsStateWithLifecycle()
+      RecordError(container.diagnosticLog, createError)
+
+      // Provisioning hands control back here: re-read the device instead of assuming success.
+      val provisionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+      ) {
+        createVm.check()
+        spacesVm.refresh()
+      }
+
+      CreateSpaceScreen(
+        state = createState,
+        error = createError,
+        spaceName = spaceName,
+        onSpaceNameChange = { spaceName = it },
+        onProvisionProfile = {
+          runCatching { provisionLauncher.launch(ProvisioningIntents.managedProfile(context)) }
+        },
+        onCreateUser = { createVm.createExtraUser(spaceName) },
+        onRetry = {
+          createVm.clearError()
+          createVm.check()
+        },
+        onBack = {
+          createVm.clearError()
+          route = ROUTE_SPACES
+          spacesVm.refresh()
+        },
+      )
+    }
+
+    ROUTE_LIMITS -> LimitsScreen(onBack = { route = ROUTE_SPACES })
+
+    ROUTE_LOGS -> {
+      val factory = remember { VmFactory { LogsViewModel(container.diagnosticLog) } }
+      val logsVm: LogsViewModel = viewModel(key = "logs", factory = factory)
+      val entries by logsVm.entries.collectAsStateWithLifecycle()
+      LogsScreen(
+        entries = entries,
+        onRefresh = { logsVm.refresh() },
+        onClear = { logsVm.clear() },
+        onCopy = { logsVm.asText() },
+        onBack = { route = ROUTE_SETUP },
+      )
+    }
+
+    ROUTE_PERMISSIONS -> {
+      val factory = remember {
+        VmFactory { PermissionsViewModel(container.permissionsRepository) }
+      }
+      val permsVm: PermissionsViewModel = viewModel(key = "permissions", factory = factory)
+      val rows by permsVm.rows.collectAsStateWithLifecycle()
+      val answer by permsVm.lastAnswer.collectAsStateWithLifecycle()
+      val permsError by permsVm.error.collectAsStateWithLifecycle()
+      RecordError(container.diagnosticLog, permsError)
+
+      var pendingPermission by remember { mutableStateOf<String?>(null) }
+      val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+      ) { granted ->
+        val asked = pendingPermission
+        pendingPermission = null
+        if (asked != null) permsVm.onRequestResult(asked, granted)
+      }
+
+      // Coming back from a Settings screen must re-read the state; nothing is assumed.
+      val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+      DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+          if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) permsVm.onReturnedFromSettings()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+      }
+
+      PermissionsScreen(
+        rows = rows,
+        answer = answer,
+        error = permsError,
+        onRequest = { spec ->
+          pendingPermission = spec.permission
+          permissionLauncher.launch(spec.permission)
+        },
+        onOpenSettings = { spec -> permsVm.openSpecial(spec) },
+        onDismissAnswer = { permsVm.clearAnswer() },
+        onDismissError = { permsVm.clearError() },
+        onBack = { route = ROUTE_SETUP },
+      )
+    }
+
+    ROUTE_SETUP -> {
+      val factory = remember {
+        VmFactory { SetupViewModel(container.setupRepository) }
+      }
+      val setupVm: SetupViewModel = viewModel(key = "setup", factory = factory)
+      val setup by setupVm.setup.collectAsStateWithLifecycle()
+      val verdicts by setupVm.verdicts.collectAsStateWithLifecycle()
+      val apkUrl by setupVm.apkUrl.collectAsStateWithLifecycle()
+      val qrPayload by setupVm.qrPayload.collectAsStateWithLifecycle()
+      val setupError by setupVm.error.collectAsStateWithLifecycle()
+      RecordError(container.diagnosticLog, setupError)
+
+      SetupScreen(
+        setup = setup,
+        verdicts = verdicts,
+        adbCommand = if (setup == null) null else setupVm.adbCommand(),
+        apkUrl = apkUrl,
+        qrPayload = qrPayload,
+        error = setupError,
+        onApkUrlChange = { setupVm.setApkUrl(it) },
+        onRefresh = { setupVm.refresh() },
+        onDismissError = { setupVm.clearError() },
+        onOpenPermissions = { route = ROUTE_PERMISSIONS },
+        onOpenLogs = { route = ROUTE_LOGS },
+        onBack = { route = ROUTE_SPACES },
+      )
+    }
+
+    ROUTE_ISOLATION -> {
+      val space = selectedSpace
+      if (space != null) {
+        val factory = remember(space.id) {
+          VmFactory {
+            SpaceDetailViewModel(
+              initialSpace = space,
+              repository = container.spaceRepository,
+              bridge = container.bridge,
+              packageGateway = container.packageGateway,
+            )
+          }
+        }
+        val detailVm: SpaceDetailViewModel = viewModel(key = "detail-${space.id}", factory = factory)
+        val applied by detailVm.isolation.collectAsStateWithLifecycle()
+        val isolationError by detailVm.isolationError.collectAsStateWithLifecycle()
+        RecordError(container.diagnosticLog, isolationError)
+        val sdkInt = android.os.Build.VERSION.SDK_INT
+        val deviceOwner = container.spaceGateway.isDeviceOwner()
+
+        IsolationScreen(
+          support = { control ->
+            com.vex.multispace.domain.model.IsolationPolicy.support(
+              control = control,
+              spaceType = space.type,
+              sdkInt = sdkInt,
+              isDeviceOwner = deviceOwner,
+            )
+          },
+          applied = applied,
+          error = isolationError,
+          onToggle = { control, enabled -> detailVm.setIsolation(control, enabled) },
+          onUseSpaceHome = { detailVm.useSpaceHome() },
+          onApplyTimeZone = { detailVm.applySpaceTimeZone(java.util.TimeZone.getDefault().id) },
+          onSuspendPersonal = { suspended -> detailVm.setPersonalAppsSuspended(suspended) },
+          onDismissError = { detailVm.clearIsolationError() },
+          onBack = { route = ROUTE_DETAIL },
+        )
+      }
+    }
+
+    ROUTE_DETAIL -> {
+      val space = selectedSpace
+      if (space != null) {
+        val factory = remember(space.id) {
+          VmFactory {
+            SpaceDetailViewModel(
+              initialSpace = space,
+              repository = container.spaceRepository,
+              bridge = container.bridge,
+              packageGateway = container.packageGateway,
+            )
+          }
+        }
+        val detailVm: SpaceDetailViewModel = viewModel(key = "detail-${space.id}", factory = factory)
+        val currentSpace by detailVm.space.collectAsStateWithLifecycle()
+        val apps by detailVm.apps.collectAsStateWithLifecycle()
+        val primaryApps by detailVm.primaryApps.collectAsStateWithLifecycle()
+        val install by detailVm.install.collectAsStateWithLifecycle()
+        val clone by detailVm.clone.collectAsStateWithLifecycle()
+        val google by detailVm.google.collectAsStateWithLifecycle()
+        val detailError by detailVm.error.collectAsStateWithLifecycle()
+        RecordError(container.diagnosticLog, detailError)
+        val deleted by detailVm.deleted.collectAsStateWithLifecycle()
+
+        LaunchedEffect(deleted) {
+          if (deleted) {
+            detailVm.consumeDeleted()
+            selectedId = null
+            route = ROUTE_SPACES
+            spacesVm.refresh()
+          }
+        }
+
+        DisposableEffect(space.id) {
+          onDispose { detailVm.stopWatching() }
+        }
+
+        SpaceDetailScreen(
+          space = currentSpace,
+          apps = apps,
+          primaryApps = primaryApps,
+          install = install,
+          clone = clone,
+          google = google,
+          error = detailError,
+          onLoadPrimaryApps = { detailVm.loadPrimaryApps(context.packageName) },
+          onCheckGoogle = { detailVm.checkGoogle() },
+          onOpenApp = { detailVm.openApp(it) },
+          onAddApp = { detailVm.addApp(it) },
+          onCloneApp = { detailVm.cloneApp(it) },
+          onOpenIsolation = { route = ROUTE_ISOLATION },
+          onSetUpGoogle = { detailVm.setUpGoogle() },
+          onOpenGoogleAccount = { detailVm.openGoogleAccount() },
+          onRename = { detailVm.rename(it) { } },
+          onDelete = { detailVm.delete() },
+          onSwitchTo = { detailVm.switchTo() },
+          onPauseToggle = { detailVm.setPaused(it) },
+          onBack = {
+            detailVm.clearError()
+            selectedId = null
+            route = ROUTE_SPACES
+            spacesVm.refresh()
+          },
+          onDismissError = { detailVm.clearError() },
+        )
+      }
+    }
+
+    else -> SpacesScreen(
+      state = spacesState,
+      error = spacesError,
+      insideProfileCopy = container.isProfileOwnerCopy,
+      onCreate = { route = ROUTE_CREATE },
+      onOpen = { space ->
+        selectedId = space.id
+        route = ROUTE_DETAIL
+      },
+      onRefresh = { spacesVm.refresh() },
+      onPauseToggle = { space, paused -> spacesVm.setManagedProfilePaused(space, paused) },
+      onSwitchTo = { spacesVm.switchTo(it) },
+      onDelete = { spacesVm.delete(it) },
+      onSetup = { route = ROUTE_SETUP },
+      onLimits = { route = ROUTE_LIMITS },
+      onDismissError = { spacesVm.clearError() },
+    )
+  }
+}
+
+/**
+ * Every error a screen shows is also written to the activity log, so the user can copy the exact
+ * reason later instead of remembering what the banner said.
+ */
+@Composable
+private fun RecordError(log: com.vex.multispace.data.DiagnosticLog, error: DomainError?) {
+  LaunchedEffect(error) {
+    if (error != null) log.record("error", error.toString())
+  }
+}

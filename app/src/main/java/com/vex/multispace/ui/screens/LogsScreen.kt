@@ -1,0 +1,157 @@
+package com.vex.multispace.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import com.vex.multispace.R
+import com.vex.multispace.data.DiagnosticLog
+import com.vex.multispace.data.LogEntry
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** Reads the log and lets the user copy or clear it. It never changes anything else. */
+class LogsViewModel(private val log: DiagnosticLog) : ViewModel() {
+
+  private val _entries = MutableStateFlow<List<LogEntry>>(emptyList())
+  val entries: StateFlow<List<LogEntry>> = _entries.asStateFlow()
+
+  init {
+    refresh()
+  }
+
+  fun refresh() {
+    _entries.value = log.entries()
+  }
+
+  fun asText(): String = log.asText()
+
+  fun clear() {
+    log.clear()
+    refresh()
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LogsScreen(
+  entries: List<LogEntry>,
+  onRefresh: () -> Unit,
+  onClear: () -> Unit,
+  onCopy: () -> String,
+  onBack: () -> Unit,
+) {
+  val clipboard = LocalClipboardManager.current
+  var copied by remember { mutableStateOf(false) }
+
+  Scaffold(
+    topBar = {
+      TopAppBar(
+        title = { Text(stringResource(R.string.log_title)) },
+        navigationIcon = {
+          IconButton(onClick = onBack) {
+            Icon(
+              Icons.AutoMirrored.Filled.ArrowBack,
+              contentDescription = stringResource(R.string.action_back),
+            )
+          }
+        },
+        actions = {
+          TextButton(onClick = onRefresh) { Text(stringResource(R.string.log_refresh)) }
+        },
+      )
+    },
+  ) { padding ->
+    Column(
+      modifier = Modifier
+        .fillMaxSize()
+        .padding(padding)
+        .padding(horizontal = 16.dp),
+    ) {
+      Text(
+        text = stringResource(R.string.log_intro),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(vertical = 8.dp),
+      )
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton(
+          onClick = {
+            clipboard.setText(AnnotatedString(onCopy()))
+            copied = true
+          },
+        ) {
+          Text(if (copied) stringResource(R.string.log_copied) else stringResource(R.string.log_copy))
+        }
+        TextButton(onClick = onClear) { Text(stringResource(R.string.log_clear)) }
+      }
+      if (entries.isEmpty()) {
+        Text(
+          text = stringResource(R.string.log_empty),
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.padding(top = 16.dp),
+        )
+      } else {
+        LazyColumn(modifier = Modifier.fillMaxSize()) {
+          items(entries) { entry ->
+            HorizontalDivider()
+            Column(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 6.dp),
+            ) {
+              Text(
+                text = "${entry.time}  ${entry.tag}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+              Text(
+                text = entry.detail,
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .background(
+                    MaterialTheme.colorScheme.surfaceVariant,
+                    RoundedCornerShape(6.dp),
+                  )
+                  .padding(8.dp),
+              )
+            }
+          }
+        }
+      }
+    }
+  }
+}
