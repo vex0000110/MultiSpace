@@ -194,8 +194,7 @@ jobs:
             adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell cmd locale set-app-locales com.vex.multispace --user 0 --locales ar-EG
             adb shell cmd locale get-app-locales com.vex.multispace --user 0
-            adb shell am instrument -w -e expectLocale ar \
-              com.vex.multispace.test/androidx.test.runner.AndroidJUnitRunner
+            adb shell am instrument -w -e expectLocale ar com.vex.multispace.test/androidx.test.runner.AndroidJUnitRunner
             mkdir -p screenshots-ar
             adb pull /sdcard/Download screenshots-ar || true
             ls -l screenshots-ar
