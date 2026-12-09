@@ -8,13 +8,11 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.example.multispace"
+    applicationId = "com.vex.multispace"
     minSdk = 29
-    targetSdk = 36
+    targetSdk = 35
     versionCode = 1
     versionName = "1.0.0"
-
-    buildConfigField("boolean", "ENABLE_APK_CLONE_FALLBACK", "false")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -38,8 +36,7 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = true
-      isShrinkResources = true
+      isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
@@ -57,7 +54,6 @@ android {
   }
   buildFeatures {
     compose = true
-    buildConfig = true
   }
   dependenciesInfo {
     includeInApk = false

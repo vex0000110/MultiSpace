@@ -1,0 +1,35 @@
+You are a senior Android platform engineer with Android Enterprise (DPC) experience. Build "MultiSpace", a complete, compilable Android Studio project. Output code and short engineering notes only.
+
+PRODUCT
+MultiSpace manages several isolated "spaces" on one phone. A space is a real Android user with its own apps, accounts and data. Two kinds:
+A. Managed profile (work profile), provisioned by our DPC, runs at the same time as the personal space. One per device.
+B. Extra spaces: full secondary Android users that our app creates and switches. Requires device owner. Only one extra space is active at a time.
+
+HARD RULES
+1. Kotlin only, Compose + Material 3, MVVM with StateFlow, one Gradle module, applicationId com.vex.multispace, minSdk 29, targetSdk 35. Use only library versions that Android Studio's current new-project template generates, and print them as a version table before any code.
+2. No root, no Shizuku, no modified APKs, no virtual-app containers.
+3. Never spoof or alter device identity (IMEI, Android ID, serial, MAC, build fingerprint). Never bypass any app's integrity, anti-tamper or root detection. If an app refuses to run in a space, say so and stop.
+4. Public documented APIs only, no reflection into hidden APIs.
+5. No INTERNET permission, no analytics, allowBackup=false, explicit android:exported on every component.
+
+PLATFORM FACTS
+F1. Managed profile: ACTION_PROVISION_MANAGED_PROFILE with EXTRA_PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME. Check FEATURE_MANAGED_USERS and isProvisioningAllowed first.
+F2. Provisioning installs the same APK in the profile as profile owner. Detect the role with dpm.isProfileOwnerApp(packageName). That copy is a headless agent.
+F3. The same APK exists in both users, so an implicit intent resolves locally first and the wrong copy answers. Design the bridge so the agent is the only resolver (distinct action plus a cross-profile filter, and reject any answer from a copy that is not profile owner). An unreachable bridge is a normal state, not a crash.
+F4. Extra spaces need DevicePolicyManager.createAndManageUser(), which requires device owner. Device owner is granted once from a computer: adb shell dpm set-device-owner com.vex.multispace/.admin.MultiSpaceAdminReceiver. Detect it with isDeviceOwnerApp and show that exact command in setup.
+F5. Switching to a secondary user: use the documented device-owner API if one exists; if none does, deep-link the system user switcher and record it under DEVIATIONS. Never claim a switch without verifying the foreground user.
+F6. Apps inside a secondary user cannot be launched from the primary user. For extra spaces the app creates, switches and deletes only. Only managed-profile clones can be launched from the controller via LauncherApps.startMainActivity.
+F7. Deleting: managed profile via wipeData(0) from the agent, secondary user via removeUser() as device owner. Both warn that all data in the space is erased.
+F8. Add no PIN, no tokens, no licensing and no gate the user did not ask for.
+
+FEATURES
+1. Spaces screen: each space with type, name, whether active, and app count. Actions: open, rename, switch, delete.
+2. Create space: managed profile or extra space, with pre-checks and the ADB step when device owner is missing.
+3. Space detail: apps installed in that space, with clone-from-personal for the managed profile.
+4. "What this cannot do" screen: one managed profile per device; one extra space active at a time; apps that block managed profiles cannot be cloned; nothing here changes device identity, so services that forbid multiple copies still refuse.
+
+QUALITY BAR
+Every screen has loading, empty and error states with human messages and Retry. Pure Kotlin domain, hand-written gateways, a pure state machine for provisioning and space creation with each blocked reason as its own state. At least 25 JVM unit tests with hand-written fakes, listed by name before the code. English and Arabic strings, RTL safe, all text in strings.xml.
+
+OUTPUT
+DEVIATIONS and ASSUMPTIONS first, then the version table, then the file tree. Then the build files and manifest only, and stop; wait for "continue" before any Kotlin, then send it in numbered parts at file boundaries. No placeholders, no TODO, no "rest unchanged". End with a build and run guide in simple Arabic for a non-programmer: exact Android Studio steps, the ADB command, how to test on a real device, and a 15-step QA checklist.

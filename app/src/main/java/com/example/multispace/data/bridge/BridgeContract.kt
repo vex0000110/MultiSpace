@@ -3,27 +3,23 @@ package com.example.multispace.data.bridge
 import android.content.Intent
 
 object BridgeContract {
-  const val ACTION_AGENT_BRIDGE = "com.example.multispace.action.AGENT_BRIDGE"
+  const val ACTION_AGENT_BRIDGE = "com.vex.multispace.action.AGENT_BRIDGE"
   const val EXTRA_COMMAND = "multispace.extra.COMMAND"
   const val EXTRA_NONCE = "multispace.extra.NONCE"
   const val EXTRA_REPLY_TO = "multispace.extra.REPLY_TO"
   const val EXTRA_PACKAGE_NAME = "multispace.extra.PACKAGE_NAME"
-  const val EXTRA_PACKAGES = "multispace.extra.PACKAGES"
-  const val EXTRA_SUSPENDED = "multispace.extra.SUSPENDED"
   const val EXTRA_PROFILE_NAME = "multispace.extra.PROFILE_NAME"
 
   const val REPLY_OK = "multispace.reply.OK"
   const val REPLY_NONCE = "multispace.reply.NONCE"
+  const val REPLY_AGENT_VERIFIED = "multispace.reply.AGENT_VERIFIED"
   const val REPLY_BOOL_VALUE = "multispace.reply.BOOL_VALUE"
   const val REPLY_ERROR_CODE = "multispace.reply.ERROR_CODE"
-  const val REPLY_FAILED_PACKAGES = "multispace.reply.FAILED_PACKAGES"
-  const val REPLY_ATTEMPTED_COUNT = "multispace.reply.ATTEMPTED_COUNT"
 
   const val ERR_SECURITY = "SECURITY"
   const val ERR_INVALID_ARGS = "INVALID_ARGS"
   const val ERR_PLAY_STORE_UNAVAILABLE = "PLAY_STORE_UNAVAILABLE"
   const val ERR_NOT_PROFILE_OWNER = "NOT_PROFILE_OWNER"
-  const val ERR_INSTALL_FAILED = "INSTALL_FAILED"
   const val ERR_UNEXPECTED = "UNEXPECTED"
 
   const val PLAY_STORE_PACKAGE = "com.android.vending"
@@ -35,9 +31,6 @@ object BridgeContract {
     SETUP_PROFILE,
     ENABLE_SYSTEM_APP,
     OPEN_PLAY_STORE,
-    INSTALL_EXISTING_IF_AFFILIATED,
-    INSTALL_APK_FALLBACK,
-    SET_PACKAGES_SUSPENDED,
     RENAME_PROFILE,
     WIPE_PROFILE,
     REQUEST_UNINSTALL,

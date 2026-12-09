@@ -1,220 +1,150 @@
 <resources>
     <string name="app_name">MultiSpace</string>
-    <string name="default_profile_name">MultiSpace Work</string>
+    <string name="default_profile_name">Work Space</string>
+    <string name="default_extra_space_name">Extra Space %1$d</string>
 
-    <!-- Navigation & Tabs -->
-    <string name="nav_apps">Apps</string>
-    <string name="nav_clones">Clones</string>
-    <string name="nav_settings">Settings</string>
+    <!-- Common -->
     <string name="cd_back">Navigate back</string>
     <string name="cd_search">Search apps</string>
     <string name="cd_clear_search">Clear search</string>
     <string name="cd_app_icon">%1$s app icon</string>
-    <string name="cd_clone_icon">%1$s work profile icon</string>
-    <string name="cd_frozen_badge">Frozen</string>
-    <string name="cd_token_locked_badge">Token required</string>
-
-    <!-- Common States -->
-    <string name="state_loading">Checking environment…</string>
+    <string name="cd_clone_icon">%1$s space app icon</string>
+    <string name="state_loading">Loading spaces…</string>
     <string name="state_retry">Retry</string>
     <string name="state_close">Close</string>
     <string name="state_cancel">Cancel</string>
     <string name="state_confirm">Confirm</string>
-    <string name="state_continue">Continue</string>
-    <string name="state_done">Done</string>
+    <string name="state_delete">Delete</string>
 
     <!-- Agent Headless Notice -->
     <string name="agent_notice_title">Work Profile Agent</string>
-    <string name="agent_notice_body">This copy of MultiSpace manages your isolated work space from inside the profile. Open MultiSpace from your main profile to clone, freeze, or manage apps.</string>
+    <string name="agent_notice_body">This copy of MultiSpace acts as the headless profile owner inside your managed profile. Open MultiSpace from your personal space to manage spaces and apps.</string>
     <string name="agent_notice_button">Close</string>
 
-    <!-- Single Admin Offline Auth Gate -->
-    <string name="admin_setup_title">Create Offline Admin PIN</string>
-    <string name="admin_setup_subtitle">MultiSpace runs completely offline with one local Admin account. Your PIN protects profile controls and signs app access tokens using Android Keystore.</string>
-    <string name="admin_pin_label">Admin PIN (min 6 characters)</string>
-    <string name="admin_pin_confirm_label">Confirm Admin PIN</string>
-    <string name="admin_setup_button">Save Admin PIN</string>
-    <string name="admin_unlock_title">Admin Sign-In</string>
-    <string name="admin_unlock_subtitle">Enter your local Admin PIN to unlock MultiSpace controls and token signing.</string>
-    <string name="admin_unlock_button">Unlock</string>
-    <string name="admin_pin_too_short">Use at least 6 characters for the Admin PIN.</string>
-    <string name="admin_pin_mismatch">PIN entries do not match.</string>
-    <string name="admin_pin_wrong">Incorrect Admin PIN.</string>
-    <string name="admin_pin_locked_cooldown">Too many failed attempts. Try again in %1$d seconds.</string>
-    <string name="admin_change_pin_title">Change Admin PIN</string>
-    <string name="admin_current_pin_label">Current Admin PIN</string>
-    <string name="admin_new_pin_label">New Admin PIN</string>
-    <string name="admin_pin_changed">Admin PIN updated.</string>
-    <string name="admin_lock_now">Lock Admin Session</string>
+    <!-- Spaces Screen (Feature 1) -->
+    <string name="spaces_title">MultiSpace</string>
+    <string name="spaces_create_fab">Create Space</string>
+    <string name="spaces_limits_action">What this cannot do</string>
+    <string name="spaces_empty_title">No Isolated Spaces Yet</string>
+    <string name="spaces_empty_body">Create a Managed Profile (runs alongside your personal apps) or an Extra Space (full secondary Android user via Device Owner).</string>
+    <string name="space_type_managed">Managed Profile</string>
+    <string name="space_type_extra">Extra Space (Secondary User)</string>
+    <string name="space_status_active">Active</string>
+    <string name="space_status_paused">Paused</string>
+    <string name="space_status_inactive">Inactive</string>
+    <string name="space_apps_count">%1$d apps</string>
+    <string name="space_apps_isolated">Isolated user apps</string>
+    <string name="space_action_open">Open</string>
+    <string name="space_action_rename">Rename</string>
+    <string name="space_action_switch">Switch</string>
+    <string name="space_action_pause">Pause</string>
+    <string name="space_action_resume">Resume</string>
+    <string name="space_action_delete">Delete</string>
+    <string name="space_rename_title">Rename Space</string>
+    <string name="space_rename_label">Space Name</string>
+    <string name="space_delete_title">Delete %1$s?</string>
+    <string name="space_delete_managed_warning">This permanently erases the managed profile and ALL apps, accounts, and data inside it. Your personal space is untouched.</string>
+    <string name="space_delete_extra_warning">This permanently removes the secondary Android user and ALL apps, accounts, and data inside it.</string>
+    <string name="space_switch_system_hint">Android blocked automatic user switching or could not confirm the foreground switch. Open Android\'s system user switcher below.</string>
+    <string name="space_open_user_switcher">Open System User Switcher</string>
+    <string name="space_pause_manual_hint">Android restricts quiet-mode toggling to the default launcher or system. Use Quick Settings "Work apps" or your launcher\'s Work tab.</string>
 
-    <!-- Setup Intro (3 Screens) -->
-    <string name="setup_step_indicator">Step %1$d of 3</string>
-    <string name="setup_skip">Check now</string>
-    <string name="setup_next">Next</string>
-    <string name="setup_intro_1_title">What a Work Profile Is</string>
-    <string name="setup_intro_1_body">Android has a built-in isolated space called a Work Profile. Apps inside it have separate storage, accounts, and notifications without modifying APKs or needing root.</string>
-    <string name="setup_intro_2_title">What Stays Separate</string>
-    <string name="setup_intro_2_body">Your personal apps, photos, and logins stay in your main profile. Work-profile clones show a small briefcase badge and can be frozen or paused anytime.</string>
-    <string name="setup_intro_3_title">What Android Will Ask</string>
-    <string name="setup_intro_3_body">Next, Android will show its own system setup screens and copy MultiSpace into the work profile as its local profile manager. You can remove the profile anytime.</string>
-    <string name="setup_start_check">Check Device Readiness</string>
+    <!-- Create Space Screen (Feature 2) -->
+    <string name="create_title">Create Space</string>
+    <string name="create_checking">Checking device capabilities…</string>
+    <string name="create_choose_subtitle">Choose the type of isolated Android user space to create:</string>
+    <string name="create_managed_title">Managed Profile (Work Profile)</string>
+    <string name="create_managed_desc">Runs simultaneously with your personal space. Supports cloning apps and launching them directly from MultiSpace. Maximum one per device.</string>
+    <string name="create_managed_button">Create Managed Profile</string>
+    <string name="create_extra_title">Extra Space (Secondary User)</string>
+    <string name="create_extra_desc">Full separate Android user account. Requires Device Owner (granted once via ADB). Only one extra space is active at a time.</string>
+    <string name="create_extra_name_label">Extra Space Name</string>
+    <string name="create_extra_button">Create Extra Space</string>
+    <string name="create_adb_title">Device Owner Required</string>
+    <string name="create_adb_body">MultiSpace is not currently the Device Owner. Connect your phone to a computer with USB debugging enabled (before adding extra accounts) and run this exact ADB command:</string>
+    <string name="create_adb_command">adb shell dpm set-device-owner com.vex.multispace/.admin.MultiSpaceAdminReceiver</string>
+    <string name="create_adb_copy">Copy ADB Command</string>
+    <string name="create_adb_copied">ADB command copied.</string>
+    <string name="create_recheck">Re-check Status</string>
+    <string name="create_provisioning_title">Setting Up Managed Profile…</string>
+    <string name="create_provisioning_body">Complete Android\'s system provisioning screens to create the work profile.</string>
+    <string name="create_waiting_agent_title">Waiting for Profile Agent…</string>
+    <string name="create_waiting_agent_body">Verifying the work-profile agent across the cross-profile bridge. Unlock the Work tab if prompted.</string>
+    <string name="create_check_agent">Check Bridge Again</string>
+    <string name="create_creating_user">Creating secondary Android user…</string>
+    <string name="create_success_title">Space Created</string>
+    <string name="create_success_managed">Your managed profile is active and verified via the agent bridge.</string>
+    <string name="create_success_extra">Your new secondary user space has been created. You can switch to it from the Spaces screen.</string>
+    <string name="create_done_button">View Spaces</string>
 
-    <!-- Setup States & Blocked Reasons -->
-    <string name="setup_checking_title">Checking Device Support</string>
-    <string name="setup_checking_body">Verifying Android work-profile capability, existing profiles, and device restrictions…</string>
-    <string name="setup_ready_title">Ready to Create Work Profile</string>
-    <string name="setup_ready_body">Your device supports managed work profiles. Tap below to launch Android\'s system setup flow.</string>
-    <string name="setup_ready_action">Create Work Profile</string>
-    <string name="setup_provisioning_title">Setting Up Work Profile…</string>
-    <string name="setup_provisioning_body">Follow Android\'s on-screen prompts to finish creating the isolated space.</string>
-    <string name="setup_waiting_agent_title">Connecting to Work Profile…</string>
-    <string name="setup_waiting_agent_body">Waiting for the work-profile agent to respond. If your phone asks you to unlock the work space, unlock it first.</string>
-    <string name="setup_check_again">Check Again</string>
-    <string name="setup_provisioned_title">Work Profile Ready</string>
-    <string name="setup_provisioned_body">Your isolated MultiSpace space is active and verified.</string>
-    <string name="setup_enter_app">Open MultiSpace</string>
+    <!-- Blocked & Failed States -->
+    <string name="blocked_feature_missing">This device does not support Android Managed Users (Work Profiles).</string>
+    <string name="blocked_provisioning_disallowed">Android reports managed profile provisioning is disallowed on this device.</string>
+    <string name="blocked_policy_disallow">A device restriction (DISALLOW_ADD_MANAGED_PROFILE) blocks creating a work profile.</string>
+    <string name="blocked_foreign_profile">Another work profile already exists on this device and did not answer MultiSpace\'s agent bridge. Only one managed profile is allowed per device.</string>
+    <string name="blocked_already_managed">A MultiSpace managed profile already exists on this device.</string>
+    <string name="blocked_max_users">Maximum number of Android users reached or user creation is disabled on this device.</string>
+    <string name="failed_user_cancelled">System provisioning was cancelled before completion.</string>
+    <string name="failed_agent_timeout">The managed profile did not answer MultiSpace\'s bridge in time. Make sure the Work tab is unlocked and active, then retry.</string>
+    <string name="failed_generic">Could not finish space creation (%1$s).</string>
+    <string name="open_system_settings">Open System Settings</string>
 
-    <string name="setup_foreign_title">Another Work Profile Already Exists</string>
-    <string name="setup_foreign_body">Android allows only one work profile per device, and an existing managed profile (or Private Space) did not answer MultiSpace\'s bridge check. MultiSpace cannot attach to another manager\'s profile.</string>
-    <string name="setup_foreign_manual">Manual steps: Open System Settings > Passwords &amp; accounts (or Users &amp; accounts) > Work, remove the existing work profile if you no longer need it, then return and tap Retry.</string>
+    <!-- Space Detail Screen (Feature 3) -->
+    <string name="detail_installed_tab">Installed in Space</string>
+    <string name="detail_clone_tab">Clone from Personal</string>
+    <string name="detail_search_hint">Search personal apps</string>
+    <string name="detail_empty_installed_title">No Apps in Space</string>
+    <string name="detail_empty_installed_body">Switch to Clone from Personal to enable system apps or install copies in your managed profile.</string>
+    <string name="detail_empty_personal_title">No Matching Apps</string>
+    <string name="detail_empty_personal_body">No launchable apps in your personal space matched your search.</string>
+    <string name="detail_action_launch">Open</string>
+    <string name="detail_action_clone">Clone</string>
+    <string name="detail_action_remove">Remove</string>
+    <string name="detail_badge_system">System</string>
+    <string name="detail_badge_cloned">In Space</string>
+    <string name="detail_extra_title">Secondary User Isolation</string>
+    <string name="detail_extra_body">Android does not allow the primary user to list, clone, or launch apps inside a secondary Android user. Use Switch to enter this space directly and install apps there.</string>
+    <string name="detail_switch_now">Switch to This Space</string>
 
-    <string name="setup_paused_title">Work Profile Is Paused</string>
-    <string name="setup_paused_body">Your MultiSpace work profile exists, but work apps are currently paused (quiet mode). Resume the work profile to manage or launch clones.</string>
-    <string name="setup_paused_action">Try Resume Profile</string>
-    <string name="setup_paused_manual">If Android blocks automatic resume: swipe down Quick Settings and tap the Work apps tile, or open your launcher\'s Work tab and turn on Work apps.</string>
-
-    <string name="setup_unsupported_feature_title">Work Profiles Not Supported</string>
-    <string name="setup_unsupported_feature_body">This device or ROM does not advertise Android\'s Managed Users feature, so a work profile cannot be created.</string>
-    <string name="setup_unsupported_policy_title">Blocked by Device Policy</string>
-    <string name="setup_unsupported_policy_body">A device restriction (such as DISALLOW_ADD_MANAGED_PROFILE or an existing admin policy) prevents adding a work profile.</string>
-    <string name="setup_unsupported_oem_title">Blocked by System or OEM</string>
-    <string name="setup_unsupported_oem_body">Android reported that managed profile provisioning is not currently allowed on this device.</string>
-    <string name="setup_unsupported_manual">Manual check: Open System Settings > Accounts or Digital Wellbeing / Device Management to check if a secondary user, Dual Messenger, or enterprise policy is blocking work profiles.</string>
-
-    <string name="setup_user_refused_title">Setup Was Cancelled</string>
-    <string name="setup_user_refused_body">You cancelled Android\'s work-profile consent prompt. No changes were made to your device.</string>
-    <string name="setup_failed_title">Setup Could Not Complete</string>
-    <string name="setup_failed_timeout_body">The work profile was created or requested, but the work-profile agent did not answer in time. Make sure the Work tab is not paused and try again.</string>
-    <string name="setup_failed_generic_body">Android could not finish work-profile setup: %1$s</string>
-    <string name="setup_open_system_settings">Open System Settings</string>
-    <string name="setup_limitations_link">Read what MultiSpace cannot do</string>
-
-    <!-- Apps Screen -->
-    <string name="apps_title">Installable Apps</string>
-    <string name="apps_search_hint">Search main profile apps</string>
-    <string name="apps_empty_title">No Launchable Apps Found</string>
-    <string name="apps_empty_body">No matching launchable apps were found in your main profile.</string>
-    <string name="apps_action_clone">Clone</string>
-    <string name="apps_action_open">Open</string>
-    <string name="apps_action_remove">Remove</string>
-    <string name="apps_badge_system">System</string>
-    <string name="apps_badge_cloned">In Work</string>
-
-    <!-- Clone Flow Dialog / Sheet -->
+    <!-- Clone Flow Dialog -->
     <string name="clone_flow_title">Clone %1$s</string>
-    <string name="clone_state_requested">Requesting work-profile agent…</string>
-    <string name="clone_state_waiting">Waiting for you in the Work tab</string>
-    <string name="clone_state_waiting_hint">Play Store was opened inside your work profile. Tap Install there, then return here and tap Check again.</string>
-    <string name="clone_state_waiting_apk">Confirm the system installer prompt inside your work profile, then tap Check again.</string>
-    <string name="clone_state_fallback_title">Manual Install Fallback</string>
-    <string name="clone_state_fallback_body">Open your launcher\'s Work tab, launch Google Play Store inside the Work tab, search for %1$s, and tap Install. Then tap Check again.</string>
-    <string name="clone_state_verifying">Verifying installation with Android LauncherApps…</string>
-    <string name="clone_state_installed">Verified in Work Profile</string>
-    <string name="clone_state_installed_body">%1$s is confirmed installed inside your isolated work profile.</string>
+    <string name="clone_state_requested">Contacting work-profile agent…</string>
+    <string name="clone_state_waiting">Waiting in Work Profile Play Store</string>
+    <string name="clone_state_waiting_hint">Play Store opened in the managed profile. Tap Install there, then return and tap Check again.</string>
+    <string name="clone_state_fallback_title">Manual Install Required</string>
+    <string name="clone_state_fallback_body">Open your launcher\'s Work tab, open Play Store there, install %1$s, then tap Check again.</string>
+    <string name="clone_state_verifying">Verifying installation via LauncherApps…</string>
+    <string name="clone_state_installed">Verified in Managed Profile</string>
+    <string name="clone_state_installed_body">%1$s is confirmed installed inside your managed profile.</string>
     <string name="clone_state_timed_out">Verification Timed Out</string>
-    <string name="clone_state_timed_out_body">Android has not reported %1$s in your work profile yet. If you finished installing it in the Work tab, tap Check again.</string>
+    <string name="clone_state_timed_out_body">%1$s has not appeared in the managed profile yet. Tap Check again after installing.</string>
     <string name="clone_state_failed">Could Not Clone App</string>
     <string name="clone_action_check_again">Check again</string>
-    <string name="clone_action_open_clone">Open Clone</string>
-    <string name="clone_help_button">App doesn\'t open?</string>
-    <string name="clone_help_title">Why Some Clones Refuse to Open</string>
-    <string name="clone_help_body">Some apps (especially banking, payment, anti-cheat, or Play Integrity protected apps) detect managed profiles and intentionally refuse to run inside them. MultiSpace never bypasses app security.</string>
-    <string name="clone_help_open_primary">Open in primary profile instead</string>
+    <string name="clone_action_open">Open App</string>
+    <string name="clone_refused_title">App Refuses to Run?</string>
+    <string name="clone_refused_body">Some apps detect managed profiles or restrict multiple copies and refuse to run. MultiSpace never spoofs device IDs or bypasses app integrity checks.</string>
 
-    <!-- Clones Screen -->
-    <string name="clones_title">Work Clones</string>
-    <string name="clones_empty_title">No Cloned Apps Yet</string>
-    <string name="clones_empty_body">Go to the Apps tab to enable system apps or install a second copy in your work profile.</string>
-    <string name="clones_freeze_all">Freeze All</string>
-    <string name="clones_unfreeze_all">Unfreeze All</string>
-    <string name="clones_freeze">Freeze</string>
-    <string name="clones_unfreeze">Unfreeze</string>
-    <string name="clones_frozen_label">Frozen</string>
-    <string name="clones_remove">Remove</string>
-    <string name="clones_remove_system_note">System apps pre-installed in the work profile cannot be uninstalled; you can freeze them instead.</string>
-    <string name="clones_partial_freeze_msg">Froze %1$d apps. Android refused to suspend %2$d protected/system packages.</string>
-    <string name="clones_all_frozen_msg">All %1$d apps suspended.</string>
-    <string name="clones_all_unfrozen_msg">All %1$d apps resumed.</string>
-
-    <!-- Admin Access Token Gating -->
-    <string name="token_manage_action">Access Token</string>
-    <string name="token_sheet_title">Admin Access Token</string>
-    <string name="token_sheet_subtitle">Admin-signed offline token controls whether this cloned app is unsuspended in the Work Profile. Without an active token when gated, the app stays suspended and cannot run.</string>
-    <string name="token_status_active">Active Token</string>
-    <string name="token_status_expired">Expired — App Suspended</string>
-    <string name="token_status_none">No Token — App Suspended</string>
-    <string name="token_status_open">Ungated (Always Allowed)</string>
-    <string name="token_duration_15m">15 min</string>
-    <string name="token_duration_1h">1 hour</string>
-    <string name="token_duration_24h">24 hours</string>
-    <string name="token_duration_unlimited">Until revoked</string>
-    <string name="token_issue_button">Generate &amp; Activate Token</string>
-    <string name="token_revoke_button">Revoke Token &amp; Lock App</string>
-    <string name="token_enforce_all_button">Enforce Expired Tokens</string>
-    <string name="token_copy_button">Copy Signed Token</string>
-    <string name="token_copied_msg">Signed token copied to clipboard.</string>
-    <string name="token_honest_note">Note: OS-level enforcement applies to Work Profile clones via DevicePolicyManager suspension while MultiSpace checks expiry. Unmodified primary-profile apps cannot be forced to verify custom tokens.</string>
-    <string name="token_expires_at">Expires: %1$s</string>
-    <string name="token_never_expires">No expiry until revoked</string>
-
-    <!-- Settings Screen -->
-    <string name="settings_title">Profile &amp; Security</string>
-    <string name="settings_profile_section">Work Profile</string>
-    <string name="settings_profile_name_label">Profile Name</string>
-    <string name="settings_rename_button">Rename Profile</string>
-    <string name="settings_rename_success">Work profile renamed.</string>
-    <string name="settings_pause_title">Pause / Resume Work Profile</string>
-    <string name="settings_pause_status_paused">Status: Paused (Quiet Mode On)</string>
-    <string name="settings_pause_status_active">Status: Active</string>
-    <string name="settings_pause_button">Pause Profile</string>
-    <string name="settings_resume_button">Resume Profile</string>
-    <string name="settings_pause_manual_fallback">Android restricts quiet-mode toggling to the default launcher or system. Use your launcher\'s Work tab switch or Quick Settings "Work apps" tile, then tap Refresh.</string>
-    <string name="settings_refresh_state">Refresh Real State</string>
-    <string name="settings_delete_button">Delete Work Profile</string>
-    <string name="settings_delete_dialog_title">Erase Work Profile?</string>
-    <string name="settings_delete_dialog_body">This permanently erases the work profile and ALL data inside %1$d cloned apps. Personal profile apps are untouched. Type "%2$s" to confirm.</string>
-    <string name="settings_delete_confirm_hint">Type profile name</string>
-    <string name="settings_delete_manual_fallback">Could not erase programmatically. Open System Settings > Passwords &amp; accounts > Work > Remove work profile.</string>
-
-    <string name="settings_security_section">Offline Admin &amp; Hardening</string>
-    <string name="settings_security_status_ok">Keystore &amp; Integrity: Verified</string>
-    <string name="settings_security_status_warn">Integrity Warning: %1$s</string>
-    <string name="settings_limits_button">What MultiSpace Cannot Do</string>
-    <string name="settings_diagnostics_section">Diagnostics</string>
-    <string name="settings_diagnostics_copy">Copy Diagnostics</string>
-    <string name="settings_diagnostics_copied">Diagnostics copied to clipboard.</string>
-
-    <!-- Screen F: What this cannot do -->
+    <!-- Limitations Screen (Feature 4) -->
     <string name="limits_title">What This Cannot Do</string>
-    <string name="limits_intro">MultiSpace uses only official Android Enterprise APIs without root, APK patching, or virtual containers. Here are the real platform boundaries:</string>
-    <string name="limits_1_title">1. Maximum One Work Profile</string>
-    <string name="limits_1_body">Android supports only one work profile per device, so you cannot create a third simultaneous copy of an app.</string>
-    <string name="limits_2_title">2. Apps That Block Work Profiles</string>
-    <string name="limits_2_body">Many banking, wallet, government, and Play Integrity protected apps detect managed profiles and refuse to run. MultiSpace never bypasses security checks.</string>
-    <string name="limits_3_title">3. Server-Side Account Limits</string>
-    <string name="limits_3_body">Services that forbid two active sessions of the same account on one device may still reject duplicate logins.</string>
-    <string name="limits_4_title">4. Separate &amp; Erasable Data</string>
-    <string name="limits_4_body">All data inside the work profile is completely separate and is permanently erased if you delete the work profile.</string>
-    <string name="limits_5_title">5. Pausing the Whole Profile</string>
-    <string name="limits_5_body">Android allows only the default launcher or system UI to toggle quiet mode on most devices; MultiSpace shows manual steps if blocked.</string>
-    <string name="limits_6_title">6. Offline Admin Tokens &amp; Hardening</string>
-    <string name="limits_6_body">Admin tokens gate cloned apps using OS package suspension while MultiSpace checks expiry. Unmodified external apps cannot be forced to verify custom tokens, and client-side hardening cannot guarantee 100% immunity on rooted devices.</string>
+    <string name="limits_intro">MultiSpace uses only documented public Android Enterprise APIs without root, APK modification, or virtual containers:</string>
+    <string name="limits_1_title">1. One Managed Profile Per Device</string>
+    <string name="limits_1_body">Android allows at most one managed (work) profile per device.</string>
+    <string name="limits_2_title">2. One Extra Space Active at a Time</string>
+    <string name="limits_2_body">Extra spaces are real secondary Android users. Only one foreground user runs actively on screen at a time, and apps inside secondary users cannot be launched from the primary user.</string>
+    <string name="limits_3_title">3. Apps That Block Managed Profiles</string>
+    <string name="limits_3_body">Apps that check for managed profiles, integrity, or anti-tamper cannot be cloned or will refuse to open. MultiSpace never bypasses security checks.</string>
+    <string name="limits_4_title">4. Device Identity Is Never Altered</string>
+    <string name="limits_4_body">MultiSpace never changes IMEI, Android ID, serial, MAC, or build fingerprint. Services that forbid multiple copies on the same device will still refuse.</string>
 
-    <!-- Error messages (human readable) -->
-    <string name="err_bridge_unreachable">Work profile is paused or its agent is not running yet. Unlock the Work tab and try again.</string>
-    <string name="err_security">Android denied this privileged operation on this ROM.</string>
-    <string name="err_play_store_disabled">Google Play Store could not be enabled inside the work profile.</string>
-    <string name="err_launch_failed">Could not launch %1$s. The app may be suspended, uninstalled, or blocking work profiles.</string>
-    <string name="err_primary_launch_failed">Could not open %1$s in your main profile.</string>
-    <string name="err_unexpected">Something went wrong (%1$s). Please try again.</string>
+    <!-- Human Errors -->
+    <string name="err_bridge_unreachable">Managed profile agent is unreachable (the work profile may be paused or locked).</string>
+    <string name="err_security">Android denied this privileged action.</string>
+    <string name="err_device_owner">Device Owner permission is required for secondary user operations.</string>
+    <string name="err_max_users">Maximum user limit reached or user creation is blocked.</string>
+    <string name="err_profile_paused">Managed profile is paused. Resume it first.</string>
+    <string name="err_play_store">Google Play Store could not be opened inside the managed profile.</string>
+    <string name="err_system_uninstall">System apps in the managed profile cannot be uninstalled.</string>
+    <string name="err_launch">Could not launch this app in the managed profile.</string>
+    <string name="err_switch">Could not switch user automatically. Use the system user switcher.</string>
+    <string name="err_unexpected">Operation could not complete (%1$s). Please retry.</string>
 </resources>

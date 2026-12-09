@@ -1,220 +1,150 @@
 <resources>
     <string name="app_name">MultiSpace</string>
-    <string name="default_profile_name">مساحة عمل MultiSpace</string>
+    <string name="default_profile_name">مساحة العمل</string>
+    <string name="default_extra_space_name">مساحة إضافية %1$d</string>
 
-    <!-- Navigation & Tabs -->
-    <string name="nav_apps">التطبيقات</string>
-    <string name="nav_clones">المستنسخة</string>
-    <string name="nav_settings">الإعدادات</string>
+    <!-- Common -->
     <string name="cd_back">رجوع</string>
-    <string name="cd_search">بحث عن التطبيقات</string>
+    <string name="cd_search">بحث في التطبيقات</string>
     <string name="cd_clear_search">مسح البحث</string>
     <string name="cd_app_icon">أيقونة تطبيق %1$s</string>
-    <string name="cd_clone_icon">أيقونة %1$s في ملف العمل</string>
-    <string name="cd_frozen_badge">مجمّد</string>
-    <string name="cd_token_locked_badge">يتطلب توكن</string>
-
-    <!-- Common States -->
-    <string name="state_loading">جارٍ فحص البيئة…</string>
+    <string name="cd_clone_icon">أيقونة %1$s داخل المساحة</string>
+    <string name="state_loading">جارٍ تحميل المساحات…</string>
     <string name="state_retry">إعادة المحاولة</string>
     <string name="state_close">إغلاق</string>
     <string name="state_cancel">إلغاء</string>
     <string name="state_confirm">تأكيد</string>
-    <string name="state_continue">متابعة</string>
-    <string name="state_done">تم</string>
+    <string name="state_delete">حذف</string>
 
     <!-- Agent Headless Notice -->
     <string name="agent_notice_title">وكيل ملف العمل</string>
-    <string name="agent_notice_body">هذه النسخة من MultiSpace تدير المساحة المعزولة من داخل ملف العمل. افتح تطبيق MultiSpace من ملفك الشخصي الرئيسي لاستنساخ التطبيقات أو تجميدها أو إدارتها.</string>
+    <string name="agent_notice_body">تعمل هذه النسخة من MultiSpace كوكيل مخفي يدير ملف العمل من الداخل. افتح تطبيق MultiSpace من مساحتك الشخصية لإدارة المساحات والتطبيقات.</string>
     <string name="agent_notice_button">إغلاق</string>
 
-    <!-- Single Admin Offline Auth Gate -->
-    <string name="admin_setup_title">إنشاء رمز الأدمن (أوفلاين)</string>
-    <string name="admin_setup_subtitle">يعمل MultiSpace بدون إنترنت بحساب أدمن واحد فقط. يحمي رمزك إعدادات المساحة ويوقّع توكنات تشغيل التطبيقات عبر Android Keystore.</string>
-    <string name="admin_pin_label">رمز الأدمن (6 أحرف أو أرقام على الأقل)</string>
-    <string name="admin_pin_confirm_label">تأكيد رمز الأدمن</string>
-    <string name="admin_setup_button">حفظ رمز الأدمن</string>
-    <string name="admin_unlock_title">تسجيل دخول الأدمن</string>
-    <string name="admin_unlock_subtitle">أدخل رمز الأدمن المحلي لفتح إدارة MultiSpace وتوليد التوكنات.</string>
-    <string name="admin_unlock_button">فتح القفل</string>
-    <string name="admin_pin_too_short">استخدم 6 أحرف أو أرقام على الأقل لرمز الأدمن.</string>
-    <string name="admin_pin_mismatch">رمزا الأدمن غير متطابقين.</string>
-    <string name="admin_pin_wrong">رمز الأدمن غير صحيح.</string>
-    <string name="admin_pin_locked_cooldown">محاولات خاطئة متكررة. حاول بعد %1$d ثانية.</string>
-    <string name="admin_change_pin_title">تغيير رمز الأدمن</string>
-    <string name="admin_current_pin_label">رمز الأدمن الحالي</string>
-    <string name="admin_new_pin_label">رمز الأدمن الجديد</string>
-    <string name="admin_pin_changed">تم تحديث رمز الأدمن.</string>
-    <string name="admin_lock_now">قفل جلسة الأدمن</string>
+    <!-- Spaces Screen (Feature 1) -->
+    <string name="spaces_title">MultiSpace</string>
+    <string name="spaces_create_fab">إنشاء مساحة</string>
+    <string name="spaces_limits_action">ما لا يستطيع التطبيق فعله</string>
+    <string name="spaces_empty_title">لا توجد مساحات معزولة بعد</string>
+    <string name="spaces_empty_body">أنشئ ملف عمل مُدار (يعمل بالتوازي مع تطبيقاتك الشخصية) أو مساحة إضافية (مستخدم أندرويد ثانوي كامل عبر Device Owner).</string>
+    <string name="space_type_managed">ملف عمل مُدار</string>
+    <string name="space_type_extra">مساحة إضافية (مستخدم ثانوي)</string>
+    <string name="space_status_active">نشط</string>
+    <string name="space_status_paused">متوقف مؤقتاً</string>
+    <string name="space_status_inactive">غير نشط</string>
+    <string name="space_apps_count">%1$d تطبيقات</string>
+    <string name="space_apps_isolated">تطبيقات مستخدم معزولة</string>
+    <string name="space_action_open">فتح</string>
+    <string name="space_action_rename">إعادة تسمية</string>
+    <string name="space_action_switch">تبديل</string>
+    <string name="space_action_pause">إيقاف مؤقت</string>
+    <string name="space_action_resume">استئناف</string>
+    <string name="space_action_delete">حذف</string>
+    <string name="space_rename_title">إعادة تسمية المساحة</string>
+    <string name="space_rename_label">اسم المساحة</string>
+    <string name="space_delete_title">حذف %1$s؟</string>
+    <string name="space_delete_managed_warning">سيؤدي هذا إلى مسح ملف العمل وجميع التطبيقات والحسابات والبيانات بداخله نهائياً. لن تتأثر مساحتك الشخصية.</string>
+    <string name="space_delete_extra_warning">سيؤدي هذا إلى إزالة مستخدم أندرويد الثانوي وجميع التطبيقات والحسابات والبيانات بداخله نهائياً.</string>
+    <string name="space_switch_system_hint">منع أندرويد التبديل التلقائي أو تعذر التحقق من المستخدم النشط. افتح مبدّل مستخدمي النظام بالأسفل.</string>
+    <string name="space_open_user_switcher">فتح مبدّل مستخدمي النظام</string>
+    <string name="space_pause_manual_hint">يقصر أندرويد تبديل وضع السكون على اللانشر الافتراضي أو النظام. استخدم زر تطبيقات العمل في الإعدادات السريعة أو تبويب العمل.</string>
 
-    <!-- Setup Intro (3 Screens) -->
-    <string name="setup_step_indicator">الخطوة %1$d من 3</string>
-    <string name="setup_skip">فحص الآن</string>
-    <string name="setup_next">التالي</string>
-    <string name="setup_intro_1_title">ما هو ملف العمل (Work Profile)؟</string>
-    <string name="setup_intro_1_body">يوفر أندرويد مساحة معزولة مدمجة تُسمى ملف العمل. للتطبيقات بداخلها بيانات وحسابات وإشعارات منفصلة تماماً دون تعديل ملفات APK أو روت.</string>
-    <string name="setup_intro_2_title">ما الذي يبقى منفصلاً؟</string>
-    <string name="setup_intro_2_body">تطبيقاتك وصورك وحساباتك الشخصية تبقى في ملفك الرئيسي. أما نسخ العمل فتظهر بشارة الحقيبة ويمكن تجميدها أو إيقافها مؤقتاً في أي وقت.</string>
-    <string name="setup_intro_3_title">ما الذي سيطلبه أندرويد؟</string>
-    <string name="setup_intro_3_body">بعد ذلك سيعرض أندرويد شاشات الموافقة الخاصة بالنظام وسينسخ MultiSpace داخل ملف العمل كمدير محلي. يمكنك حذف المساحة بالكامل متى شئت.</string>
-    <string name="setup_start_check">فحص جاهزية الجهاز</string>
+    <!-- Create Space Screen (Feature 2) -->
+    <string name="create_title">إنشاء مساحة</string>
+    <string name="create_checking">جارٍ فحص قدرات الجهاز…</string>
+    <string name="create_choose_subtitle">اختر نوع مساحة أندرويد المعزولة التي تريد إنشاءها:</string>
+    <string name="create_managed_title">ملف عمل مُدار (Work Profile)</string>
+    <string name="create_managed_desc">يعمل في نفس وقت مساحتك الشخصية، ويدعم استنساخ التطبيقات وتشغيلها مباشرة من MultiSpace. بحد أقصى ملف واحد للجهاز.</string>
+    <string name="create_managed_button">إنشاء ملف عمل مُدار</string>
+    <string name="create_extra_title">مساحة إضافية (مستخدم ثانوي)</string>
+    <string name="create_extra_desc">حساب مستخدم أندرويد منفصل بالكامل. يتطلب صلاحية Device Owner (تُمنح مرة واحدة عبر ADB). تعمل مساحة إضافية واحدة فقط في نفس الوقت.</string>
+    <string name="create_extra_name_label">اسم المساحة الإضافية</string>
+    <string name="create_extra_button">إنشاء مساحة إضافية</string>
+    <string name="create_adb_title">مطلوب Device Owner</string>
+    <string name="create_adb_body">التطبيق ليس Device Owner حالياً. وصّل الهاتف بالحاسوب مع تفعيل تصحيح USB (قبل إضافة حسابات إضافية) ونفّذ أمر ADB التالي حرفياً:</string>
+    <string name="create_adb_command">adb shell dpm set-device-owner com.vex.multispace/.admin.MultiSpaceAdminReceiver</string>
+    <string name="create_adb_copy">نسخ أمر ADB</string>
+    <string name="create_adb_copied">تم نسخ أمر ADB.</string>
+    <string name="create_recheck">إعادة الفحص</string>
+    <string name="create_provisioning_title">جارٍ إعداد ملف العمل…</string>
+    <string name="create_provisioning_body">أكمل خطوات النظام على الشاشة لإنشاء ملف العمل.</string>
+    <string name="create_waiting_agent_title">بانتظار وكيل ملف العمل…</string>
+    <string name="create_waiting_agent_body">جارٍ التحقق من وكيل ملف العمل عبر الجسر. افتح قفل تبويب العمل إن طُلب منك.</string>
+    <string name="create_check_agent">فحص الجسر مجدداً</string>
+    <string name="create_creating_user">جارٍ إنشاء مستخدم أندرويد ثانوي…</string>
+    <string name="create_success_title">تم إنشاء المساحة</string>
+    <string name="create_success_managed">ملف العمل نشط وتم التحقق منه عبر جسر الوكيل.</string>
+    <string name="create_success_extra">تم إنشاء المساحة الثانوية الجديدة. يمكنك التبديل إليها من شاشة المساحات.</string>
+    <string name="create_done_button">عرض المساحات</string>
 
-    <!-- Setup States & Blocked Reasons -->
-    <string name="setup_checking_title">جارٍ فحص دعم الجهاز</string>
-    <string name="setup_checking_body">التحقق من دعم ملفات العمل في أندرويد، والملفات الحالية، وقيود النظام…</string>
-    <string name="setup_ready_title">الجهاز جاهز لإنشاء ملف العمل</string>
-    <string name="setup_ready_body">يدعم جهازك ملفات العمل المعزولة. اضغط بالأسفل لبدء خطوات النظام الرسمية.</string>
-    <string name="setup_ready_action">إنشاء ملف العمل</string>
-    <string name="setup_provisioning_title">جارٍ إعداد ملف العمل…</string>
-    <string name="setup_provisioning_body">اتبع تعليمات أندرويد الظاهرة على الشاشة لإكمال إنشاء المساحة المعزولة.</string>
-    <string name="setup_waiting_agent_title">جارٍ الاتصال بوكيل ملف العمل…</string>
-    <string name="setup_waiting_agent_body">بانتظار استجابة وكيل ملف العمل. إذا طلب الهاتف فتح قفل مساحة العمل فافتحه أولاً.</string>
-    <string name="setup_check_again">فحص مرة أخرى</string>
-    <string name="setup_provisioned_title">ملف العمل جاهز</string>
-    <string name="setup_provisioned_body">مساحة MultiSpace المعزولة نشطة وتم التحقق منها.</string>
-    <string name="setup_enter_app">فتح MultiSpace</string>
+    <!-- Blocked & Failed States -->
+    <string name="blocked_feature_missing">هذا الجهاز لا يدعم ميزة ملفات العمل (Managed Users) في أندرويد.</string>
+    <string name="blocked_provisioning_disallowed">أبلغ أندرويد أن إنشاء ملف عمل غير مسموح به على هذا الجهاز.</string>
+    <string name="blocked_policy_disallow">يمنع قيد سياسة الجهاز (DISALLOW_ADD_MANAGED_PROFILE) إنشاء ملف عمل.</string>
+    <string name="blocked_foreign_profile">يوجد ملف عمل آخر على الجهاز ولم يستجب لجسر MultiSpace. يسمح أندرويد بملف عمل واحد فقط.</string>
+    <string name="blocked_already_managed">يوجد ملف عمل تابع لـ MultiSpace بالفعل على هذا الجهاز.</string>
+    <string name="blocked_max_users">تم الوصول للحد الأقصى لعدد المستخدمين أو أن إنشاء المستخدمين معطل.</string>
+    <string name="failed_user_cancelled">تم إلغاء شاشة إعداد النظام قبل الاكتمال.</string>
+    <string name="failed_agent_timeout">لم يستجب وكيل ملف العمل عبر الجسر في الوقت المحدد. تأكد أن تبويب العمل مفتوح ونشط ثم أعد المحاولة.</string>
+    <string name="failed_generic">تعذر إكمال إنشاء المساحة (%1$s).</string>
+    <string name="open_system_settings">فتح إعدادات النظام</string>
 
-    <string name="setup_foreign_title">يوجد ملف عمل آخر بالفعل</string>
-    <string name="setup_foreign_body">يسمح أندرويد بملف عمل واحد فقط لكل جهاز، ويوجد ملف مُدار (أو Private Space) لم يستجب لجسر MultiSpace. لا يمكن الارتباط بملف يديره تطبيق آخر.</string>
-    <string name="setup_foreign_manual">خطوات يدوية: افتح إعدادات النظام &gt; كلمات المرور والحسابات &gt; العمل، ثم أزل ملف العمل الحالي إن لم تعد بحاجة إليه، ثم ارجع واضغط إعادة المحاولة.</string>
+    <!-- Space Detail Screen (Feature 3) -->
+    <string name="detail_installed_tab">التطبيقات داخل المساحة</string>
+    <string name="detail_clone_tab">استنساخ من الشخصي</string>
+    <string name="detail_search_hint">ابحث في التطبيقات الشخصية</string>
+    <string name="detail_empty_installed_title">لا توجد تطبيقات في المساحة</string>
+    <string name="detail_empty_installed_body">انتقل إلى تبويب استنساخ من الشخصي لتفعيل تطبيقات النظام أو تثبيت نسخ في ملف العمل.</string>
+    <string name="detail_empty_personal_title">لا توجد تطبيقات مطابقة</string>
+    <string name="detail_empty_personal_body">لا توجد تطبيقات مطابقة لبحثك في مساحتك الشخصية.</string>
+    <string name="detail_action_launch">فتح</string>
+    <string name="detail_action_clone">استنساخ</string>
+    <string name="detail_action_remove">إزالة</string>
+    <string name="detail_badge_system">نظام</string>
+    <string name="detail_badge_cloned">في المساحة</string>
+    <string name="detail_extra_title">عزل المستخدم الثانوي</string>
+    <string name="detail_extra_body">لا يسمح أندرويد للمستخدم الرئيسي بعرض أو استنساخ أو تشغيل التطبيقات داخل مستخدم ثانوي. استخدم زر التبديل للدخول إلى هذه المساحة وتثبيت التطبيقات داخلها مباشرة.</string>
+    <string name="detail_switch_now">التبديل إلى هذه المساحة</string>
 
-    <string name="setup_paused_title">ملف العمل متوقف مؤقتاً</string>
-    <string name="setup_paused_body">ملف عمل MultiSpace موجود، لكن تطبيقات العمل متوقفة مؤقتاً (وضع السكون). استأنف ملف العمل لإدارة أو تشغيل النسخ.</string>
-    <string name="setup_paused_action">محاولة استئناف الملف</string>
-    <string name="setup_paused_manual">إذا منع أندرويد الاستئناف التلقائي: اسحب الإعدادات السريعة واضغط زر تطبيقات العمل، أو افتح تبويب العمل في الشاشة الرئيسية وفعّل تطبيقات العمل.</string>
-
-    <string name="setup_unsupported_feature_title">ملفات العمل غير مدعومة</string>
-    <string name="setup_unsupported_feature_body">هذا الجهاز أو الروم لا يدعم ميزة المستخدمين المُدارين (Managed Users) في أندرويد، لذا لا يمكن إنشاء ملف عمل.</string>
-    <string name="setup_unsupported_policy_title">محظور بسياسة الجهاز</string>
-    <string name="setup_unsupported_policy_body">يمنع قيد على الجهاز (مثل DISALLOW_ADD_MANAGED_PROFILE أو سياسة إدارة حالية) إضافة ملف عمل.</string>
-    <string name="setup_unsupported_oem_title">محظور من النظام أو الشركة المصنعة</string>
-    <string name="setup_unsupported_oem_body">أبلغ أندرويد أن إنشاء ملف عمل غير مسموح به حالياً على هذا الجهاز.</string>
-    <string name="setup_unsupported_manual">فحص يدوي: افتح إعدادات النظام &gt; الحسابات أو إدارة الجهاز للتحقق مما إذا كان هناك مستخدم ثانوي أو ميزة Dual Messenger تمنع ملفات العمل.</string>
-
-    <string name="setup_user_refused_title">تم إلغاء الإعداد</string>
-    <string name="setup_user_refused_body">ألغيت شاشة موافقة أندرويد لإنشاء ملف العمل. لم يتم إجراء أي تغيير على جهازك.</string>
-    <string name="setup_failed_title">تعذر إكمال الإعداد</string>
-    <string name="setup_failed_timeout_body">تم طلب إنشاء ملف العمل لكن الوكيل لم يستجب في الوقت المحدد. تأكد أن تبويب العمل غير متوقف وحاول مجدداً.</string>
-    <string name="setup_failed_generic_body">تعذر على أندرويد إكمال إعداد ملف العمل: %1$s</string>
-    <string name="setup_open_system_settings">فتح إعدادات النظام</string>
-    <string name="setup_limitations_link">اقرأ ما لا يستطيع MultiSpace فعله</string>
-
-    <!-- Apps Screen -->
-    <string name="apps_title">التطبيقات القابلة للاستنساخ</string>
-    <string name="apps_search_hint">ابحث في تطبيقات الملف الرئيسي</string>
-    <string name="apps_empty_title">لا توجد تطبيقات</string>
-    <string name="apps_empty_body">لم يتم العثور على تطبيقات مطابقة في ملفك الرئيسي.</string>
-    <string name="apps_action_clone">استنساخ</string>
-    <string name="apps_action_open">فتح</string>
-    <string name="apps_action_remove">إزالة</string>
-    <string name="apps_badge_system">نظام</string>
-    <string name="apps_badge_cloned">في العمل</string>
-
-    <!-- Clone Flow Dialog / Sheet -->
+    <!-- Clone Flow Dialog -->
     <string name="clone_flow_title">استنساخ %1$s</string>
     <string name="clone_state_requested">جارٍ التواصل مع وكيل ملف العمل…</string>
-    <string name="clone_state_waiting">بانتظارك في تبويب العمل</string>
-    <string name="clone_state_waiting_hint">تم فتح متجر Play داخل ملف العمل. اضغط تثبيت هناك، ثم عد هنا واضغط فحص مرة أخرى.</string>
-    <string name="clone_state_waiting_apk">أكّد نافذة التثبيت داخل ملف العمل، ثم اضغط فحص مرة أخرى.</string>
-    <string name="clone_state_fallback_title">خطوات التثبيت اليدوي</string>
-    <string name="clone_state_fallback_body">افتح تبويب العمل في الواجهة الرئيسية، افتح متجر Play داخل تبويب العمل، ابحث عن %1$s واضغط تثبيت، ثم اضغط فحص مرة أخرى.</string>
+    <string name="clone_state_waiting">بانتظارك في متجر ملف العمل</string>
+    <string name="clone_state_waiting_hint">تم فتح متجر Play داخل ملف العمل. اضغط تثبيت هناك، ثم عد واضغط فحص مرة أخرى.</string>
+    <string name="clone_state_fallback_title">تثبيت يدوي مطلوب</string>
+    <string name="clone_state_fallback_body">افتح تبويب العمل في الواجهة الرئيسية، افتح متجر Play داخله، ثبّت %1$s، ثم اضغط فحص مرة أخرى.</string>
     <string name="clone_state_verifying">جارٍ التحقق من التثبيت عبر LauncherApps…</string>
     <string name="clone_state_installed">تم التحقق داخل ملف العمل</string>
-    <string name="clone_state_installed_body">تم تأكيد وجود %1$s داخل ملف العمل المعزول.</string>
+    <string name="clone_state_installed_body">تم تأكيد وجود %1$s داخل ملف العمل المُدار.</string>
     <string name="clone_state_timed_out">انتهت مهلة التحقق</string>
-    <string name="clone_state_timed_out_body">لم يؤكد أندرويد تثبيت %1$s في ملف العمل بعد. إذا أنهيت التثبيت في تبويب العمل اضغط فحص مرة أخرى.</string>
+    <string name="clone_state_timed_out_body">لم يظهر %1$s في ملف العمل بعد. اضغط فحص مرة أخرى بعد إكمال التثبيت.</string>
     <string name="clone_state_failed">تعذر استنساخ التطبيق</string>
     <string name="clone_action_check_again">فحص مرة أخرى</string>
-    <string name="clone_action_open_clone">فتح النسخة</string>
-    <string name="clone_help_button">التطبيق لا يفتح؟</string>
-    <string name="clone_help_title">لماذا ترفض بعض التطبيقات الفتح</string>
-    <string name="clone_help_body">تكتشف بعض التطبيقات (خصوصاً البنوك والدفع والألعاب المحمية بـ Play Integrity) وجود ملف العمل وترفض العمل داخله. لا يقوم MultiSpace بتخطي حماية أي تطبيق.</string>
-    <string name="clone_help_open_primary">فتح في الملف الرئيسي بدلاً منه</string>
+    <string name="clone_action_open">فتح التطبيق</string>
+    <string name="clone_refused_title">التطبيق يرفض العمل؟</string>
+    <string name="clone_refused_body">تكتشف بعض التطبيقات ملف العمل أو تمنع تعدد النسخ وترفض التشغيل. لا يقوم MultiSpace بتزييف هوية الجهاز أو تخطي فحوصات الحماية أبداً.</string>
 
-    <!-- Clones Screen -->
-    <string name="clones_title">التطبيقات المستنسخة</string>
-    <string name="clones_empty_title">لا توجد تطبيقات مستنسخة بعد</string>
-    <string name="clones_empty_body">انتقل إلى تبويب التطبيقات لتفعيل تطبيقات النظام أو تثبيت نسخة ثانية داخل ملف العمل.</string>
-    <string name="clones_freeze_all">تجميد الكل</string>
-    <string name="clones_unfreeze_all">إلغاء تجميد الكل</string>
-    <string name="clones_freeze">تجميد</string>
-    <string name="clones_unfreeze">فك التجميد</string>
-    <string name="clones_frozen_label">مجمّد</string>
-    <string name="clones_remove">إزالة</string>
-    <string name="clones_remove_system_note">لا يمكن إلغاء تثبيت تطبيقات النظام داخل ملف العمل؛ يمكنك تجميدها بدلاً من ذلك.</string>
-    <string name="clones_partial_freeze_msg">تم تجميد %1$d تطبيقاً. رفض أندرويد تعليق %2$d حزمة محمية/نظام.</string>
-    <string name="clones_all_frozen_msg">تم تعليق %1$d تطبيقات.</string>
-    <string name="clones_all_unfrozen_msg">تم استئناف %1$d تطبيقات.</string>
-
-    <!-- Admin Access Token Gating -->
-    <string name="token_manage_action">توكن التشغيل</string>
-    <string name="token_sheet_title">توكن صلاحية الأدمن</string>
-    <string name="token_sheet_subtitle">يتحكم التوكن الموقّع أوفلاين من الأدمن في فك تعليق هذا التطبيق داخل ملف العمل. عند تفعيل القيد وبدون توكن صالح يظل التطبيق معلقاً ولا يعمل.</string>
-    <string name="token_status_active">توكن نشط</string>
-    <string name="token_status_expired">منتهي الصلاحية — التطبيق معلق</string>
-    <string name="token_status_none">لا يوجد توكن — التطبيق معلق</string>
-    <string name="token_status_open">غير مقيد بتوكن</string>
-    <string name="token_duration_15m">15 دقيقة</string>
-    <string name="token_duration_1h">ساعة واحدة</string>
-    <string name="token_duration_24h">24 ساعة</string>
-    <string name="token_duration_unlimited">حتى الإلغاء</string>
-    <string name="token_issue_button">توليد وتفعيل التوكن</string>
-    <string name="token_revoke_button">إلغاء التوكن وقفل التطبيق</string>
-    <string name="token_enforce_all_button">فحص التوكنات المنتهية</string>
-    <string name="token_copy_button">نسخ التوكن الموقّع</string>
-    <string name="token_copied_msg">تم نسخ التوكن الموقّع للحافظة.</string>
-    <string name="token_honest_note">ملاحظة: يطبق المنع على مستوى النظام عبر تعليق حزم ملف العمل (DevicePolicyManager) أثناء فحص MultiSpace للصلاحية. لا يمكن إجبار التطبيقات الخارجية غير المعدلة في الملف الرئيسي على فحص توكنات مخصصة.</string>
-    <string name="token_expires_at">ينتهي: %1$s</string>
-    <string name="token_never_expires">صالح حتى يقوم الأدمن بإلغائه</string>
-
-    <!-- Settings Screen -->
-    <string name="settings_title">ملف العمل والأمان</string>
-    <string name="settings_profile_section">ملف العمل</string>
-    <string name="settings_profile_name_label">اسم ملف العمل</string>
-    <string name="settings_rename_button">إعادة تسمية الملف</string>
-    <string name="settings_rename_success">تم تغيير اسم ملف العمل.</string>
-    <string name="settings_pause_title">إيقاف / استئناف ملف العمل</string>
-    <string name="settings_pause_status_paused">الحالة: متوقف مؤقتاً (وضع السكون)</string>
-    <string name="settings_pause_status_active">الحالة: نشط</string>
-    <string name="settings_pause_button">إيقاف الملف مؤقتاً</string>
-    <string name="settings_resume_button">استئناف الملف</string>
-    <string name="settings_pause_manual_fallback">يقصر أندرويد تبديل وضع السكون على اللانشر الافتراضي أو النظام. استخدم مفتاح تطبيقات العمل في تبويب العمل أو الإعدادات السريعة ثم اضغط تحديث.</string>
-    <string name="settings_refresh_state">تحديث الحالة الحقيقية</string>
-    <string name="settings_delete_button">حذف ملف العمل</string>
-    <string name="settings_delete_dialog_title">مسح ملف العمل نهائياً؟</string>
-    <string name="settings_delete_dialog_body">سيؤدي هذا إلى مسح ملف العمل وجميع بيانات %1$d تطبيقاً مستنسخاً بشكل نهائي. لن تتأثر تطبيقاتك الشخصية. اكتب "%2$s" للتأكيد.</string>
-    <string name="settings_delete_confirm_hint">اكتب اسم الملف</string>
-    <string name="settings_delete_manual_fallback">تعذر المسح برمجياً. افتح إعدادات النظام &gt; كلمات المرور والحسابات &gt; العمل &gt; إزالة ملف العمل.</string>
-
-    <string name="settings_security_section">الأدمن والحماية أوفلاين</string>
-    <string name="settings_security_status_ok">حماية Keystore والنزاهة: سليمة</string>
-    <string name="settings_security_status_warn">تنبيه حماية: %1$s</string>
-    <string name="settings_limits_button">ما لا يستطيع MultiSpace فعله</string>
-    <string name="settings_diagnostics_section">التشخيص</string>
-    <string name="settings_diagnostics_copy">نسخ تقرير التشخيص</string>
-    <string name="settings_diagnostics_copied">تم نسخ التقرير للحافظة.</string>
-
-    <!-- Screen F: What this cannot do -->
+    <!-- Limitations Screen (Feature 4) -->
     <string name="limits_title">ما لا يستطيع التطبيق فعله</string>
-    <string name="limits_intro">يعتمد MultiSpace على واجهات Android Enterprise الرسمية فقط بدون روت أو تعديل ملفات APK أو حاويات وهمية. إليك حدود النظام الحقيقية:</string>
-    <string name="limits_1_title">1. ملف عمل واحد فقط</string>
-    <string name="limits_1_body">يدعم أندرويد ملف عمل واحداً فقط في الجهاز، لذا لا يمكن إنشاء نسخة ثالثة متزامنة.</string>
-    <string name="limits_2_title">2. تطبيقات تمنع ملف العمل</string>
-    <string name="limits_2_body">تكتشف العديد من تطبيقات البنوك والدفع والحماية وجود ملف العمل وترفض العمل داخله. لا يتجاوز MultiSpace أمان أي تطبيق.</string>
-    <string name="limits_3_title">3. قيود الحساب من الخادم</string>
-    <string name="limits_3_body">الخدمات التي تمنع تسجيل الدخول لنفس الحساب مرتين من نفس الجهاز قد ترفض الجلسة الثانية.</string>
-    <string name="limits_4_title">4. بيانات منفصلة وقابلة للمسح</string>
-    <string name="limits_4_body">بيانات ملف العمل منفصلة تماماً وتُحذف نهائياً عند حذف ملف العمل.</string>
-    <string name="limits_5_title">5. إيقاف الملف بالكامل</string>
-    <string name="limits_5_body">يسمح أندرويد للانشر الافتراضي أو النظام فقط بإيقاف الملف بالكامل على معظم الأجهزة؛ يعرض MultiSpace خطوات يدوية عند المنع.</string>
-    <string name="limits_6_title">6. التوكنات الأوفلاين والحماية</string>
-    <string name="limits_6_body">تتحكم توكنات الأدمن في نسخ ملف العمل عبر تعليق الحزم في النظام عند فحص الانتهاء. لا يمكن إجبار التطبيقات الخارجية غير المعدلة على فحص توكن مخصص، ولا توجد حماية مطلقة 100% ضد الهندسة العكسية على الأجهزة المروتة.</string>
+    <string name="limits_intro">يستخدم MultiSpace واجهات Android Enterprise الرسمية فقط بدون روت أو تعديل ملفات APK أو حاويات وهمية:</string>
+    <string name="limits_1_title">1. ملف عمل واحد فقط لكل جهاز</string>
+    <string name="limits_1_body">يسمح أندرويد بملف عمل مُدار واحد فقط كحد أقصى في الجهاز.</string>
+    <string name="limits_2_title">2. مساحة إضافية واحدة نشطة في نفس الوقت</string>
+    <string name="limits_2_body">المساحات الإضافية هي مستخدمو أندرويد ثانويون حقيقيون. يعمل مستخدم واحد فقط في الواجهة في كل مرة، ولا يمكن تشغيل تطبيقات المستخدم الثانوي من الملف الرئيسي.</string>
+    <string name="limits_3_title">3. التطبيقات التي تمنع ملفات العمل</string>
+    <string name="limits_3_body">التطبيقات التي تفحص ملف العمل أو النزاهة أو مكافحة التلاعب لا يمكن استنساخها أو ترفض الفتح. لا يتجاوز MultiSpace أي حماية.</string>
+    <string name="limits_4_title">4. لا يتم تغيير هوية الجهاز أبداً</string>
+    <string name="limits_4_body">لا يغير MultiSpace رقم IMEI أو Android ID أو الرقم التسلسلي أو MAC أو بصمة النظام. الخدمات التي تمنع تعدد النسخ على نفس الجهاز ستظل ترفض.</string>
 
-    <!-- Error messages -->
-    <string name="err_bridge_unreachable">ملف العمل متوقف مؤقتاً أو لم يبدأ الوكيل بعد. افتح تبويب العمل وحاول مرة أخرى.</string>
-    <string name="err_security">رفض نظام أندرويد هذه العملية المميزة على هذا الجهاز.</string>
-    <string name="err_play_store_disabled">تعذر تفعيل متجر Google Play داخل ملف العمل.</string>
-    <string name="err_launch_failed">تعذر تشغيل %1$s. قد يكون التطبيق مجمّداً أو محذوفاً أو يرفض ملفات العمل.</string>
-    <string name="err_primary_launch_failed">تعذر فتح %1$s في ملفك الرئيسي.</string>
-    <string name="err_unexpected">حدث خطأ (%1$s). يرجى المحاولة مجدداً.</string>
+    <!-- Human Errors -->
+    <string name="err_bridge_unreachable">تعذر الوصول لوكيل ملف العمل (قد يكون الملف متوقفاً مؤقتاً أو مقفلاً).</string>
+    <string name="err_security">رفض نظام أندرويد تنفيذ هذه العملية المميزة.</string>
+    <string name="err_device_owner">تتطلب عمليات المستخدم الثانوي صلاحية Device Owner.</string>
+    <string name="err_max_users">تم بلوغ الحد الأقصى للمستخدمين أو إنشاء المستخدمين محظور.</string>
+    <string name="err_profile_paused">ملف العمل متوقف مؤقتاً. استأنفه أولاً.</string>
+    <string name="err_play_store">تعذر فتح متجر Play داخل ملف العمل.</string>
+    <string name="err_system_uninstall">لا يمكن إزالة تطبيقات النظام داخل ملف العمل.</string>
+    <string name="err_launch">تعذر تشغيل هذا التطبيق داخل ملف العمل.</string>
+    <string name="err_switch">تعذر التبديل تلقائياً. استخدم مبدّل مستخدمي النظام.</string>
+    <string name="err_unexpected">تعذر إكمال العملية (%1$s). يرجى إعادة المحاولة.</string>
 </resources>

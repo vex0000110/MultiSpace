@@ -11,9 +11,7 @@ import android.os.Messenger
 import com.example.multispace.data.bridge.BridgeContract.Command
 import com.example.multispace.domain.gateway.BridgeResult
 import com.example.multispace.domain.gateway.ProfileBridge
-import com.example.multispace.domain.model.CloneMethod
 import com.example.multispace.domain.model.DomainError
-import com.example.multispace.domain.model.FreezeBatchResult
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
@@ -31,105 +29,60 @@ class MessengerProfileBridge(
   }
 
   override suspend fun ensurePostProvisioningSetup(profileName: String): BridgeResult<Unit> {
-    val safeName = BridgeContract.sanitizeProfileName(profileName) ?: "MultiSpace Work"
-    return sendCommand(
+    val safeName = BridgeContract.sanitizeProfileName(profileName) ?: "Work Space"
+    return sendUnitCommand(
       command = Command.SETUP_PROFILE,
-      configure = { putExtra(BridgeContract.EXTRA_PROFILE_NAME, safeName); Unit },
-    ) { Unit }
+      configure = { putExtra(BridgeContract.EXTRA_PROFILE_NAME, safeName) },
+    )
   }
 
   override suspend fun enableSystemApp(packageName: String): BridgeResult<Unit> {
     if (!BridgeContract.isValidPackageName(packageName)) {
       return BridgeResult.Error(DomainError.InvalidInput("packageName"))
     }
-    return sendCommand(
+    return sendUnitCommand(
       command = Command.ENABLE_SYSTEM_APP,
-      configure = { putExtra(BridgeContract.EXTRA_PACKAGE_NAME, packageName); Unit },
-    ) { Unit }
+      configure = { putExtra(BridgeContract.EXTRA_PACKAGE_NAME, packageName) },
+    )
   }
 
   override suspend fun openPlayStoreInWorkProfile(packageName: String): BridgeResult<Unit> {
     if (!BridgeContract.isValidPackageName(packageName)) {
       return BridgeResult.Error(DomainError.InvalidInput("packageName"))
     }
-    return sendCommand(
+    return sendUnitCommand(
       command = Command.OPEN_PLAY_STORE,
-      configure = { putExtra(BridgeContract.EXTRA_PACKAGE_NAME, packageName); Unit },
-    ) { Unit }
-  }
-
-  override suspend fun installExistingIfAffiliated(packageName: String): BridgeResult<Boolean> {
-    if (!BridgeContract.isValidPackageName(packageName)) {
-      return BridgeResult.Error(DomainError.InvalidInput("packageName"))
-    }
-    return sendCommand(
-      command = Command.INSTALL_EXISTING_IF_AFFILIATED,
-      configure = { putExtra(BridgeContract.EXTRA_PACKAGE_NAME, packageName); Unit },
-    ) { bundle ->
-      bundle.getBoolean(BridgeContract.REPLY_BOOL_VALUE, false)
-    }
-  }
-
-  override suspend fun installApkFallback(packageName: String): BridgeResult<CloneMethod> {
-    if (!BridgeContract.isValidPackageName(packageName)) {
-      return BridgeResult.Error(DomainError.InvalidInput("packageName"))
-    }
-    return sendCommand(
-      command = Command.INSTALL_APK_FALLBACK,
-      configure = { putExtra(BridgeContract.EXTRA_PACKAGE_NAME, packageName); Unit },
-    ) { CloneMethod.APK_INSTALLER }
-  }
-
-  override suspend fun setPackagesSuspended(
-    packages: List<String>,
-    suspended: Boolean,
-  ): BridgeResult<FreezeBatchResult> {
-    if (packages.isEmpty()) {
-      return BridgeResult.Success(FreezeBatchResult(0, 0, emptyList()))
-    }
-    if (packages.any { !BridgeContract.isValidPackageName(it) }) {
-      return BridgeResult.Error(DomainError.InvalidInput("packages"))
-    }
-    return sendCommand(
-      command = Command.SET_PACKAGES_SUSPENDED,
-      configure = {
-        putExtra(BridgeContract.EXTRA_PACKAGES, packages.toTypedArray())
-        putExtra(BridgeContract.EXTRA_SUSPENDED, suspended)
-        Unit
-      },
-    ) { bundle ->
-      val attempted = bundle.getInt(BridgeContract.REPLY_ATTEMPTED_COUNT, packages.size)
-      val failed = bundle.getStringArray(BridgeContract.REPLY_FAILED_PACKAGES)?.toList().orEmpty()
-      FreezeBatchResult(
-        attemptedCount = attempted,
-        succeededCount = (attempted - failed.size).coerceAtLeast(0),
-        failedPackages = failed,
-      )
-    }
+      configure = { putExtra(BridgeContract.EXTRA_PACKAGE_NAME, packageName) },
+    )
   }
 
   override suspend fun renameProfile(newName: String): BridgeResult<Unit> {
     val sanitized = BridgeContract.sanitizeProfileName(newName)
       ?: return BridgeResult.Error(DomainError.InvalidInput("profileName"))
-    return sendCommand(
+    return sendUnitCommand(
       command = Command.RENAME_PROFILE,
-      configure = { putExtra(BridgeContract.EXTRA_PROFILE_NAME, sanitized); Unit },
-    ) { Unit }
+      configure = { putExtra(BridgeContract.EXTRA_PROFILE_NAME, sanitized) },
+    )
   }
 
   override suspend fun wipeProfile(): BridgeResult<Unit> {
-    return sendCommand(Command.WIPE_PROFILE) { Unit }
+    return sendUnitCommand(Command.WIPE_PROFILE)
   }
 
   override suspend fun requestUninstallInWorkProfile(packageName: String): BridgeResult<Unit> {
     if (!BridgeContract.isValidPackageName(packageName)) {
       return BridgeResult.Error(DomainError.InvalidInput("packageName"))
     }
-    return sendCommand(
+    return sendUnitCommand(
       command = Command.REQUEST_UNINSTALL,
-      configure = { putExtra(BridgeContract.EXTRA_PACKAGE_NAME, packageName); Unit },
-    ) { Unit }
+      configure = { putExtra(BridgeContract.EXTRA_PACKAGE_NAME, packageName) },
+    )
   }
+
+  private suspend fun sendUnitCommand(
+    command: Command,
+    configure: Intent.() -> Unit = {},
+  ): BridgeResult<Unit> = sendCommand(command = command, configure = configure, mapSuccess = {})
 
   private suspend fun <T> sendCommand(
     command: Command,
@@ -167,6 +120,12 @@ class MessengerProfileBridge(
     }
 
     val reply = withTimeoutOrNull(timeoutMs) { deferred.await() } ?: return BridgeResult.Unreachable
+
+    // F3: Reject any answer from a copy that is not profile owner.
+    if (!reply.getBoolean(BridgeContract.REPLY_AGENT_VERIFIED, false)) {
+      return BridgeResult.Unreachable
+    }
+
     val ok = reply.getBoolean(BridgeContract.REPLY_OK, false)
     if (ok) {
       return BridgeResult.Success(mapSuccess(reply))
@@ -180,7 +139,6 @@ class MessengerProfileBridge(
       BridgeContract.ERR_NOT_PROFILE_OWNER -> DomainError.SecurityDenied
       BridgeContract.ERR_PLAY_STORE_UNAVAILABLE -> DomainError.PlayStoreUnavailable
       BridgeContract.ERR_INVALID_ARGS -> DomainError.InvalidInput("bridge")
-      BridgeContract.ERR_INSTALL_FAILED -> DomainError.InstallFailed("APK_INSTALLER")
       else -> DomainError.Unexpected(code ?: "BRIDGE_ERROR")
     }
   }

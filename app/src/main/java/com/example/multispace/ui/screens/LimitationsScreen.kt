@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -40,8 +41,6 @@ fun LimitationsScreen(onBack: () -> Unit) {
       R.string.limits_2_title to R.string.limits_2_body,
       R.string.limits_3_title to R.string.limits_3_body,
       R.string.limits_4_title to R.string.limits_4_body,
-      R.string.limits_5_title to R.string.limits_5_body,
-      R.string.limits_6_title to R.string.limits_6_body,
     )
 
   Scaffold(
@@ -51,7 +50,7 @@ fun LimitationsScreen(onBack: () -> Unit) {
         navigationIcon = {
           IconButton(
             onClick = onBack,
-            modifier = Modifier.testTag("limits_back_button"),
+            modifier = Modifier.size(48.dp).testTag("limits_back_button"),
           ) {
             Icon(
               imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -87,10 +86,7 @@ fun LimitationsScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
           ) {
             Column(modifier = Modifier.padding(16.dp)) {
-              Text(
-                text = stringResource(titleRes),
-                style = MaterialTheme.typography.titleMedium,
-              )
+              Text(text = stringResource(titleRes), style = MaterialTheme.typography.titleMedium)
               Spacer(Modifier.height(6.dp))
               Text(
                 text = stringResource(bodyRes),

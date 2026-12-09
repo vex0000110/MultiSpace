@@ -14,9 +14,9 @@ import android.os.Process
 import android.os.UserHandle
 import com.example.multispace.domain.gateway.PackageGateway
 import com.example.multispace.domain.model.AppEntry
-import com.example.multispace.domain.model.CloneApp
 import com.example.multispace.domain.model.DomainError
-import com.example.multispace.domain.repository.DomainException
+import com.example.multispace.domain.model.DomainException
+import com.example.multispace.domain.model.SpaceApp
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -26,7 +26,7 @@ import kotlin.coroutines.resume
 
 class AndroidPackageGateway(
   private val context: Context,
-  private val profileGateway: AndroidProfileGateway,
+  private val spaceGateway: AndroidSpaceGateway,
 ) : PackageGateway {
 
   private val launcherApps: LauncherApps? = context.getSystemService(LauncherApps::class.java)
@@ -36,13 +36,13 @@ class AndroidPackageGateway(
     val la = launcherApps ?: return Result.failure(DomainException(DomainError.Unexpected("NO_LA")))
     return try {
       val primaryUser = Process.myUserHandle()
-      val workUser = profileGateway.findManagedUserHandle()
+      val workUser = spaceGateway.findManagedUserHandle()
 
-      val workActivitiesByPkg: Map<String, LauncherActivityInfo> =
-        if (workUser != null && !profileGateway.isWorkProfilePaused()) {
-          la.getActivityList(null, workUser).associateBy { it.applicationInfo.packageName }
+      val workPackages: Set<String> =
+        if (workUser != null && !spaceGateway.isManagedProfilePaused()) {
+          la.getActivityList(null, workUser).mapTo(HashSet()) { it.applicationInfo.packageName }
         } else {
-          emptyMap()
+          emptySet()
         }
 
       val seen = HashSet<String>()
@@ -50,16 +50,12 @@ class AndroidPackageGateway(
         la.getActivityList(null, primaryUser).mapNotNull { info ->
           val pkg = info.applicationInfo.packageName
           if (pkg == excludePackage || !seen.add(pkg)) return@mapNotNull null
-          val workInfo = workActivitiesByPkg[pkg]
           val isSystem = (info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-          val isSuspended =
-            workInfo != null && (workInfo.applicationInfo.flags and ApplicationInfo.FLAG_SUSPENDED) != 0
           AppEntry(
             packageName = pkg,
             label = info.label?.toString()?.ifBlank { pkg } ?: pkg,
             isSystemApp = isSystem,
-            isCloned = workInfo != null,
-            isCloneSuspended = isSuspended,
+            isCloned = pkg in workPackages,
           )
         }.sortedBy { it.label.lowercase() }
 
@@ -71,12 +67,12 @@ class AndroidPackageGateway(
     }
   }
 
-  override suspend fun getWorkApps(): Result<List<CloneApp>> {
+  override suspend fun getManagedProfileApps(): Result<List<SpaceApp>> {
     val la = launcherApps ?: return Result.failure(DomainException(DomainError.Unexpected("NO_LA")))
     val workUser =
-      profileGateway.findManagedUserHandle()
+      spaceGateway.findManagedUserHandle()
         ?: return Result.failure(DomainException(DomainError.BridgeUnreachable))
-    if (profileGateway.isWorkProfilePaused()) {
+    if (spaceGateway.isManagedProfilePaused()) {
       return Result.failure(DomainException(DomainError.ProfilePaused))
     }
 
@@ -87,11 +83,10 @@ class AndroidPackageGateway(
           val pkg = info.applicationInfo.packageName
           if (pkg == context.packageName || !seen.add(pkg)) return@mapNotNull null
           val flags = info.applicationInfo.flags
-          CloneApp(
+          SpaceApp(
             packageName = pkg,
             label = info.label?.toString()?.ifBlank { pkg } ?: pkg,
             isSystemApp = (flags and ApplicationInfo.FLAG_SYSTEM) != 0,
-            isSuspended = (flags and ApplicationInfo.FLAG_SUSPENDED) != 0,
           )
         }.sortedBy { it.label.lowercase() }
       Result.success(items)
@@ -102,9 +97,9 @@ class AndroidPackageGateway(
     }
   }
 
-  override suspend fun isPackageInWorkProfile(packageName: String): Boolean {
+  override suspend fun isPackageInManagedProfile(packageName: String): Boolean {
     val la = launcherApps ?: return false
-    val workUser = profileGateway.findManagedUserHandle() ?: return false
+    val workUser = spaceGateway.findManagedUserHandle() ?: return false
     return try {
       la.getActivityList(packageName, workUser).isNotEmpty() &&
         la.isPackageEnabled(packageName, workUser)
@@ -133,41 +128,36 @@ class AndroidPackageGateway(
     }
   }
 
-  override suspend fun launchInWorkProfile(packageName: String): Result<Unit> {
+  override suspend fun launchInManagedProfile(packageName: String): Result<Unit> {
+    val la = launcherApps ?: return Result.failure(DomainException(DomainError.ActivityLaunchFailed))
     val workUser =
-      profileGateway.findManagedUserHandle()
+      spaceGateway.findManagedUserHandle()
         ?: return Result.failure(DomainException(DomainError.BridgeUnreachable))
-    return launchForUser(packageName, workUser, isPrimary = false)
-  }
-
-  override suspend fun launchInPrimaryProfile(packageName: String): Result<Unit> {
-    return launchForUser(packageName, Process.myUserHandle(), isPrimary = true)
-  }
-
-  private fun launchForUser(packageName: String, user: UserHandle, isPrimary: Boolean): Result<Unit> {
-    val la = launcherApps ?: return Result.failure(DomainException(DomainError.ActivityLaunchFailed(isPrimary)))
     return try {
-      val activities = la.getActivityList(packageName, user)
+      val activities = la.getActivityList(packageName, workUser)
       val component =
         activities.firstOrNull()?.componentName
-          ?: return Result.failure(DomainException(DomainError.ActivityLaunchFailed(isPrimary)))
-      la.startMainActivity(component, user, null, null)
+          ?: return Result.failure(DomainException(DomainError.ActivityLaunchFailed))
+      la.startMainActivity(component, workUser, null, null)
       Result.success(Unit)
     } catch (_: ActivityNotFoundException) {
-      Result.failure(DomainException(DomainError.ActivityLaunchFailed(isPrimary)))
+      Result.failure(DomainException(DomainError.ActivityLaunchFailed))
     } catch (_: SecurityException) {
-      Result.failure(DomainException(DomainError.ActivityLaunchFailed(isPrimary)))
+      Result.failure(DomainException(DomainError.ActivityLaunchFailed))
     } catch (_: IllegalStateException) {
-      Result.failure(DomainException(DomainError.ActivityLaunchFailed(isPrimary)))
+      Result.failure(DomainException(DomainError.ActivityLaunchFailed))
     } catch (_: RuntimeException) {
-      Result.failure(DomainException(DomainError.ActivityLaunchFailed(isPrimary)))
+      Result.failure(DomainException(DomainError.ActivityLaunchFailed))
     }
   }
 
-  override suspend fun awaitPackageAddedInWorkProfile(packageName: String, timeoutMs: Long): Boolean {
-    if (isPackageInWorkProfile(packageName)) return true
+  override suspend fun awaitPackageAddedInManagedProfile(
+    packageName: String,
+    timeoutMs: Long,
+  ): Boolean {
+    if (isPackageInManagedProfile(packageName)) return true
     val la = launcherApps ?: return false
-    val workUser = profileGateway.findManagedUserHandle() ?: return false
+    val workUser = spaceGateway.findManagedUserHandle() ?: return false
 
     return withTimeoutOrNull(timeoutMs) {
       suspendCancellableCoroutine { cont ->
@@ -216,13 +206,16 @@ class AndroidPackageGateway(
           cont.resume(true)
         }
       }
-    } ?: isPackageInWorkProfile(packageName)
+    } ?: isPackageInManagedProfile(packageName)
   }
 
-  override suspend fun awaitPackageRemovedInWorkProfile(packageName: String, timeoutMs: Long): Boolean {
-    if (!isPackageInWorkProfile(packageName)) return true
+  override suspend fun awaitPackageRemovedInManagedProfile(
+    packageName: String,
+    timeoutMs: Long,
+  ): Boolean {
+    if (!isPackageInManagedProfile(packageName)) return true
     val la = launcherApps ?: return false
-    val workUser = profileGateway.findManagedUserHandle() ?: return true
+    val workUser = spaceGateway.findManagedUserHandle() ?: return true
 
     return withTimeoutOrNull(timeoutMs) {
       suspendCancellableCoroutine { cont ->
@@ -263,10 +256,10 @@ class AndroidPackageGateway(
           cont.resume(true)
         }
       }
-    } ?: !isPackageInWorkProfile(packageName)
+    } ?: !isPackageInManagedProfile(packageName)
   }
 
-  override fun observeWorkProfileChanges(): Flow<Unit> = callbackFlow {
+  override fun observeManagedProfileChanges(): Flow<Unit> = callbackFlow {
     val la = launcherApps
     if (la == null) {
       close()
@@ -301,14 +294,6 @@ class AndroidPackageGateway(
         ) {
           trySend(Unit)
         }
-
-        override fun onPackagesSuspended(packageNames: Array<out String>?, user: UserHandle?) {
-          trySend(Unit)
-        }
-
-        override fun onPackagesUnsuspended(packageNames: Array<out String>?, user: UserHandle?) {
-          trySend(Unit)
-        }
       }
     try {
       la.registerCallback(callback, mainHandler)
@@ -322,13 +307,13 @@ class AndroidPackageGateway(
     }
   }
 
-  fun loadAppIcon(packageName: String, inWorkProfile: Boolean, densityDpi: Int): Drawable? {
+  fun loadAppIcon(packageName: String, inManagedProfile: Boolean, densityDpi: Int): Drawable? {
     val la = launcherApps ?: return null
-    val user = if (inWorkProfile) profileGateway.findManagedUserHandle() else Process.myUserHandle()
+    val user = if (inManagedProfile) spaceGateway.findManagedUserHandle() else Process.myUserHandle()
     if (user == null) return null
     return try {
-      val info = la.getActivityList(packageName, user).firstOrNull() ?: return null
-      if (inWorkProfile) info.getBadgedIcon(densityDpi) else info.getIcon(densityDpi)
+      val info: LauncherActivityInfo = la.getActivityList(packageName, user).firstOrNull() ?: return null
+      if (inManagedProfile) info.getBadgedIcon(densityDpi) else info.getIcon(densityDpi)
     } catch (_: RuntimeException) {
       null
     }
