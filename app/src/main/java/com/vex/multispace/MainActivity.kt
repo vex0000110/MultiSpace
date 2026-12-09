@@ -85,6 +85,13 @@ private const val ROUTE_SETUP = "setup"
 private const val ROUTE_PERMISSIONS = "permissions"
 private const val ROUTE_LOGS = "logs"
 
+/** The screen system back returns to, matching the on-screen back arrow on every screen. */
+private fun parentRoute(route: String): String =
+  when (route) {
+    ROUTE_PERMISSIONS, ROUTE_LOGS -> ROUTE_SETUP
+    else -> ROUTE_SPACES
+  }
+
 @Composable
 private fun MultiSpaceApp(container: AppContainer) {
   val context = LocalContext.current
@@ -111,11 +118,7 @@ private fun MultiSpaceApp(container: AppContainer) {
   // System back follows the same route the on-screen back arrow takes, instead of closing the
   // app. The manifest opts into predictive back, so the gesture is animated rather than a kill.
   BackHandler(enabled = route != ROUTE_SPACES) {
-    val parent =
-      when (route) {
-        ROUTE_PERMISSIONS, ROUTE_LOGS -> ROUTE_SETUP
-        else -> ROUTE_SPACES
-      }
+    val parent = parentRoute(route)
     if (parent == ROUTE_SPACES) {
       selectedId = null
       spacesVm.refresh()
