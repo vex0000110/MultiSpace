@@ -42,6 +42,7 @@ import com.vex.multispace.domain.model.PermissionSpec
 import com.vex.multispace.domain.model.PermissionState
 import com.vex.multispace.ui.components.ErrorBanner
 import com.vex.multispace.ui.components.SectionTitle
+import com.vex.multispace.ui.components.breakableIdentifier
 import com.vex.multispace.ui.components.domainErrorText
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -194,7 +195,11 @@ private fun CopyableCommand(command: String) {
           .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
           .padding(10.dp),
     ) {
-      Text(text = command, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+      Text(
+        text = command.breakableIdentifier(),
+        style = MaterialTheme.typography.bodySmall,
+        fontFamily = FontFamily.Monospace,
+      )
     }
     TextButton(
       onClick = {
@@ -295,7 +300,7 @@ private fun permissionBody(spec: PermissionSpec): String {
     } else {
       stringResource(R.string.perms_used_by, used)
     }
-  return "$description  ${spec.permission}"
+  return "$description  ${spec.permission.breakableIdentifier()}"
 }
 
 @Composable

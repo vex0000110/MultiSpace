@@ -36,6 +36,7 @@ import androidx.lifecycle.ViewModel
 import com.vex.multispace.R
 import com.vex.multispace.data.DiagnosticLog
 import com.vex.multispace.data.LogEntry
+import com.vex.multispace.ui.components.breakableIdentifier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -140,7 +141,7 @@ fun LogsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
               Text(
-                text = entry.detail,
+                text = entry.detail.breakableIdentifier(),
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = FontFamily.Monospace,
                 modifier =

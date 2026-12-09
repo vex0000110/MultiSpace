@@ -47,6 +47,7 @@ import com.vex.multispace.ui.components.ErrorBanner
 import com.vex.multispace.ui.components.QrCode
 import com.vex.multispace.ui.components.SecondaryAction
 import com.vex.multispace.ui.components.SectionTitle
+import com.vex.multispace.ui.components.breakableIdentifier
 import com.vex.multispace.ui.components.domainErrorText
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -319,7 +320,7 @@ private fun Fact(
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       modifier = Modifier.padding(end = 12.dp),
     )
-    Text(text = value, style = MaterialTheme.typography.bodyMedium)
+    Text(text = value.breakableIdentifier(), style = MaterialTheme.typography.bodyMedium)
   }
 }
 
@@ -353,7 +354,7 @@ private fun MonoBlock(text: String) {
         .padding(10.dp),
   ) {
     Text(
-      text = text,
+      text = text.breakableIdentifier(),
       style = MaterialTheme.typography.bodySmall,
       fontFamily = FontFamily.Monospace,
       color = Color.Unspecified,
