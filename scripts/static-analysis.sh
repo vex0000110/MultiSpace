@@ -7,7 +7,7 @@ KT_LINT_VERSION="1.5.0"
 DETEKT_VERSION="1.23.8"
 TOOLS_DIR="${TOOLS_DIR:-build/tools}"
 
-mkdir -p "$TOOLS_DIR"
+mkdir -p "$TOOLS_DIR" build/reports/detekt
 KT_LINT_JAR="$TOOLS_DIR/ktlint-cli-$KT_LINT_VERSION-all.jar"
 DETEKT_JAR="$TOOLS_DIR/detekt-cli-$DETEKT_VERSION-all.jar"
 
