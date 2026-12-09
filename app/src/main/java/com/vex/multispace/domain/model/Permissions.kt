@@ -156,7 +156,9 @@ object PermissionCatalog {
         permission = permission,
         kind = PermissionKind.IMPOSSIBLE,
         usedByFeature = null,
-        note = "Android 10 and later only give this to the phone's default SMS or dialler app. Nothing on this screen can grant it.",
+        note =
+          "Android 10 and later only give this to the phone's default SMS or dialler app. " +
+            "Nothing on this screen can grant it.",
       )
     } else {
       PermissionSpec(
