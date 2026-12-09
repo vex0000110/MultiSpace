@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -44,6 +45,10 @@ class MainActivity : ComponentActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    // Android 15 draws every app edge to edge whether it asks or not. Asking makes the app set the
+    // system bar icons for its own light theme, so the clock and battery stay readable instead of
+    // white on the app's near-white background.
+    enableEdgeToEdge()
     container = AppContainer(this)
     container.activityHost.attach(this)
     // The primary copy must never be able to answer a bridge call.
