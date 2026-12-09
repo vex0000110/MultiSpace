@@ -2,6 +2,7 @@ package com.vex.multispace
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -105,6 +106,21 @@ private fun MultiSpaceApp(container: AppContainer) {
       route = ROUTE_SPACES
       spacesVm.refresh()
     }
+  }
+
+  // System back follows the same route the on-screen back arrow takes, instead of closing the
+  // app. The manifest opts into predictive back, so the gesture is animated rather than a kill.
+  BackHandler(enabled = route != ROUTE_SPACES) {
+    val parent =
+      when (route) {
+        ROUTE_PERMISSIONS, ROUTE_LOGS -> ROUTE_SETUP
+        else -> ROUTE_SPACES
+      }
+    if (parent == ROUTE_SPACES) {
+      selectedId = null
+      spacesVm.refresh()
+    }
+    route = parent
   }
 
   when (route) {
