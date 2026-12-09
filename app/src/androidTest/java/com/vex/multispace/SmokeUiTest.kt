@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,6 +25,18 @@ class SmokeUiTest {
   val rule = createAndroidComposeRule<MainActivity>()
 
   private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+  /** The Arabic job passes expectLocale=ar, so a run that quietly stayed English cannot pass. */
+  @Before
+  fun localeIsWhatThisRunClaims() {
+    val expected = InstrumentationRegistry.getArguments().getString("expectLocale")
+    if (expected == "ar") {
+      val actual =
+        context.resources.configuration.locales[0]
+          .language
+      org.junit.Assert.assertEquals("the device is not in Arabic, so these screens are not an RTL render", "ar", actual)
+    }
+  }
 
   @Test
   fun homeScreenRenders() {

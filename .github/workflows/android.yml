@@ -158,3 +158,60 @@ jobs:
             app/build/reports/androidTests/connected
           if-no-files-found: warn
           retention-days: 30
+
+  instrumented-ar:
+    name: Emulator in Arabic (ar-EG), instrumented tests and screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Enable hardware acceleration for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the instrumented tests with the device in Arabic
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            # Put the whole device into Arabic (Egypt) and reboot so the framework picks it up.
+            adb root || true
+            sleep 3
+            adb shell "setprop persist.sys.locale ar-EG"
+            adb shell "setprop persist.sys.language ar"
+            adb shell "setprop persist.sys.country EG"
+            adb reboot || true
+            adb wait-for-device
+            for i in $(seq 1 90); do
+              if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
+              sleep 3
+            done
+            echo "device locale: $(adb shell getprop persist.sys.locale | tr -d '\r')"
+            ./gradlew :app:connectedDebugAndroidTest --no-daemon --stacktrace \
+              -Pandroid.testInstrumentationRunnerArguments.expectLocale=ar
+            mkdir -p screenshots-ar
+            adb pull /sdcard/Download screenshots-ar || true
+            ls -l screenshots-ar
+      - name: Keep the Arabic screenshots and test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-screenshots-ar
+          path: |
+            screenshots-ar
+            app/build/reports/androidTests/connected
+          if-no-files-found: warn
+          retention-days: 30
