@@ -1,0 +1,438 @@
+package com.vex.multispace.data
+
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Process
+import android.os.UserHandle
+import android.os.UserManager
+import androidx.core.content.edit
+import kotlinx.coroutines.delay
+import com.vex.multispace.R
+import com.vex.multispace.admin.ProfilePostProvisioner
+import com.vex.multispace.bridge.BridgeContract
+import com.vex.multispace.domain.gateway.BridgeResult
+import com.vex.multispace.domain.gateway.PackageGateway
+import com.vex.multispace.domain.gateway.ProfileBridge
+import com.vex.multispace.domain.gateway.SpaceGateway
+import com.vex.multispace.domain.model.DomainError
+import com.vex.multispace.domain.model.DomainException
+import com.vex.multispace.domain.model.SpaceEnvironment
+import com.vex.multispace.domain.model.SpaceItem
+import com.vex.multispace.domain.model.SpaceType
+
+class AndroidSpaceGateway(private val context: Context) : SpaceGateway {
+
+  private val prefs = context.getSharedPreferences("multispace_spaces", Context.MODE_PRIVATE)
+  private val dpm: DevicePolicyManager? = context.getSystemService(DevicePolicyManager::class.java)
+  private val userManager: UserManager? = context.getSystemService(UserManager::class.java)
+
+  /**
+   * The other profile of this device, or null when there is none or when this copy already
+   * runs inside it. Whether that profile is really ours is proven separately by the bridge:
+   * only the profile-owner copy can answer a command.
+   */
+  fun findManagedProfileUser(): UserHandle? {
+    val manager = userManager ?: return null
+    if (isProfileOwnerCopy()) return null
+    val self = Process.myUserHandle()
+    return try {
+      manager.userProfiles.firstOrNull { it != self }
+    } catch (_: RuntimeException) {
+      null
+    }
+  }
+
+  private fun isProfileOwnerCopy(): Boolean {
+    return try {
+      dpm?.isProfileOwnerApp(context.packageName) ?: false
+    } catch (_: RuntimeException) {
+      false
+    }
+  }
+
+  override suspend fun inspectEnvironment(bridge: ProfileBridge): SpaceEnvironment {
+    val featureManagedUsers = try {
+      context.packageManager.hasSystemFeature(PackageManager.FEATURE_MANAGED_USERS)
+    } catch (_: RuntimeException) {
+      false
+    }
+
+    val workUser = findManagedProfileUser()
+    val hasManagedProfile = workUser != null
+    val isPaused = if (workUser != null) isQuietMode(workUser) else false
+
+    val bridgeAnswered = if (hasManagedProfile && !isPaused) {
+      when (val ping = bridge.ping()) {
+        is BridgeResult.Success -> ping.value
+        is BridgeResult.Unreachable -> false
+        is BridgeResult.Error -> false
+      }
+    } else {
+      false
+    }
+
+    val disallowAddManaged = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      try {
+        @Suppress("DEPRECATION")
+        userManager?.hasUserRestriction(UserManager.DISALLOW_ADD_MANAGED_PROFILE) ?: false
+      } catch (_: RuntimeException) {
+        false
+      }
+    } else {
+      false
+    }
+
+    val provisioningAllowed = try {
+      dpm?.isProvisioningAllowed(DevicePolicyManager.ACTION_PROVISION_MANAGED_PROFILE) ?: false
+    } catch (_: RuntimeException) {
+      false
+    }
+
+    val supportsMultipleUsers = try {
+      UserManager.supportsMultipleUsers()
+    } catch (_: RuntimeException) {
+      false
+    }
+
+    // DevicePolicyManager.getSecondaryUsers, the only way to list, switch and remove the
+    // spaces we create, is Android 9+. Below that a space could be created and never managed.
+    val supportsSecondaryUserManagement = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+
+    val disallowAddUser = try {
+      @Suppress("DEPRECATION")
+      userManager?.hasUserRestriction(UserManager.DISALLOW_ADD_USER) ?: false
+    } catch (_: RuntimeException) {
+      false
+    }
+
+    return SpaceEnvironment(
+      featureManagedUsers = featureManagedUsers,
+      hasManagedProfile = hasManagedProfile,
+      bridgeAnswered = bridgeAnswered,
+      isManagedPaused = isPaused,
+      provisioningAllowed = provisioningAllowed,
+      disallowAddManaged = disallowAddManaged,
+      isDeviceOwner = isDeviceOwner(),
+      supportsMultipleUsers = supportsMultipleUsers,
+      supportsSecondaryUserManagement = supportsSecondaryUserManagement,
+      disallowAddUser = disallowAddUser,
+    )
+  }
+
+  override suspend fun listSpaces(
+    bridge: ProfileBridge,
+    packageGateway: PackageGateway,
+  ): Result<List<SpaceItem>> {
+    val manager = userManager ?: return Result.failure(DomainException(DomainError.Unexpected("NO_USER_MANAGER")))
+    val items = mutableListOf<SpaceItem>()
+
+    val workUser = findManagedProfileUser()
+    if (workUser != null) {
+      val paused = isQuietMode(workUser)
+      val answered = if (paused) {
+        false
+      } else {
+        when (val ping = bridge.ping()) {
+          is BridgeResult.Success -> ping.value
+          else -> false
+        }
+      }
+      // Only claim the profile as ours when our agent answers it. A profile that is paused
+      // cannot answer, so it is shown with a "paused" state rather than silently dropped.
+      if (answered || paused) {
+        val appCount = if (paused) null else packageGateway.listManagedApps().getOrNull()?.size
+        items.add(
+          SpaceItem(
+            id = "managed_profile",
+            userSerial = serialOf(manager, workUser),
+            type = SpaceType.MANAGED_PROFILE,
+            name = getManagedProfileName(),
+            isActive = !paused,
+            isPaused = paused,
+            appCount = appCount,
+          ),
+        )
+      }
+    }
+
+    if (isDeviceOwner()) {
+      forEachSecondaryUser { index, user ->
+        val serial = serialOf(manager, user)
+        if (serial >= 0L) {
+          val running = try {
+            manager.isUserRunning(user)
+          } catch (_: RuntimeException) {
+            false
+          }
+          items.add(
+            SpaceItem(
+              id = "user_$serial",
+              userSerial = serial,
+              type = SpaceType.EXTRA_USER,
+              name = extraUserName(serial, index + 1),
+              isActive = running,
+              isPaused = false,
+              appCount = null,
+            ),
+          )
+        }
+      }
+    }
+
+    return Result.success(items)
+  }
+
+  override suspend fun createExtraUser(name: String): Result<SpaceItem> {
+    val policy = dpm ?: return Result.failure(DomainException(DomainError.Unexpected("NO_DEVICE_POLICY")))
+    val manager = userManager ?: return Result.failure(DomainException(DomainError.Unexpected("NO_USER_MANAGER")))
+    if (!isDeviceOwner()) {
+      return Result.failure(DomainException(DomainError.DeviceOwnerRequired))
+    }
+    val admin = ProfilePostProvisioner.adminComponent(context)
+    return try {
+      val user = policy.createAndManageUser(
+        admin,
+        name,
+        admin,
+        null,
+        DevicePolicyManager.SKIP_SETUP_WIZARD,
+      ) ?: return Result.failure(DomainException(DomainError.Unexpected("NULL_USER")))
+
+      val serial = serialOf(manager, user)
+      renameExtraUserLabel(serial, name)
+      Result.success(
+        SpaceItem(
+          id = "user_$serial",
+          userSerial = serial,
+          type = SpaceType.EXTRA_USER,
+          name = name,
+          isActive = try {
+            manager.isUserRunning(user)
+          } catch (_: RuntimeException) {
+            false
+          },
+          isPaused = false,
+          appCount = null,
+        ),
+      )
+    } catch (e: SecurityException) {
+      Result.failure(DomainException(DomainError.DeviceOwnerRequired))
+    } catch (e: RuntimeException) {
+      Result.failure(DomainException(mapUserOperation(e)))
+    }
+  }
+
+  /**
+   * Maps the user-operation failure to plain language. UserOperationException only exists
+   * from Android 9, so the cast is guarded and older versions fall back to a generic code.
+   */
+  private fun mapUserOperation(error: RuntimeException): DomainError {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+      if (error is UserManager.UserOperationException) {
+        return when (error.userOperationResult) {
+          UserManager.USER_OPERATION_ERROR_MAX_USERS -> DomainError.MaxUsersReached
+          UserManager.USER_OPERATION_ERROR_UNKNOWN -> DomainError.MultiUserDisabled
+          else -> DomainError.Unexpected("USER_OPERATION_${error.userOperationResult}")
+        }
+      }
+    }
+    return DomainError.Unexpected("CREATE_USER")
+  }
+
+  override suspend fun switchToExtraUser(userSerial: Long): Result<Unit> {
+    val policy = dpm ?: return Result.failure(DomainException(DomainError.Unexpected("NO_DEVICE_POLICY")))
+    if (!isDeviceOwner()) {
+      return Result.failure(DomainException(DomainError.DeviceOwnerRequired))
+    }
+    val target = findSecondaryUser(userSerial)
+      ?: return Result.failure(DomainException(DomainError.Unexpected("USER_NOT_FOUND")))
+    return try {
+      val switched = policy.switchUser(ProfilePostProvisioner.adminComponent(context), target)
+      if (switched) Result.success(Unit) else Result.failure(DomainException(DomainError.Unexpected("SWITCH_REFUSED")))
+    } catch (_: SecurityException) {
+      Result.failure(DomainException(DomainError.DeviceOwnerRequired))
+    } catch (_: RuntimeException) {
+      Result.failure(DomainException(DomainError.Unexpected("SWITCH_USER")))
+    }
+  }
+
+  override suspend fun removeExtraUser(userSerial: Long): Result<Unit> {
+    val policy = dpm ?: return Result.failure(DomainException(DomainError.Unexpected("NO_DEVICE_POLICY")))
+    if (!isDeviceOwner()) {
+      return Result.failure(DomainException(DomainError.DeviceOwnerRequired))
+    }
+    val target = findSecondaryUser(userSerial)
+      ?: return Result.failure(DomainException(DomainError.Unexpected("USER_NOT_FOUND")))
+    return try {
+      val removed = policy.removeUser(ProfilePostProvisioner.adminComponent(context), target)
+      if (removed) {
+        prefs.edit { remove(extraNameKey(userSerial)) }
+        Result.success(Unit)
+      } else {
+        Result.failure(DomainException(DomainError.Unexpected("REMOVE_REFUSED")))
+      }
+    } catch (_: SecurityException) {
+      Result.failure(DomainException(DomainError.DeviceOwnerRequired))
+    } catch (_: RuntimeException) {
+      Result.failure(DomainException(DomainError.Unexpected("REMOVE_USER")))
+    }
+  }
+
+  override suspend fun setManagedProfilePaused(paused: Boolean): Result<Boolean> {
+    val manager = userManager ?: return Result.failure(DomainException(DomainError.Unexpected("NO_USER_MANAGER")))
+    val workUser = findManagedProfileUser()
+      ?: return Result.failure(DomainException(DomainError.Unexpected("NO_PROFILE")))
+
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+      // Quiet mode arrived in Android 9.0; older devices must pause from the launcher.
+      return Result.failure(DomainException(DomainError.UnsupportedOnThisAndroid))
+    }
+    return try {
+      manager.requestQuietModeEnabled(paused, workUser)
+      // The system applies quiet mode asynchronously: wait for the real state before reporting.
+      var actual = isQuietMode(workUser)
+      var waited = 0L
+      while (actual != paused && waited < QUIET_MODE_WAIT_MS) {
+        delay(QUIET_MODE_POLL_MS)
+        waited += QUIET_MODE_POLL_MS
+        actual = isQuietMode(workUser)
+      }
+      Result.success(actual)
+    } catch (_: SecurityException) {
+      Result.failure(DomainException(DomainError.SecurityDenied))
+    } catch (_: RuntimeException) {
+      Result.failure(DomainException(DomainError.Unexpected("QUIET_MODE")))
+    }
+  }
+
+  override fun isManagedProfilePaused(): Boolean {
+    val workUser = findManagedProfileUser() ?: return false
+    return isQuietMode(workUser)
+  }
+
+  override fun isManagedProfilePresent(): Boolean = findManagedProfileUser() != null
+
+  override suspend fun setPersonalAppsSuspended(
+    packageNames: List<String>,
+    suspended: Boolean,
+  ): Result<Int> {
+    val policy = dpm ?: return Result.failure(DomainException(DomainError.Unexpected("NO_DEVICE_POLICY")))
+    if (!isDeviceOwner()) {
+      return Result.failure(DomainException(DomainError.DeviceOwnerRequired))
+    }
+    // Never suspend the home screen or the keyboard: without them the phone is unusable and
+    // the user has no way back into this app to undo it.
+    val keepRunning = protectedPackages()
+    val targets = packageNames
+      .filter { it != context.packageName && it !in keepRunning }
+      .filter { BridgeContract.isValidPackageName(it) }
+      .distinct()
+      .toTypedArray()
+    if (targets.isEmpty()) return Result.success(0)
+    return try {
+      val failed = policy.setPackagesSuspended(
+        ProfilePostProvisioner.adminComponent(context),
+        targets,
+        suspended,
+      )
+      Result.success(targets.size - failed.orEmpty().size)
+    } catch (_: SecurityException) {
+      Result.failure(DomainException(DomainError.DeviceOwnerRequired))
+    } catch (_: RuntimeException) {
+      Result.failure(DomainException(DomainError.Unexpected("SUSPEND_APPS")))
+    }
+  }
+
+  /** Home screens and input methods stay live, so suspending the personal side cannot lock us out. */
+  private fun protectedPackages(): Set<String> {
+    val manager = context.packageManager
+    val result = HashSet<String>()
+    try {
+      val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+      for (info in manager.queryIntentActivities(home, PackageManager.MATCH_DEFAULT_ONLY)) {
+        result.add(info.activityInfo.packageName)
+      }
+    } catch (_: RuntimeException) {
+    }
+    try {
+      val imm = context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+      imm?.enabledInputMethodList?.forEach { result.add(it.packageName) }
+    } catch (_: RuntimeException) {
+    }
+    return result
+  }
+
+  override fun isDeviceOwner(): Boolean {
+    return try {
+      dpm?.isDeviceOwnerApp(context.packageName) ?: false
+    } catch (_: RuntimeException) {
+      false
+    }
+  }
+
+  override fun getManagedProfileName(): String =
+    prefs.getString(KEY_MANAGED_NAME, null) ?: context.getString(R.string.default_profile_name)
+
+  override fun saveManagedProfileName(name: String) {
+    prefs.edit { putString(KEY_MANAGED_NAME, name) }
+  }
+
+  override fun renameExtraUserLabel(userSerial: Long, name: String) {
+    prefs.edit { putString(extraNameKey(userSerial), name) }
+  }
+
+  private fun isQuietMode(handle: UserHandle): Boolean {
+    return try {
+      userManager?.isQuietModeEnabled(handle) ?: false
+    } catch (_: RuntimeException) {
+      false
+    }
+  }
+
+  private fun serialOf(manager: UserManager, handle: UserHandle): Long {
+    return try {
+      manager.getSerialNumberForUser(handle)
+    } catch (_: RuntimeException) {
+      -1L
+    }
+  }
+
+  private fun extraUserName(serial: Long, position: Int): String =
+    prefs.getString(extraNameKey(serial), null)
+      ?: context.getString(R.string.default_extra_space_name, position)
+
+  private fun extraNameKey(serial: Long): String = "extra_name_$serial"
+
+  private fun secondaryUsers(): List<UserHandle> {
+    if (!isDeviceOwner()) return emptyList()
+    // DevicePolicyManager.getSecondaryUsers() is available from Android 9.0.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return emptyList()
+    val policy = dpm ?: return emptyList()
+    return try {
+      policy.getSecondaryUsers(ProfilePostProvisioner.adminComponent(context)).orEmpty()
+    } catch (_: SecurityException) {
+      emptyList()
+    } catch (_: RuntimeException) {
+      emptyList()
+    }
+  }
+
+  private fun forEachSecondaryUser(block: (Int, UserHandle) -> Unit) {
+    secondaryUsers().forEachIndexed { index, user -> block(index, user) }
+  }
+
+  private fun findSecondaryUser(serial: Long): UserHandle? {
+    val manager = userManager ?: return null
+    return secondaryUsers().firstOrNull { serialOf(manager, it) == serial }
+  }
+
+  private companion object {
+    const val KEY_MANAGED_NAME = "managed_profile_name"
+    const val QUIET_MODE_WAIT_MS = 2_000L
+    const val QUIET_MODE_POLL_MS = 100L
+  }
+}
