@@ -197,6 +197,7 @@ jobs:
             adb shell am instrument -w -e expectLocale ar com.vex.multispace.test/androidx.test.runner.AndroidJUnitRunner
             mkdir -p screenshots-ar
             adb pull /sdcard/Download screenshots-ar || true
+            adb pull /sdcard/Android/data/com.vex.multispace/files/screenshots screenshots-ar/compose || true
             ls -l screenshots-ar
       - name: Keep the Arabic screenshots and test reports
         if: always()

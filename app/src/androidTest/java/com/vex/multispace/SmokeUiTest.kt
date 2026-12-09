@@ -1,6 +1,9 @@
 package com.vex.multispace
 
+import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -12,6 +15,8 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import java.io.FileOutputStream
 
 /**
  * The first real render of the app: launches the activity on an emulator, checks that each screen
@@ -76,6 +81,13 @@ class SmokeUiTest {
   }
 
   private fun capture(name: String) {
+    // Two copies on purpose. The Compose capture is the view hierarchy itself, so it cannot come
+    // out blank; screencap gives the whole device frame including the status bar.
+    val dir = File(context.getExternalFilesDir(null), "screenshots").apply { mkdirs() }
+    val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
+    FileOutputStream(File(dir, "$name.png")).use { out ->
+      bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+    }
     val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
     ParcelFileDescriptor
       .AutoCloseInputStream(
