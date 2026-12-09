@@ -59,6 +59,20 @@ class SmokeUiTest {
   }
 
   @Test
+  fun backFromSetupReturnsHome() {
+    openSetup()
+    rule.onNodeWithText(context.getString(R.string.setup_title)).assertExists()
+    // The same path the system back gesture takes. Before the back handler existed this finished
+    // the activity and the app was gone instead of one screen back.
+    InstrumentationRegistry.getInstrumentation().runOnMainSync {
+      rule.activity.onBackPressedDispatcher.onBackPressed()
+    }
+    rule.waitForIdle()
+    rule.onNodeWithContentDescription(context.getString(R.string.setup_open)).assertExists()
+    capture("05-back-home")
+  }
+
+  @Test
   fun permissionsConsoleRenders() {
     openSetup()
     rule.onNodeWithText(context.getString(R.string.perms_open)).performClick()

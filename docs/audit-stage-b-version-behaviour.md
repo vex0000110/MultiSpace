@@ -64,3 +64,15 @@ instead of failing loudly.
 4. `enableEdgeToEdge()` plus a real API 35 emulator job so Android 15 behaviour is seen, not
    assumed.
 5. A short note in the setup screen for packages the app cannot see on 11+.
+
+## Decision on the two permissions with no feature behind them
+
+`POST_NOTIFICATIONS` and `MANAGE_EXTERNAL_STORAGE` stay declared. The user asked for the console to
+list every permission the app declares and every one it cannot hold, however sensitive, because he
+grants or denies each one himself on his own phone, and he asked not to be brought these choices
+again. The row stays honest through `usedByFeature = null`, which the screen shows as "no feature
+uses this today".
+
+They are declared for completeness and for features that do not exist yet, not because anything
+uses them now: the app posts no notification and writes nothing outside its own folder. Play review
+cost does not apply here, since a device-owner app cannot be published publicly on Play.
