@@ -1,0 +1,309 @@
+package com.vex.multispace.fake
+
+import com.vex.multispace.domain.gateway.BridgeResult
+import com.vex.multispace.domain.gateway.PackageGateway
+import com.vex.multispace.domain.gateway.PermissionGateway
+import com.vex.multispace.domain.gateway.ProfileBridge
+import com.vex.multispace.domain.gateway.SetupGateway
+import com.vex.multispace.domain.gateway.SpaceGateway
+import com.vex.multispace.domain.model.DeviceSetup
+import com.vex.multispace.domain.model.DomainError
+import com.vex.multispace.domain.model.PermissionKind
+import com.vex.multispace.domain.model.PermissionProbe
+import com.vex.multispace.domain.model.PermissionSpec
+import com.vex.multispace.domain.model.DomainException
+import com.vex.multispace.domain.model.SpaceApp
+import com.vex.multispace.domain.model.SpaceEnvironment
+import com.vex.multispace.domain.model.SpaceItem
+import com.vex.multispace.domain.model.SpaceType
+
+class FakeProfileBridge : ProfileBridge {
+  var answers = true
+  var renameResult: BridgeResult<Unit> = BridgeResult.Success(Unit)
+  var wipeResult: BridgeResult<Unit> = BridgeResult.Success(Unit)
+  var openStoreResult: BridgeResult<Unit> = BridgeResult.Success(Unit)
+  var cloneResult: BridgeResult<Unit> = BridgeResult.Success(Unit)
+  var clonedPackages = mutableListOf<String>()
+  var enableGoogleResult: BridgeResult<Boolean> = BridgeResult.Success(true)
+  var addAccountResult: BridgeResult<Unit> = BridgeResult.Success(Unit)
+  var addAccountCalls = 0
+  var enabledSystemApps = mutableListOf<String>()
+  var renamedTo: String? = null
+  var wipeCalls = 0
+
+  private fun <T> gate(value: T): BridgeResult<T> =
+    if (answers) BridgeResult.Success(value) else BridgeResult.Unreachable
+
+  override suspend fun ping(): BridgeResult<Boolean> = gate(true)
+
+  override suspend fun setupProfile(name: String): BridgeResult<Unit> = gate(Unit)
+
+  override suspend fun enableSystemApp(packageName: String): BridgeResult<Unit> {
+    enabledSystemApps.add(packageName)
+    return gate(Unit)
+  }
+
+  override suspend fun openPlayStore(packageName: String): BridgeResult<Unit> =
+    if (answers) openStoreResult else BridgeResult.Unreachable
+
+  override suspend fun renameProfile(name: String): BridgeResult<Unit> {
+    renamedTo = name
+    return if (answers) renameResult else BridgeResult.Unreachable
+  }
+
+  override suspend fun wipeProfile(): BridgeResult<Unit> {
+    wipeCalls += 1
+    return if (answers) wipeResult else BridgeResult.Unreachable
+  }
+
+  override suspend fun uninstallApp(packageName: String): BridgeResult<Unit> = gate(Unit)
+
+  override suspend fun cloneExistingPackage(packageName: String): BridgeResult<Unit> {
+    clonedPackages.add(packageName)
+    return if (answers) cloneResult else BridgeResult.Unreachable
+  }
+
+  var isolationCalls = mutableListOf<Pair<String, Boolean>>()
+  var timeZoneResult: BridgeResult<Unit> = BridgeResult.Success(Unit)
+  var spaceHomeResult: BridgeResult<Unit> = BridgeResult.Success(Unit)
+
+  override suspend fun applyIsolation(control: String, enabled: Boolean): BridgeResult<Unit> {
+    isolationCalls.add(control to enabled)
+    return if (answers) BridgeResult.Success(Unit) else BridgeResult.Unreachable
+  }
+
+  override suspend fun setSpaceTimeZone(zoneId: String): BridgeResult<Unit> =
+    if (answers) timeZoneResult else BridgeResult.Unreachable
+
+  override suspend fun setSpaceHome(): BridgeResult<Unit> =
+    if (answers) spaceHomeResult else BridgeResult.Unreachable
+
+  override suspend fun enableGooglePlay(): BridgeResult<Boolean> =
+    if (answers) enableGoogleResult else BridgeResult.Unreachable
+
+  override suspend fun openAddAccount(): BridgeResult<Unit> {
+    addAccountCalls += 1
+    return if (answers) addAccountResult else BridgeResult.Unreachable
+  }
+}
+
+class FakePackageGateway : PackageGateway {
+  var managedApps: List<SpaceApp> = emptyList()
+  var primaryApps: List<SpaceApp> = emptyList()
+  var addedInProfile = true
+  var launched = mutableListOf<String>()
+
+  override suspend fun listManagedApps(): Result<List<SpaceApp>> = Result.success(managedApps)
+
+  override suspend fun listPrimaryApps(excludePackage: String): Result<List<SpaceApp>> =
+    Result.success(primaryApps.filter { it.packageName != excludePackage })
+
+  override suspend fun isInManagedProfile(packageName: String): Boolean =
+    managedApps.any { it.packageName == packageName }
+
+  override suspend fun isSystemApp(packageName: String): Boolean =
+    primaryApps.firstOrNull { it.packageName == packageName }?.isSystemApp ?: false
+
+  override suspend fun launchInManagedProfile(packageName: String): Result<Unit> {
+    launched.add(packageName)
+    return if (isInManagedProfile(packageName)) Result.success(Unit)
+    else Result.failure(DomainException(DomainError.LaunchFailed(packageName)))
+  }
+
+  override suspend fun awaitAddedInManagedProfile(packageName: String, timeoutMs: Long): Boolean =
+    addedInProfile
+
+  override suspend fun awaitRemovedInManagedProfile(packageName: String, timeoutMs: Long): Boolean = true
+}
+
+class FakeSpaceGateway : SpaceGateway {
+  var environment = SpaceEnvironment(
+    featureManagedUsers = true,
+    hasManagedProfile = false,
+    bridgeAnswered = false,
+    isManagedPaused = false,
+    provisioningAllowed = true,
+    disallowAddManaged = false,
+    isDeviceOwner = false,
+    supportsMultipleUsers = true,
+    supportsSecondaryUserManagement = true,
+    disallowAddUser = false,
+  )
+  var spaces: List<SpaceItem> = emptyList()
+  var listFailure: DomainError? = null
+  var deviceOwner = false
+  var createResult: Result<SpaceItem>? = null
+  var pausedResult: Result<Boolean> = Result.success(false)
+  var removedSerials = mutableListOf<Long>()
+  var switchedSerials = mutableListOf<Long>()
+  var savedName: String? = null
+  var extraNames = mutableMapOf<Long, String>()
+
+  override suspend fun inspectEnvironment(bridge: ProfileBridge): SpaceEnvironment = environment
+
+  override suspend fun listSpaces(
+    bridge: ProfileBridge,
+    packageGateway: PackageGateway,
+  ): Result<List<SpaceItem>> {
+    val failure = listFailure
+    return if (failure == null) Result.success(spaces) else Result.failure(DomainException(failure))
+  }
+
+  override suspend fun createExtraUser(name: String): Result<SpaceItem> =
+    createResult ?: Result.success(
+      SpaceItem(
+        id = "user_11",
+        userSerial = 11L,
+        type = SpaceType.EXTRA_USER,
+        name = name,
+        isActive = true,
+        isPaused = false,
+        appCount = null,
+      ),
+    )
+
+  override suspend fun switchToExtraUser(userSerial: Long): Result<Unit> {
+    switchedSerials.add(userSerial)
+    return Result.success(Unit)
+  }
+
+  override suspend fun removeExtraUser(userSerial: Long): Result<Unit> {
+    removedSerials.add(userSerial)
+    return Result.success(Unit)
+  }
+
+  override suspend fun setManagedProfilePaused(paused: Boolean): Result<Boolean> = pausedResult
+
+  override fun isManagedProfilePaused(): Boolean = environment.isManagedPaused
+
+  override fun isManagedProfilePresent(): Boolean = environment.hasManagedProfile
+
+  override fun isDeviceOwner(): Boolean = deviceOwner
+
+  override fun getManagedProfileName(): String = savedName ?: "Work"
+
+  override fun saveManagedProfileName(name: String) {
+    savedName = name
+  }
+
+  override fun renameExtraUserLabel(userSerial: Long, name: String) {
+    extraNames[userSerial] = name
+  }
+
+  var suspendResult: Result<Int> = Result.success(1)
+  var suspendedPackages = mutableListOf<String>()
+  var lastSuspendFlag: Boolean? = null
+
+  override suspend fun setPersonalAppsSuspended(
+    packageNames: List<String>,
+    suspended: Boolean,
+  ): Result<Int> {
+    suspendedPackages.clear()
+    suspendedPackages.addAll(packageNames)
+    lastSuspendFlag = suspended
+    return suspendResult
+  }
+}
+
+/** A device report the tests can shape field by field. */
+fun deviceSetup(
+  sdkInt: Int = 34,
+  androidRelease: String = "14",
+  manufacturer: String = "Google",
+  model: String = "Pixel",
+  appPackage: String = "com.vex.multispace",
+  adminComponent: String = "com.vex.multispace/com.vex.multispace.admin.MultiSpaceAdminReceiver",
+  isDeviceOwner: Boolean = false,
+  isProfileOwner: Boolean = false,
+  supportsManagedUsers: Boolean = true,
+  hasManagedProfile: Boolean = false,
+  managedProfilePaused: Boolean = false,
+  supportsMultipleUsers: Boolean = true,
+  userCount: Int? = 1,
+  disallowAddUser: Boolean = false,
+  disallowAddManagedProfile: Boolean = false,
+  provisioningAllowedManagedProfile: Boolean = true,
+  provisioningAllowedDeviceOwner: Boolean = true,
+  playStorePresent: Boolean = true,
+  playServicesPresent: Boolean = true,
+  signatureChecksum: String? = "AbCdEf123",
+): DeviceSetup = DeviceSetup(
+  sdkInt = sdkInt,
+  androidRelease = androidRelease,
+  manufacturer = manufacturer,
+  model = model,
+  appPackage = appPackage,
+  adminComponent = adminComponent,
+  isDeviceOwner = isDeviceOwner,
+  isProfileOwner = isProfileOwner,
+  supportsManagedUsers = supportsManagedUsers,
+  hasManagedProfile = hasManagedProfile,
+  managedProfilePaused = managedProfilePaused,
+  supportsMultipleUsers = supportsMultipleUsers,
+  userCount = userCount,
+  disallowAddUser = disallowAddUser,
+  disallowAddManagedProfile = disallowAddManagedProfile,
+  provisioningAllowedManagedProfile = provisioningAllowedManagedProfile,
+  provisioningAllowedDeviceOwner = provisioningAllowedDeviceOwner,
+  playStorePresent = playStorePresent,
+  playServicesPresent = playServicesPresent,
+  signatureChecksum = signatureChecksum,
+)
+
+class FakeSetupGateway : SetupGateway {
+  var setup: DeviceSetup = deviceSetup()
+  var fail = false
+
+  override fun readSetup(): DeviceSetup {
+    if (fail) throw IllegalStateException("device inspection failed")
+    return setup
+  }
+}
+
+/** Permission state a test can set directly, with the same rules the real gateway applies. */
+class FakePermissionGateway : PermissionGateway {
+  override val appPackage: String = "com.vex.multispace"
+  var declared: Set<String> = setOf(
+    "android.permission.POST_NOTIFICATIONS",
+    "android.permission.GET_ACCOUNTS",
+  )
+  val granted = mutableSetOf<String>()
+  val asked = mutableSetOf<String>()
+  val canAsk = mutableMapOf<String, Boolean>()
+  val specialOn = mutableSetOf<String>()
+  val openedSpecs = mutableListOf<String>()
+  var openFails = false
+
+  override fun declaredPermissions(): Set<String> = declared
+
+  override fun probe(spec: PermissionSpec): PermissionProbe = when (spec.kind) {
+    PermissionKind.RUNTIME -> PermissionProbe(
+      granted = spec.permission in granted,
+      askedBefore = spec.permission in asked,
+      canAskAgain = canAsk[spec.permission] ?: true,
+    )
+    PermissionKind.SPECIAL -> PermissionProbe(
+      granted = spec.id in specialOn,
+      askedBefore = true,
+      canAskAgain = false,
+    )
+    else -> PermissionProbe(
+      granted = spec.permission in granted,
+      askedBefore = true,
+      canAskAgain = false,
+    )
+  }
+
+  override fun markAsked(permission: String) {
+    asked.add(permission)
+  }
+
+  override fun openSpecialAccess(spec: PermissionSpec): Result<Unit> {
+    openedSpecs.add(spec.id)
+    return if (openFails) {
+      Result.failure(DomainException(DomainError.Unexpected("NO_SETTINGS_SCREEN")))
+    } else {
+      Result.success(Unit)
+    }
+  }
+}
