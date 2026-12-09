@@ -1,0 +1,6 @@
+{
+  "name": "MultiSpace",
+  "description": "Manage an Android work profile and isolated extra spaces using public Android Enterprise APIs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
