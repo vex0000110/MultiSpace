@@ -17,6 +17,8 @@ import com.vex.multispace.domain.model.SpaceItem
 import com.vex.multispace.domain.model.SpaceType
 import com.vex.multispace.domain.model.UiState
 import com.vex.multispace.domain.repository.SpaceRepository
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +30,7 @@ class SpaceDetailViewModel(
   private val repository: SpaceRepository,
   private val bridge: ProfileBridge,
   private val packageGateway: PackageGateway,
+  private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
   private val _space = MutableStateFlow(initialSpace)
   val space: StateFlow<SpaceItem> = _space.asStateFlow()
@@ -66,7 +69,7 @@ class SpaceDetailViewModel(
   }
 
   fun loadApps() {
-    viewModelScope.launch {
+    viewModelScope.launch(io) {
       if (_space.value.type == SpaceType.EXTRA_USER) {
         // An extra user is a separate Android user: this copy cannot read its app list.
         _apps.value = UiState.Success(emptyList())
@@ -81,13 +84,13 @@ class SpaceDetailViewModel(
   }
 
   fun loadPrimaryApps(ownPackage: String) {
-    viewModelScope.launch {
+    viewModelScope.launch(io) {
       repository.loadPrimaryApps(ownPackage).onSuccess { _primaryApps.value = it }
     }
   }
 
   fun openApp(app: SpaceApp) {
-    viewModelScope.launch {
+    viewModelScope.launch(io) {
       packageGateway.launchInManagedProfile(app.packageName).fold(
         onSuccess = { _error.value = null },
         onFailure = { _error.value = it.domainError() },
@@ -98,7 +101,7 @@ class SpaceDetailViewModel(
   fun addApp(app: SpaceApp) {
     installJob?.cancel()
     installJob =
-      viewModelScope.launch {
+      viewModelScope.launch(io) {
         updateInstall(app.packageName, AppInstallState.Requested)
         when (val opened = bridge.openPlayStore(app.packageName)) {
           is BridgeResult.Success -> Unit
@@ -130,7 +133,7 @@ class SpaceDetailViewModel(
   fun cloneApp(app: SpaceApp) {
     installJob?.cancel()
     installJob =
-      viewModelScope.launch {
+      viewModelScope.launch(io) {
         _clone.value = CloneStateMachine.reduce(_clone.value, CloneEvent.Requested(app.packageName))
         repository.cloneIntoProfile(_space.value, app.packageName).fold(
           onSuccess = {
@@ -158,7 +161,7 @@ class SpaceDetailViewModel(
 
   /** Reads whether this space already has a Play Store. */
   fun checkGoogle() {
-    viewModelScope.launch {
+    viewModelScope.launch(io) {
       if (_space.value.type != SpaceType.MANAGED_PROFILE) {
         _google.value = GoogleSetup.StoreMissing
         return@launch
@@ -174,7 +177,7 @@ class SpaceDetailViewModel(
 
   /** Turns on Play Store, Play services and the Google services framework in this space. */
   fun setUpGoogle() {
-    viewModelScope.launch {
+    viewModelScope.launch(io) {
       _google.value = GoogleSetup.Working
       repository.setUpGoogle(_space.value).fold(
         onSuccess = { storeReady ->
@@ -187,7 +190,7 @@ class SpaceDetailViewModel(
 
   /** Opens the system screen where the user adds their own Google account to this space. */
   fun openGoogleAccount() {
-    viewModelScope.launch {
+    viewModelScope.launch(io) {
       repository.openGoogleAccountSetup(_space.value).onFailure {
         _error.value = it.domainError()
       }
@@ -199,7 +202,7 @@ class SpaceDetailViewModel(
     control: IsolationControl,
     enabled: Boolean,
   ) {
-    viewModelScope.launch {
+    viewModelScope.launch(io) {
       repository.applyIsolation(_space.value, control, enabled).fold(
         onSuccess = {
           _isolationError.value = null
@@ -211,7 +214,7 @@ class SpaceDetailViewModel(
   }
 
   fun useSpaceHome() {
-    viewModelScope.launch {
+    viewModelScope.launch(io) {
       repository.setSpaceHome(_space.value).fold(
         onSuccess = {
           _isolationError.value = null
@@ -223,7 +226,7 @@ class SpaceDetailViewModel(
   }
 
   fun applySpaceTimeZone(zoneId: String) {
-    viewModelScope.launch {
+    viewModelScope.launch(io) {
       repository.setSpaceTimeZone(_space.value, zoneId).fold(
         onSuccess = {
           _isolationError.value = null
@@ -235,7 +238,7 @@ class SpaceDetailViewModel(
   }
 
   fun setPersonalAppsSuspended(suspended: Boolean) {
-    viewModelScope.launch {
+    viewModelScope.launch(io) {
       repository.setPersonalAppsSuspended(suspended).fold(
         onSuccess = {
           _isolationError.value = null
@@ -263,7 +266,7 @@ class SpaceDetailViewModel(
     newName: String,
     onDone: () -> Unit,
   ) {
-    viewModelScope.launch {
+    viewModelScope.launch(io) {
       repository.renameSpace(_space.value, newName).fold(
         onSuccess = {
           _space.value = _space.value.copy(name = newName.trim())
@@ -276,7 +279,7 @@ class SpaceDetailViewModel(
   }
 
   fun delete() {
-    viewModelScope.launch {
+    viewModelScope.launch(io) {
       repository.deleteSpace(_space.value).fold(
         onSuccess = { _deleted.value = true },
         onFailure = { _error.value = it.domainError() },
@@ -285,7 +288,7 @@ class SpaceDetailViewModel(
   }
 
   fun switchTo() {
-    viewModelScope.launch {
+    viewModelScope.launch(io) {
       repository.switchToSpace(_space.value).fold(
         onSuccess = { _error.value = null },
         onFailure = { _error.value = it.domainError() },
@@ -294,7 +297,7 @@ class SpaceDetailViewModel(
   }
 
   fun setPaused(paused: Boolean) {
-    viewModelScope.launch {
+    viewModelScope.launch(io) {
       repository.setManagedProfilePaused(paused).fold(
         onSuccess = { isPaused ->
           _space.value = _space.value.copy(isPaused = isPaused, isActive = !isPaused)

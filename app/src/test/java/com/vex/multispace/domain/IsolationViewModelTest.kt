@@ -50,7 +50,8 @@ class IsolationViewModelTest {
       }
     }
 
-  private fun viewModel() = SpaceDetailViewModel(managed, repository, bridge, packages)
+  private fun TestScope.viewModel() =
+    SpaceDetailViewModel(managed, repository, bridge, packages, StandardTestDispatcher(testScheduler))
 
   @Test
   fun `a confirmed switch is shown as on`() =

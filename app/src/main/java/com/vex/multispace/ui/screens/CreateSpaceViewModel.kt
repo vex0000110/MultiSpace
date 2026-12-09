@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.vex.multispace.domain.model.CreationState
 import com.vex.multispace.domain.model.DomainError
 import com.vex.multispace.domain.repository.SpaceCreationRepository
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,6 +14,7 @@ import kotlinx.coroutines.launch
 
 class CreateSpaceViewModel(
   private val repository: SpaceCreationRepository,
+  private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
   private val _state = MutableStateFlow<CreationState>(CreationState.Checking)
   val state: StateFlow<CreationState> = _state.asStateFlow()
@@ -24,7 +27,7 @@ class CreateSpaceViewModel(
   }
 
   fun check() {
-    viewModelScope.launch {
+    viewModelScope.launch(io) {
       _error.value = null
       _state.value = CreationState.Checking
       _state.value = repository.check()
@@ -32,7 +35,7 @@ class CreateSpaceViewModel(
   }
 
   fun createExtraUser(name: String) {
-    viewModelScope.launch {
+    viewModelScope.launch(io) {
       _state.value = CreationState.CreatingUser
       repository.createExtraUser(name).fold(
         onSuccess = { item ->

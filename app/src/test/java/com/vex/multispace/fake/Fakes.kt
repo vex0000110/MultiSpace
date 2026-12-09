@@ -90,12 +90,16 @@ class FakeProfileBridge : ProfileBridge {
 }
 
 class FakePackageGateway : PackageGateway {
+  var lastThreadName: String? = null
   var managedApps: List<SpaceApp> = emptyList()
   var primaryApps: List<SpaceApp> = emptyList()
   var addedInProfile = true
   var launched = mutableListOf<String>()
 
-  override suspend fun listManagedApps(): Result<List<SpaceApp>> = Result.success(managedApps)
+  override suspend fun listManagedApps(): Result<List<SpaceApp>> {
+    lastThreadName = Thread.currentThread().name
+    return Result.success(managedApps)
+  }
 
   override suspend fun listPrimaryApps(excludePackage: String): Result<List<SpaceApp>> =
     Result.success(primaryApps.filter { it.packageName != excludePackage })
@@ -127,6 +131,8 @@ class FakePackageGateway : PackageGateway {
 }
 
 class FakeSpaceGateway : SpaceGateway {
+  var lastThreadName: String? = null
+
   var environment =
     SpaceEnvironment(
       featureManagedUsers = true,
@@ -156,6 +162,7 @@ class FakeSpaceGateway : SpaceGateway {
     bridge: ProfileBridge,
     packageGateway: PackageGateway,
   ): Result<List<SpaceItem>> {
+    lastThreadName = Thread.currentThread().name
     val failure = listFailure
     return if (failure == null) Result.success(spaces) else Result.failure(DomainException(failure))
   }

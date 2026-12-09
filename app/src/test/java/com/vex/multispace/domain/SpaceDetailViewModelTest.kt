@@ -54,7 +54,8 @@ class SpaceDetailViewModelTest {
       }
     }
 
-  private fun viewModel() = SpaceDetailViewModel(managed, repository, bridge, packages)
+  private fun TestScope.viewModel() =
+    SpaceDetailViewModel(managed, repository, bridge, packages, StandardTestDispatcher(testScheduler))
 
   @Test
   fun `apps load when the screen opens`() =
