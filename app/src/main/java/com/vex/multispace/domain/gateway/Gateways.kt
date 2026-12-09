@@ -1,0 +1,123 @@
+package com.vex.multispace.domain.gateway
+
+import com.vex.multispace.domain.model.DeviceSetup
+import com.vex.multispace.domain.model.DomainError
+import com.vex.multispace.domain.model.PermissionProbe
+import com.vex.multispace.domain.model.PermissionSpec
+import com.vex.multispace.domain.model.SpaceApp
+import com.vex.multispace.domain.model.SpaceEnvironment
+import com.vex.multispace.domain.model.SpaceItem
+
+/** Result of a call that has to travel to the copy of this app inside the managed profile. */
+sealed interface BridgeResult<out T> {
+  data class Success<T>(val value: T) : BridgeResult<T>
+
+  data object Unreachable : BridgeResult<Nothing>
+
+  data class Error(val error: DomainError) : BridgeResult<Nothing>
+}
+
+/**
+ * Commands only the profile owner (the copy inside the managed profile) may run.
+ * The controller never calls DevicePolicyManager for these.
+ */
+interface ProfileBridge {
+  suspend fun ping(): BridgeResult<Boolean>
+
+  suspend fun setupProfile(name: String): BridgeResult<Unit>
+
+  suspend fun enableSystemApp(packageName: String): BridgeResult<Unit>
+
+  suspend fun openPlayStore(packageName: String): BridgeResult<Unit>
+
+  suspend fun renameProfile(name: String): BridgeResult<Unit>
+
+  suspend fun wipeProfile(): BridgeResult<Unit>
+
+  suspend fun uninstallApp(packageName: String): BridgeResult<Unit>
+
+  /**
+   * Asks the profile owner to install a copy of an app that already exists on this phone into
+   * the profile. Accepting the request is not the same as the app arriving: the caller verifies.
+   */
+  suspend fun cloneExistingPackage(packageName: String): BridgeResult<Unit>
+
+  /** Turns on Play Store, Play services and the Google services framework for the profile. */
+  suspend fun enableGooglePlay(): BridgeResult<Boolean>
+
+  /** Opens the system screen where a Google account is added to this profile. */
+  suspend fun openAddAccount(): BridgeResult<Unit>
+
+  /** Switches one isolation control on or off inside the profile. */
+  suspend fun applyIsolation(control: String, enabled: Boolean): BridgeResult<Unit>
+
+  /** Sets the profile's time zone. */
+  suspend fun setSpaceTimeZone(zoneId: String): BridgeResult<Unit>
+
+  /** Makes the space home screen the profile's home. */
+  suspend fun setSpaceHome(): BridgeResult<Unit>
+}
+
+/** Reads permission state and opens the Settings screen for a special permission. */
+interface PermissionGateway {
+  val appPackage: String
+
+  fun declaredPermissions(): Set<String>
+
+  fun probe(spec: PermissionSpec): PermissionProbe
+
+  /** Records that the app has asked once, so "denied" can be told apart from "never asked". */
+  fun markAsked(permission: String)
+
+  fun openSpecialAccess(spec: PermissionSpec): Result<Unit>
+}
+
+/** Reads what this phone reports about itself. Read only: nothing here changes the device. */
+interface SetupGateway {
+  fun readSetup(): DeviceSetup
+}
+
+interface SpaceGateway {
+  suspend fun inspectEnvironment(bridge: ProfileBridge): SpaceEnvironment
+
+  suspend fun listSpaces(bridge: ProfileBridge, packageGateway: PackageGateway): Result<List<SpaceItem>>
+
+  suspend fun createExtraUser(name: String): Result<SpaceItem>
+
+  suspend fun switchToExtraUser(userSerial: Long): Result<Unit>
+
+  suspend fun removeExtraUser(userSerial: Long): Result<Unit>
+
+  suspend fun setManagedProfilePaused(paused: Boolean): Result<Boolean>
+
+  fun isManagedProfilePaused(): Boolean
+
+  fun isManagedProfilePresent(): Boolean
+
+  fun isDeviceOwner(): Boolean
+
+  fun getManagedProfileName(): String
+
+  fun saveManagedProfileName(name: String)
+
+  fun renameExtraUserLabel(userSerial: Long, name: String)
+
+  /** Suspends or resumes personal apps in this (parent) user. Device owner only. */
+  suspend fun setPersonalAppsSuspended(packageNames: List<String>, suspended: Boolean): Result<Int>
+}
+
+interface PackageGateway {
+  suspend fun listManagedApps(): Result<List<SpaceApp>>
+
+  suspend fun listPrimaryApps(excludePackage: String): Result<List<SpaceApp>>
+
+  suspend fun isInManagedProfile(packageName: String): Boolean
+
+  suspend fun isSystemApp(packageName: String): Boolean
+
+  suspend fun launchInManagedProfile(packageName: String): Result<Unit>
+
+  suspend fun awaitAddedInManagedProfile(packageName: String, timeoutMs: Long): Boolean
+
+  suspend fun awaitRemovedInManagedProfile(packageName: String, timeoutMs: Long): Boolean
+}
