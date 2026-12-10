@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.UserManager
 import android.util.Base64
 import com.vex.multispace.admin.ProfilePostProvisioner
+import com.vex.multispace.bridge.BridgeContract
 import com.vex.multispace.domain.gateway.SetupGateway
 import com.vex.multispace.domain.gateway.SpaceGateway
 import com.vex.multispace.domain.model.DeviceSetup
@@ -61,8 +62,8 @@ class AndroidSetupInspector(
           @Suppress("DEPRECATION")
           DevicePolicyManager.ACTION_PROVISION_MANAGED_DEVICE,
         ),
-      playStorePresent = isInstalled(PLAY_STORE),
-      playServicesPresent = isInstalled(PLAY_SERVICES),
+      playStorePresent = isInstalled(BridgeContract.PLAY_STORE),
+      playServicesPresent = isInstalled(BridgeContract.PLAY_SERVICES),
       signatureChecksum = signatureChecksum(),
     )
   }
@@ -167,9 +168,4 @@ class AndroidSetupInspector(
     } catch (_: java.security.NoSuchAlgorithmException) {
       null
     }
-
-  private companion object {
-    const val PLAY_STORE = "com.android.vending"
-    const val PLAY_SERVICES = "com.google.android.gms"
-  }
 }

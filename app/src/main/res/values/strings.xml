@@ -305,6 +305,9 @@
     <string name="err_step_switch_user">Android refused to switch to that space.</string>
     <string name="err_step_remove_user">Android refused to remove that space.</string>
     <string name="err_step_setup_inspect">The phone did not answer while being inspected. Try reading it again.</string>
+    <string name="err_step_suspend_nothing">No personal app was paused: after keeping the home screen and the keyboard running there was nothing left to suspend.</string>
+    <string name="err_step_bridge_closed">The app could not open the channel into the space, so nothing was sent to it. Restart the phone and try again.</string>
+    <string name="err_step_user_serial">Android created the space but would not give its id, so it was removed again instead of staying on the phone where this app could not show it.</string>
     <string name="err_step_load_spaces">The list of spaces could not be read from the phone.</string>
     <string name="err_step_crash">The app stopped unexpectedly. The log below holds what it was doing at that moment.</string>
     <string name="err_step_unknown">The phone refused an internal step of this app. The step name is shown below so the reason is not hidden.</string>

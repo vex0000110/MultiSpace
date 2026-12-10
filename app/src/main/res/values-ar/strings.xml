@@ -309,6 +309,9 @@
     <string name="err_step_switch_user">أندرويد رفض ينتقل للمساحة دي.</string>
     <string name="err_step_remove_user">أندرويد رفض يمسح المساحة دي.</string>
     <string name="err_step_setup_inspect">الموبايل ماردّش وقت الفحص. جرّب تقراه تاني.</string>
+    <string name="err_step_suspend_nothing">مفيش تطبيق شخصي اتعلّق: بعد ما سيبنا الشاشة الرئيسية والكيبورد شغالين مافضلش حاجة تتعّلّق.</string>
+    <string name="err_step_bridge_closed">التطبيق ماقدرش يفتح القناة جوه المساحة، فمفيش حاجة اتبعتتلها. اعمل ريستارت للموبايل وجرّب تاني.</string>
+    <string name="err_step_user_serial">أندرويد عمل المساحة بس مارضاش يدّي رقمها، فاتشالت تاني بدل ما تفضل على الموبايل والتطبيق مش قادر يعرضها.</string>
     <string name="err_step_load_spaces">قايمة المساحات ماتقريتش من الموبايل.</string>
     <string name="err_step_crash">التطبيق وقف فجأة. السجل تحت فيه اللي كان بيعمله في اللحظة دي.</string>
     <string name="err_step_unknown">الموبايل رفض خطوة داخلية في التطبيق. اسم الخطوة مكتوب تحت عشان السبب مايتخباش.</string>

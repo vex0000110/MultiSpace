@@ -131,6 +131,9 @@ private fun knownStepBody(code: String): Int =
     "SWITCH_USER", "SWITCH_REFUSED" -> R.string.err_step_switch_user
     "REMOVE_USER", "REMOVE_REFUSED" -> R.string.err_step_remove_user
     "SETUP_INSPECT" -> R.string.err_step_setup_inspect
+    "SUSPEND_NOTHING" -> R.string.err_step_suspend_nothing
+    "BRIDGE_CLOSED" -> R.string.err_step_bridge_closed
+    "USER_SERIAL" -> R.string.err_step_user_serial
     "LOAD_SPACES" -> R.string.err_step_load_spaces
     "CRASH" -> R.string.err_step_crash
     else -> R.string.err_step_unknown

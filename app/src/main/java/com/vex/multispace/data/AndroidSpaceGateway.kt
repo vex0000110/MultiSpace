@@ -211,6 +211,16 @@ class AndroidSpaceGateway(
         ) ?: return Result.failure(DomainException(DomainError.Unexpected("NULL_USER")))
 
       val serial = serialOf(manager, user)
+      if (serial < 0L) {
+        // The space exists but the phone would not give its stable id, so it could never be
+        // named, switched to or removed from the list again. Remove it instead of leaving a
+        // space on the phone that this app cannot show.
+        try {
+          policy.removeUser(admin, user)
+        } catch (_: RuntimeException) {
+        }
+        return Result.failure(DomainException(DomainError.Unexpected("USER_SERIAL")))
+      }
       renameExtraUserLabel(serial, name)
       Result.success(
         SpaceItem(
@@ -244,7 +254,14 @@ class AndroidSpaceGateway(
       if (error is UserManager.UserOperationException) {
         return when (error.userOperationResult) {
           UserManager.USER_OPERATION_ERROR_MAX_USERS -> DomainError.MaxUsersReached
-          UserManager.USER_OPERATION_ERROR_UNKNOWN -> DomainError.MultiUserDisabled
+          // The phone says only "unknown", so multi-user being switched off is claimed only
+          // when the phone itself says that. Otherwise the real code is reported as it came.
+          UserManager.USER_OPERATION_ERROR_UNKNOWN ->
+            if (UserManager.supportsMultipleUsers()) {
+              DomainError.Unexpected("USER_OPERATION_UNKNOWN")
+            } else {
+              DomainError.MultiUserDisabled
+            }
           else -> DomainError.Unexpected("USER_OPERATION_${error.userOperationResult}")
         }
       }
@@ -398,6 +415,7 @@ class AndroidSpaceGateway(
     userSerial: Long,
     name: String,
   ) {
+    if (userSerial < 0L) return
     prefs.edit { putString(extraNameKey(userSerial), name) }
   }
 

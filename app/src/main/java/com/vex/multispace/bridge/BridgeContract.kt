@@ -35,7 +35,8 @@ object BridgeContract {
   const val GOOGLE_SERVICES_FRAMEWORK = "com.google.android.gsf"
   const val ERR_UNEXPECTED = "UNEXPECTED"
 
-  const val PLAY_STORE_PACKAGE = "com.android.vending"
+  /** The profile copy is installed but its bridge could not be switched on. */
+  const val ERR_BRIDGE_CLOSED = "BRIDGE_CLOSED"
 
   enum class Command {
     PING,

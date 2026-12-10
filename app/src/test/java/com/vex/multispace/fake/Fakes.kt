@@ -93,6 +93,7 @@ class FakePackageGateway : PackageGateway {
   var lastThreadName: String? = null
   var managedApps: List<SpaceApp> = emptyList()
   var primaryApps: List<SpaceApp> = emptyList()
+  var primaryAppsFailure: DomainError? = null
   var addedInProfile = true
   var launched = mutableListOf<String>()
 
@@ -101,8 +102,10 @@ class FakePackageGateway : PackageGateway {
     return Result.success(managedApps)
   }
 
-  override suspend fun listPrimaryApps(excludePackage: String): Result<List<SpaceApp>> =
-    Result.success(primaryApps.filter { it.packageName != excludePackage })
+  override suspend fun listPrimaryApps(excludePackage: String): Result<List<SpaceApp>> {
+    primaryAppsFailure?.let { return Result.failure(DomainException(it)) }
+    return Result.success(primaryApps.filter { it.packageName != excludePackage })
+  }
 
   override suspend fun isInManagedProfile(packageName: String): Boolean =
     managedApps.any { it.packageName == packageName }
@@ -275,8 +278,10 @@ fun deviceSetup(
 class FakeSetupGateway : SetupGateway {
   var setup: DeviceSetup = deviceSetup()
   var fail = false
+  var lastThreadName: String? = null
 
   override fun readSetup(): DeviceSetup {
+    lastThreadName = Thread.currentThread().name
     if (fail) throw IllegalStateException("device inspection failed")
     return setup
   }
@@ -286,6 +291,7 @@ class FakeSetupGateway : SetupGateway {
 class FakePermissionGateway : PermissionGateway {
   override val appPackage: String = "com.vex.multispace"
   override var sdkInt: Int = 34
+  var lastThreadName: String? = null
   var declared: Set<String> =
     setOf(
       "android.permission.POST_NOTIFICATIONS",
@@ -300,8 +306,9 @@ class FakePermissionGateway : PermissionGateway {
 
   override fun declaredPermissions(): Set<String> = declared
 
-  override fun probe(spec: PermissionSpec): PermissionProbe =
-    when (spec.kind) {
+  override fun probe(spec: PermissionSpec): PermissionProbe {
+    lastThreadName = Thread.currentThread().name
+    return when (spec.kind) {
       PermissionKind.RUNTIME ->
         PermissionProbe(
           granted = spec.permission in granted,
@@ -321,6 +328,7 @@ class FakePermissionGateway : PermissionGateway {
           canAskAgain = false,
         )
     }
+  }
 
   override fun markAsked(permission: String) {
     asked.add(permission)

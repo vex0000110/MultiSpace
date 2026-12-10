@@ -153,15 +153,16 @@ class SpaceRepository(
   }
 
   /** Suspends every personal app except ours, so only the space is live. Device owner only. */
-  suspend fun setPersonalAppsSuspended(suspended: Boolean): Result<Int> =
-    spaceGateway.setPersonalAppsSuspended(
-      packageNames =
-        packageGateway
-          .listPrimaryApps(excludePackage = "")
-          .getOrElse { emptyList() }
-          .map { it.packageName },
-      suspended = suspended,
-    )
+  suspend fun setPersonalAppsSuspended(suspended: Boolean): Result<Int> {
+    val apps =
+      packageGateway.listPrimaryApps(excludePackage = "").getOrElse { throwable ->
+        // Suspending an empty list would report "done" while nothing on the phone changed.
+        return Result.failure(
+          throwable as? DomainException ?: DomainException(DomainError.Unexpected("LIST_APPS")),
+        )
+      }
+    return spaceGateway.setPersonalAppsSuspended(apps.map { it.packageName }, suspended)
+  }
 
   suspend fun isPlayStoreInProfile(): Boolean = packageGateway.isInManagedProfile(BridgeContract.PLAY_STORE)
 

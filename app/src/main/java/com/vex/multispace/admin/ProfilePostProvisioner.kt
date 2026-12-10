@@ -20,13 +20,15 @@ object ProfilePostProvisioner {
     setBridgeEnabled(context, enabled = false)
   }
 
+  /** Turns the bridge on or off and answers with the state Android ended up in. */
   fun setBridgeEnabled(
     context: Context,
     enabled: Boolean,
-  ) {
+  ): Boolean {
+    val component = ComponentName(context, BridgeActivity::class.java)
     try {
       context.packageManager.setComponentEnabledSetting(
-        ComponentName(context, BridgeActivity::class.java),
+        component,
         if (enabled) {
           PackageManager.COMPONENT_ENABLED_STATE_ENABLED
         } else {
@@ -35,8 +37,20 @@ object ProfilePostProvisioner {
         PackageManager.DONT_KILL_APP,
       )
     } catch (_: RuntimeException) {
+      return false
     }
+    return isBridgeEnabled(context)
   }
+
+  /** The state Android reports for the bridge, not the state this app asked for. */
+  fun isBridgeEnabled(context: Context): Boolean =
+    try {
+      val component = ComponentName(context, BridgeActivity::class.java)
+      context.packageManager.getComponentEnabledSetting(component) ==
+        PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+    } catch (_: RuntimeException) {
+      false
+    }
 
   /** Runs inside the managed profile. Safe to call more than once. */
   fun runIdempotentSetup(
@@ -51,7 +65,9 @@ object ProfilePostProvisioner {
       BridgeContract.sanitizeName(profileName)
         ?: context.getString(R.string.default_profile_name)
 
-    setBridgeEnabled(context, enabled = true)
+    // Every step below is useless without this one: a closed bridge means the primary copy can
+    // never reach the profile, so the failure is reported instead of being buried under the rest.
+    if (!setBridgeEnabled(context, enabled = true)) return false
 
     try {
       policy.setProfileName(admin, name)
@@ -75,7 +91,7 @@ object ProfilePostProvisioner {
     }
 
     try {
-      policy.enableSystemApp(admin, BridgeContract.PLAY_STORE_PACKAGE)
+      policy.enableSystemApp(admin, BridgeContract.PLAY_STORE)
     } catch (_: SecurityException) {
     } catch (_: IllegalArgumentException) {
     } catch (_: RuntimeException) {

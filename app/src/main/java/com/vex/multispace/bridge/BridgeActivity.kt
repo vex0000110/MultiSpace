@@ -75,7 +75,13 @@ class BridgeActivity : Activity() {
           BridgeContract.sanitizeName(intent.getStringExtra(BridgeContract.EXTRA_PROFILE_NAME))
             ?: getString(com.vex.multispace.R.string.default_profile_name)
         val ok = ProfilePostProvisioner.runIdempotentSetup(this, name)
-        reply(replyTo, nonce, agentVerified = true, ok = ok, errorCode = if (ok) null else BridgeContract.ERR_SECURITY)
+        reply(
+          replyTo,
+          nonce,
+          agentVerified = true,
+          ok = ok,
+          errorCode = if (ok) null else BridgeContract.ERR_BRIDGE_CLOSED,
+        )
       }
 
       BridgeContract.Command.ENABLE_SYSTEM_APP -> {
@@ -103,7 +109,7 @@ class BridgeActivity : Activity() {
           return
         }
         try {
-          policy.enableSystemApp(admin, BridgeContract.PLAY_STORE_PACKAGE)
+          policy.enableSystemApp(admin, BridgeContract.PLAY_STORE)
         } catch (_: SecurityException) {
         } catch (_: IllegalArgumentException) {
         } catch (_: RuntimeException) {
@@ -111,7 +117,7 @@ class BridgeActivity : Activity() {
 
         val market =
           Intent(Intent.ACTION_VIEW, "market://details?id=$target".toUri()).apply {
-            setPackage(BridgeContract.PLAY_STORE_PACKAGE)
+            setPackage(BridgeContract.PLAY_STORE)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
           }
         val resolved =

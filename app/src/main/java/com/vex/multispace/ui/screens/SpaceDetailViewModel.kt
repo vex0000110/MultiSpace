@@ -14,6 +14,7 @@ import com.vex.multispace.domain.model.GoogleSetup
 import com.vex.multispace.domain.model.IsolationControl
 import com.vex.multispace.domain.model.SpaceApp
 import com.vex.multispace.domain.model.SpaceItem
+import com.vex.multispace.domain.model.SpaceNames
 import com.vex.multispace.domain.model.SpaceType
 import com.vex.multispace.domain.model.UiState
 import com.vex.multispace.domain.repository.SpaceRepository
@@ -240,14 +241,20 @@ class SpaceDetailViewModel(
   fun setPersonalAppsSuspended(suspended: Boolean) {
     viewModelScope.launch(io) {
       repository.setPersonalAppsSuspended(suspended).fold(
-        onSuccess = {
-          _isolationError.value = null
-          _isolation.value =
-            if (suspended) {
-              _isolation.value + IsolationControl.SUSPEND_PERSONAL_APPS
-            } else {
-              _isolation.value - IsolationControl.SUSPEND_PERSONAL_APPS
-            }
+        onSuccess = { count ->
+          if (suspended && count == 0) {
+            // Nothing was paused, so the switch must not claim it was.
+            _isolation.value = _isolation.value - IsolationControl.SUSPEND_PERSONAL_APPS
+            _isolationError.value = DomainError.Unexpected("SUSPEND_NOTHING")
+          } else {
+            _isolationError.value = null
+            _isolation.value =
+              if (suspended) {
+                _isolation.value + IsolationControl.SUSPEND_PERSONAL_APPS
+              } else {
+                _isolation.value - IsolationControl.SUSPEND_PERSONAL_APPS
+              }
+          }
         },
         onFailure = { _isolationError.value = it.domainError() },
       )
@@ -269,7 +276,8 @@ class SpaceDetailViewModel(
     viewModelScope.launch(io) {
       repository.renameSpace(_space.value, newName).fold(
         onSuccess = {
-          _space.value = _space.value.copy(name = newName.trim())
+          // Show the name the phone really stored, not the raw text that was typed.
+          _space.value = _space.value.copy(name = SpaceNames.normalize(newName) ?: _space.value.name)
           _error.value = null
           onDone()
         },

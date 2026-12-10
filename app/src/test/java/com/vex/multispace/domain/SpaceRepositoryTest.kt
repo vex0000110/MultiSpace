@@ -220,6 +220,30 @@ class SpaceRepositoryTest {
     }
 
   @Test
+  fun `pausing the personal apps fails when the app list cannot be read`() =
+    runTest {
+      packages.primaryAppsFailure = DomainError.SecurityDenied
+      val result = repository.setPersonalAppsSuspended(true)
+      assertTrue(result.isFailure)
+      assertEquals(DomainError.SecurityDenied, (result.exceptionOrNull() as DomainException).error)
+      // Nothing was suspended, so the phone was never asked to suspend an empty list.
+      assertNull(spaces.lastSuspendFlag)
+    }
+
+  @Test
+  fun `pausing the personal apps passes every listed app on`() =
+    runTest {
+      packages.primaryApps =
+        listOf(
+          SpaceApp("com.vex.multispace", "MultiSpace", false),
+          SpaceApp("com.example.mail", "Mail", false),
+        )
+      assertEquals(Result.success(1), repository.setPersonalAppsSuspended(true))
+      assertEquals(listOf("com.vex.multispace", "com.example.mail"), spaces.suspendedPackages)
+      assertEquals(true, spaces.lastSuspendFlag)
+    }
+
+  @Test
   fun `primary app list never contains our own package`() =
     runTest {
       packages.primaryApps =

@@ -5,6 +5,7 @@ import com.vex.multispace.domain.model.AppInstallState
 import com.vex.multispace.domain.model.CloneState
 import com.vex.multispace.domain.model.DomainError
 import com.vex.multispace.domain.model.GoogleSetup
+import com.vex.multispace.domain.model.IsolationControl
 import com.vex.multispace.domain.model.SpaceApp
 import com.vex.multispace.domain.model.SpaceItem
 import com.vex.multispace.domain.model.SpaceType
@@ -22,6 +23,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -56,6 +58,30 @@ class SpaceDetailViewModelTest {
 
   private fun TestScope.viewModel() =
     SpaceDetailViewModel(managed, repository, bridge, packages, StandardTestDispatcher(testScheduler))
+
+  @Test
+  fun `pausing with nothing to pause is reported instead of shown as on`() =
+    runVmTest {
+      val vm = viewModel()
+      advanceUntilIdle()
+      spaces.suspendResult = Result.success(0)
+      vm.setPersonalAppsSuspended(true)
+      advanceUntilIdle()
+      assertFalse(vm.isolation.value.contains(IsolationControl.SUSPEND_PERSONAL_APPS))
+      assertEquals(DomainError.Unexpected("SUSPEND_NOTHING"), vm.isolationError.value)
+    }
+
+  @Test
+  fun `a rename shows the name the phone stored`() =
+    runVmTest {
+      val vm = viewModel()
+      advanceUntilIdle()
+      var done = false
+      vm.rename("  Office  ") { done = true }
+      advanceUntilIdle()
+      assertTrue(done)
+      assertEquals("Office", vm.space.value.name)
+    }
 
   @Test
   fun `apps load when the screen opens`() =
