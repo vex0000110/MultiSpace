@@ -1,6 +1,7 @@
 package com.vex.multispace
 
 import android.graphics.Bitmap
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
@@ -119,9 +120,14 @@ class SmokeUiTest {
     // Two copies on purpose. The Compose capture is the view hierarchy itself, so it cannot come
     // out blank; screencap gives the whole device frame including the status bar.
     val dir = File(context.getExternalFilesDir(null), "screenshots").apply { mkdirs() }
-    val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
-    FileOutputStream(File(dir, "$name.png")).use { out ->
-      bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+    // Compose reads the frame with PixelCopy.request(Window, ...), an overload that only exists
+    // from Android 8 (API 26). On Android 7 that call throws NoSuchMethodError, which says nothing
+    // about the app, so below 26 the frame comes from screencap alone instead of failing the run.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
+      FileOutputStream(File(dir, "$name.png")).use { out ->
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+      }
     }
     val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
     ParcelFileDescriptor
