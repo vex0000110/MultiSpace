@@ -365,7 +365,7 @@
     <string name="self_check_heading_steps">Steps</string>
     <string name="self_check_action_run">Run the check</string>
     <string name="self_check_action_share">Share the result</string>
-    <string name="self_check_running">Running the steps...</string>
+    <string name="self_check_running">Running the steps…</string>
     <string name="self_check_result_passed">Every step passed.</string>
     <string name="self_check_result_failed">A step failed. The lines above say which one.</string>
     <string name="self_check_status_waiting">waiting</string>
