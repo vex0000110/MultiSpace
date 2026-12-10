@@ -138,3 +138,20 @@ result.
 
 Each stage lands as its own commits, green on the existing gates, with the per-version emulator
 matrix as the floor and the user's phone as the final word.
+
+## 5. Where stage 5 stands
+
+- **9, cross-profile contacts and caller ID on Android 14+.** Done. The space sets the package
+  policy on 34+ and the deprecated boolean below it, and reads both back through the matching
+  getters, so the switches on screen come from the platform instead of from memory.
+- **10, Private Space.** Explained in the limits screen in both languages. It is not listed as a
+  space: the only public detector is a flagged API and the profile is hidden while locked, so a
+  wrong row would be worse than the honest paragraph.
+- **11, accessibility.** Started. The isolation rows are single switch nodes with the whole line
+  tappable, and the two one-shot controls (home screen, time zone) are buttons that say what they
+  do and confirm when they ran, because Android has no getter that could make a switch there tell
+  the truth. Still to do: content descriptions and reading order on the remaining screens.
+- **12, string parity.** Done earlier; the parity test fails the build on any missing translation.
+- **13, targetSdk 36.** The manifest already opts into predictive back and declares no orientation
+  or resizability locks, and the app is edge-to-edge, so the bump is a build-config change the
+  emulator matrix has to confirm rather than a rewrite.
