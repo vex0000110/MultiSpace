@@ -64,6 +64,9 @@ interface ProfileBridge {
 
   /** Makes the space home screen the profile's home. */
   suspend fun setSpaceHome(): BridgeResult<Unit>
+
+  /** Reads back which isolation controls the space really has on. */
+  suspend fun readIsolation(): BridgeResult<Set<String>>
 }
 
 /**

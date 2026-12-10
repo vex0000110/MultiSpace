@@ -258,4 +258,26 @@ class SpaceDetailViewModelTest {
       assertEquals(false, vm.deleted.value)
       assertEquals(DomainError.SecurityDenied, vm.error.value)
     }
+
+  @Test
+  fun `the switches show what the space reports back`() =
+    runVmTest {
+      bridge.isolationState =
+        setOf(IsolationControl.CONTACT_SEARCH.name, IsolationControl.CALLER_ID.name)
+      val vm = viewModel()
+      advanceUntilIdle()
+      assertEquals(
+        setOf(IsolationControl.CONTACT_SEARCH, IsolationControl.CALLER_ID),
+        vm.isolation.value,
+      )
+    }
+
+  @Test
+  fun `a space that cannot answer keeps the switches empty`() =
+    runVmTest {
+      bridge.answers = false
+      val vm = viewModel()
+      advanceUntilIdle()
+      assertTrue(vm.isolation.value.isEmpty())
+    }
 }

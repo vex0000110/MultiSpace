@@ -21,6 +21,7 @@ object BridgeContract {
   const val REPLY_OK = "multispace.reply.OK"
   const val REPLY_BOOL_VALUE = "multispace.reply.BOOL_VALUE"
   const val REPLY_ERROR_CODE = "multispace.reply.ERROR_CODE"
+  const val REPLY_CONTROLS = "multispace.reply.CONTROLS"
 
   const val ERR_SECURITY = "SECURITY"
   const val ERR_INVALID_ARGS = "INVALID_ARGS"
@@ -53,6 +54,7 @@ object BridgeContract {
     ENABLE_GOOGLE_PLAY,
     OPEN_ADD_ACCOUNT,
     APPLY_ISOLATION,
+    READ_ISOLATION,
     SET_SPACE_TIMEZONE,
     SET_SPACE_HOME,
   }

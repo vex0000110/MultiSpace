@@ -21,6 +21,7 @@ import androidx.annotation.RequiresApi
 import androidx.core.net.toUri
 import com.vex.multispace.admin.ProfilePostProvisioner
 import com.vex.multispace.domain.model.CrossProfileAccess
+import com.vex.multispace.domain.model.IsolationControl
 import com.vex.multispace.domain.model.CrossProfileAccessPolicy
 
 /**
@@ -184,6 +185,11 @@ class BridgeActivity : Activity() {
         } else {
           reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_UNSUPPORTED_CONTROL)
         }
+      }
+
+      BridgeContract.Command.READ_ISOLATION -> {
+        val controls = readIsolationControls(policy, admin)
+        reply(replyTo, nonce, agentVerified = true, ok = true, controls = controls)
       }
 
       BridgeContract.Command.SET_SPACE_TIMEZONE -> {
@@ -351,6 +357,62 @@ class BridgeActivity : Activity() {
     when (CrossProfileAccessPolicy.mode(enabled, Build.VERSION_CODES.UPSIDE_DOWN_CAKE)) {
       CrossProfileAccess.PACKAGE_BLOCKLIST -> PackagePolicy(PackagePolicy.PACKAGE_POLICY_BLOCKLIST)
       else -> PackagePolicy(PackagePolicy.PACKAGE_POLICY_ALLOWLIST)
+    }
+
+  /**
+   * What the space really has on, read from the platform instead of remembered. Two controls are
+   * absent on purpose: Android has no public getter for the home screen or the time zone, so those
+   * two stay actions this session performed rather than state we claim to know.
+   */
+  private fun readIsolationControls(
+    policy: DevicePolicyManager,
+    admin: ComponentName,
+  ): List<String> {
+    val applied = mutableListOf<String>()
+    if (policy.getScreenCaptureDisabled(admin)) applied.add(IsolationControl.SCREEN_CAPTURE.name)
+    if (contactsSearchDenied(policy, admin)) applied.add(IsolationControl.CONTACT_SEARCH.name)
+    if (callerIdDenied(policy, admin)) applied.add(IsolationControl.CALLER_ID.name)
+    if (policy.getBluetoothContactSharingDisabled(admin)) {
+      applied.add(IsolationControl.BLUETOOTH_CONTACTS.name)
+    }
+    if (profileLockIsOn(policy)) applied.add(IsolationControl.PROFILE_LOCK.name)
+    val restrictions = policy.getUserRestrictions(admin)
+    if (restrictions.getBoolean(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)) {
+      applied.add(IsolationControl.UNKNOWN_SOURCES_INSTALLS.name)
+    }
+    return applied
+  }
+
+  @Suppress("DEPRECATION")
+  private fun contactsSearchDenied(
+    policy: DevicePolicyManager,
+    admin: ComponentName,
+  ): Boolean =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+      val access = policy.managedProfileContactsAccessPolicy
+      access != null && access.policyType != PackagePolicy.PACKAGE_POLICY_BLOCKLIST
+    } else {
+      policy.getCrossProfileContactsSearchDisabled(admin)
+    }
+
+  @Suppress("DEPRECATION")
+  private fun callerIdDenied(
+    policy: DevicePolicyManager,
+    admin: ComponentName,
+  ): Boolean =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+      val access = policy.managedProfileCallerIdAccessPolicy
+      access != null && access.policyType != PackagePolicy.PACKAGE_POLICY_BLOCKLIST
+    } else {
+      policy.getCrossProfileCallerIdDisabled(admin)
+    }
+
+  @Suppress("DEPRECATION")
+  private fun profileLockIsOn(policy: DevicePolicyManager): Boolean =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      policy.requiredPasswordComplexity != DevicePolicyManager.PASSWORD_COMPLEXITY_NONE
+    } else {
+      policy.passwordQuality != DevicePolicyManager.PASSWORD_QUALITY_UNSPECIFIED
     }
 
   @Suppress("DEPRECATION")
@@ -528,6 +590,7 @@ class BridgeActivity : Activity() {
     ok: Boolean,
     boolValue: Boolean = false,
     errorCode: String? = null,
+    controls: List<String>? = null,
   ) {
     val data =
       Bundle().apply {
@@ -536,6 +599,7 @@ class BridgeActivity : Activity() {
         putBoolean(BridgeContract.REPLY_OK, ok)
         putBoolean(BridgeContract.REPLY_BOOL_VALUE, boolValue)
         if (errorCode != null) putString(BridgeContract.REPLY_ERROR_CODE, errorCode)
+        if (controls != null) putStringArrayList(BridgeContract.REPLY_CONTROLS, ArrayList(controls))
       }
     try {
       replyTo.send(Message.obtain().apply { this.data = data })

@@ -12,6 +12,7 @@ import com.vex.multispace.domain.model.CloneStateMachine
 import com.vex.multispace.domain.model.DomainError
 import com.vex.multispace.domain.model.GoogleSetup
 import com.vex.multispace.domain.model.IsolationControl
+import com.vex.multispace.domain.model.IsolationReadback
 import com.vex.multispace.domain.model.SpaceApp
 import com.vex.multispace.domain.model.SpaceItem
 import com.vex.multispace.domain.model.SpaceNames
@@ -67,6 +68,21 @@ class SpaceDetailViewModel(
 
   init {
     loadApps()
+    loadIsolation()
+  }
+
+  /**
+   * Seeds the switches from what the space reports about itself, so a restart cannot show a
+   * hardened space as unprotected. A space that cannot answer keeps the switches as they are.
+   */
+  fun loadIsolation() {
+    if (_space.value.type != SpaceType.MANAGED_PROFILE) return
+    viewModelScope.launch(io) {
+      val answer = bridge.readIsolation()
+      if (answer is BridgeResult.Success) {
+        _isolation.value = IsolationReadback.controlsFrom(answer.value)
+      }
+    }
   }
 
   fun loadApps() {

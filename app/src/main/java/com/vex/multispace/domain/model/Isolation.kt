@@ -145,6 +145,12 @@ enum class CrossProfileAccess {
   PACKAGE_BLOCKLIST,
 }
 
+/** Turns the control names the space reports back into the controls the screen knows. */
+object IsolationReadback {
+  fun controlsFrom(names: Set<String>): Set<IsolationControl> =
+    IsolationControl.entries.filter { it.name in names }.toSet()
+}
+
 object CrossProfileAccessPolicy {
   /** Android 14, where the boolean switches gave way to a package policy. */
   const val PACKAGE_POLICY_SDK = 34

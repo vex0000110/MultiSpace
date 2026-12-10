@@ -31,6 +31,10 @@ class FakeProfileBridge : ProfileBridge {
   var renamedTo: String? = null
   var wipeCalls = 0
 
+  var isolationState: Set<String> = emptySet()
+
+  override suspend fun readIsolation(): BridgeResult<Set<String>> = gate(isolationState)
+
   private fun <T> gate(value: T): BridgeResult<T> =
     if (answers) BridgeResult.Success(value) else BridgeResult.Unreachable
 
