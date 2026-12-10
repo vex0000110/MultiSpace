@@ -269,7 +269,8 @@ class AndroidSpaceGateway(
       if (!existing.isNullOrBlank()) {
         existing
       } else {
-        val created = java.util.UUID.randomUUID().toString()
+        val created = java.util.UUID.randomUUID()
+          .toString()
         policy.setAffiliationIds(admin, setOf(created))
         created
       }
