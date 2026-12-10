@@ -153,7 +153,10 @@ object CrossProfileAccessPolicy {
    * Isolation on denies every package on the personal side; isolation off allows every one, which
    * the platform spells as a blocklist that blocks nobody.
    */
-  fun mode(enabled: Boolean, sdkInt: Int): CrossProfileAccess =
+  fun mode(
+    enabled: Boolean,
+    sdkInt: Int,
+  ): CrossProfileAccess =
     when {
       sdkInt < PACKAGE_POLICY_SDK -> CrossProfileAccess.LEGACY_FLAG
       enabled -> CrossProfileAccess.PACKAGE_ALLOWLIST
