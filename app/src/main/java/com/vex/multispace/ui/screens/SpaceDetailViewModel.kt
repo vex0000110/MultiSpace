@@ -174,11 +174,12 @@ class SpaceDetailViewModel(
         _google.value = GoogleSetup.StoreMissing
         return@launch
       }
+      // A profile that was read and has no store is a fact, not an unknown state.
       _google.value =
         if (repository.isPlayStoreInProfile()) {
           GoogleSetup.StoreReady
         } else {
-          GoogleSetup.Unknown
+          GoogleSetup.StoreMissing
         }
     }
   }

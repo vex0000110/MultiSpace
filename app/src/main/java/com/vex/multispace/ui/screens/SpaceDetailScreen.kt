@@ -2,6 +2,8 @@ package com.vex.multispace.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,7 +55,7 @@ import com.vex.multispace.ui.components.SecondaryAction
 import com.vex.multispace.ui.components.SectionTitle
 import com.vex.multispace.ui.components.domainErrorText
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SpaceDetailScreen(
   space: SpaceItem,
@@ -135,7 +137,7 @@ fun SpaceDetailScreen(
                 ),
               style = MaterialTheme.typography.bodyMedium,
             )
-            Row(
+            FlowRow(
               modifier = Modifier.fillMaxWidth(),
               horizontalArrangement = Arrangement.spacedBy(4.dp),
               verticalAlignment = Alignment.CenterVertically,
@@ -293,7 +295,7 @@ fun SpaceDetailScreen(
               for ((packageName, state) in installing) {
                 Text(
                   text =
-                    packageName + " - " +
+                    appLabel(packageName, primaryApps, apps) + " - " +
                       stringResource(
                         when (state) {
                           AppInstallState.Requested -> R.string.detail_install_requested
@@ -371,8 +373,18 @@ fun SpaceDetailScreen(
   if (confirmingDelete) {
     AlertDialog(
       onDismissRequest = { confirmingDelete = false },
-      title = { Text(stringResource(R.string.detail_delete_title)) },
-      text = { Text(stringResource(R.string.detail_delete_body)) },
+      title = { Text(stringResource(R.string.detail_delete_title_named, space.name)) },
+      text = {
+        Text(
+          stringResource(
+            if (space.type == SpaceType.MANAGED_PROFILE) {
+              R.string.detail_delete_body_profile
+            } else {
+              R.string.detail_delete_body_user
+            },
+          ),
+        )
+      },
       confirmButton = {
         TextButton(
           onClick = {
@@ -389,6 +401,21 @@ fun SpaceDetailScreen(
       },
     )
   }
+}
+
+/**
+ * The name a person recognises for an app. A package name is only shown when the app is not in
+ * either list, because a chip that reads `com.example.mail` tells them nothing.
+ */
+private fun appLabel(
+  packageName: String,
+  primaryApps: List<SpaceApp>,
+  apps: UiState<List<SpaceApp>>,
+): String {
+  val inSpace = (apps as? UiState.Success)?.data.orEmpty()
+  return primaryApps.firstOrNull { it.packageName == packageName }?.label
+    ?: inSpace.firstOrNull { it.packageName == packageName }?.label
+    ?: packageName
 }
 
 @Composable

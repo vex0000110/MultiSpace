@@ -61,8 +61,9 @@
     <string name="create_creating">جارٍ إنشاء المساحة…</string>
     <string name="create_created">تم إنشاء المساحة</string>
 
-    <string name="detail_delete_title">حذف هذه المساحة؟</string>
-    <string name="detail_delete_body">سيُحذف كل ما بداخل هذه المساحة من الهاتف. لا يمكن التراجع عن ذلك.</string>
+    <string name="detail_delete_title_named">حذف %1$s؟</string>
+    <string name="detail_delete_body_profile">بروفايل العمل وكل تطبيق وحساب جواه هيتشالوا من الموبايل. مفيش رجوع بعد كده.</string>
+    <string name="detail_delete_body_user">المستخدم ده وكل تطبيق وحساب جواه هيتشالوا من الموبايل. مفيش رجوع بعد كده.</string>
     <string name="detail_apps_title">التطبيقات في هذه المساحة</string>
     <string name="detail_apps_loading">جارٍ قراءة التطبيقات…</string>
     <string name="detail_apps_empty">لا توجد تطبيقات في هذه المساحة بعد.</string>
@@ -322,5 +323,7 @@
     <string name="log_copy">انسخ الكل</string>
     <string name="log_copied">اتنسخ</string>
     <string name="log_clear">امسح</string>
+    <string name="log_clear_title">مسح السجل؟</string>
+    <string name="log_clear_body">كل سطور السجل هتتشال. انسخه الأول لو ممكن تحتاجه.</string>
     <string name="log_refresh">اقرأ تاني</string>
 </resources>

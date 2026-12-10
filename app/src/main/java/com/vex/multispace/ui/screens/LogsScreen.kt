@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -86,6 +88,7 @@ fun LogsScreen(
 ) {
   val clipboard = LocalClipboardManager.current
   var copied by remember { mutableStateOf(false) }
+  var confirmingClear by remember { mutableStateOf(false) }
 
   Scaffold(
     topBar = {
@@ -127,7 +130,7 @@ fun LogsScreen(
         ) {
           Text(if (copied) stringResource(R.string.log_copied) else stringResource(R.string.log_copy))
         }
-        TextButton(onClick = onClear) { Text(stringResource(R.string.log_clear)) }
+        TextButton(onClick = { confirmingClear = true }) { Text(stringResource(R.string.log_clear)) }
       }
       if (entries.isEmpty()) {
         Text(
@@ -168,5 +171,27 @@ fun LogsScreen(
         }
       }
     }
+  }
+
+  if (confirmingClear) {
+    AlertDialog(
+      onDismissRequest = { confirmingClear = false },
+      title = { Text(stringResource(R.string.log_clear_title)) },
+      text = { Text(stringResource(R.string.log_clear_body)) },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            confirmingClear = false
+            onClear()
+          },
+          colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        ) { Text(stringResource(R.string.log_clear)) }
+      },
+      dismissButton = {
+        TextButton(onClick = { confirmingClear = false }) {
+          Text(stringResource(R.string.action_cancel))
+        }
+      },
+    )
   }
 }

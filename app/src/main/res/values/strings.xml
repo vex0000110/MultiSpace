@@ -57,8 +57,9 @@
     <string name="create_creating">Creating the space…</string>
     <string name="create_created">Space created</string>
 
-    <string name="detail_delete_title">Delete this space?</string>
-    <string name="detail_delete_body">Everything inside this space is removed from this phone. This cannot be undone.</string>
+    <string name="detail_delete_title_named">Delete %1$s?</string>
+    <string name="detail_delete_body_profile">The work profile and every app and account inside it are erased from this phone. This cannot be undone.</string>
+    <string name="detail_delete_body_user">This Android user and every app and account inside it are erased from this phone. This cannot be undone.</string>
     <string name="detail_apps_title">Apps in this space</string>
     <string name="detail_apps_loading">Reading apps…</string>
     <string name="detail_apps_empty">No apps in this space yet.</string>
@@ -318,5 +319,7 @@
     <string name="log_copy">Copy all</string>
     <string name="log_copied">Copied</string>
     <string name="log_clear">Clear</string>
+    <string name="log_clear_title">Clear the log?</string>
+    <string name="log_clear_body">Every line in the log is removed. Copy it first if you may need it.</string>
     <string name="log_refresh">Read again</string>
 </resources>

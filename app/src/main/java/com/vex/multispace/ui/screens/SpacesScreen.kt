@@ -2,6 +2,8 @@ package com.vex.multispace.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,7 +52,7 @@ import com.vex.multispace.ui.components.PrimaryAction
 import com.vex.multispace.ui.components.SecondaryAction
 import com.vex.multispace.ui.components.domainErrorText
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SpacesScreen(
   state: UiState<List<SpaceItem>>,
@@ -174,8 +176,18 @@ fun SpacesScreen(
   if (toDelete != null) {
     AlertDialog(
       onDismissRequest = { pendingDelete = null },
-      title = { Text(stringResource(R.string.detail_delete_title)) },
-      text = { Text(stringResource(R.string.detail_delete_body)) },
+      title = { Text(stringResource(R.string.detail_delete_title_named, toDelete.name)) },
+      text = {
+        Text(
+          stringResource(
+            if (toDelete.type == SpaceType.MANAGED_PROFILE) {
+              R.string.detail_delete_body_profile
+            } else {
+              R.string.detail_delete_body_user
+            },
+          ),
+        )
+      },
       confirmButton = {
         TextButton(
           onClick = {
@@ -260,7 +272,7 @@ private fun SpaceCard(
         )
       }
     }
-    Row(
+    FlowRow(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
       horizontalArrangement = Arrangement.spacedBy(0.dp),
       verticalAlignment = Alignment.CenterVertically,
