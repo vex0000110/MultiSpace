@@ -202,16 +202,21 @@ class AndroidSpaceGateway(
    */
   private fun phoneApps(): List<Pair<String, String>> =
     try {
-      val launcher = context.getSystemService(LauncherApps::class.java) ?: return emptyList()
-      launcher.getActivityList(null, Process.myUserHandle())
-        .map { activity ->
+      val launcher = context.getSystemService(LauncherApps::class.java)
+      if (launcher == null) {
+        emptyList()
+      } else {
+        val apps = mutableListOf<Pair<String, String>>()
+        for (activity in launcher.getActivityList(null, Process.myUserHandle())) {
           val info = activity.applicationInfo
           val packageName = info.packageName
-          packageName to info.loadLabel(context.packageManager).toString().ifBlank { packageName }
+          val seen = apps.any { it.first == packageName }
+          if (packageName == context.packageName || seen) continue
+          val raw = info.loadLabel(context.packageManager).toString()
+          apps.add(packageName to raw.ifBlank { packageName })
         }
-        .filter { it.first != context.packageName }
-        .distinctBy { it.first }
-        .sortedBy { it.second.lowercase() }
+        apps.sortedBy { it.second.lowercase() }
+      }
     } catch (_: RuntimeException) {
       emptyList()
     }
