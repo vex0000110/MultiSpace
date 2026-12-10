@@ -61,6 +61,8 @@ fun LimitsScreen(onBack: () -> Unit) {
       Text(stringResource(R.string.limits_owner), style = MaterialTheme.typography.bodyMedium)
       SectionTitle(text = stringResource(R.string.limits_heading_store))
       Text(stringResource(R.string.limits_store), style = MaterialTheme.typography.bodyMedium)
+      SectionTitle(text = stringResource(R.string.limits_heading_private_space))
+      Text(stringResource(R.string.limits_private_space), style = MaterialTheme.typography.bodyMedium)
     }
   }
 }

@@ -106,7 +106,9 @@
     <string name="limits_heading_owner">Device owner</string>
     <string name="limits_owner">Creating extra spaces needs this app to be the device owner, which can only be set during phone setup.</string>
     <string name="limits_heading_store">Installing apps</string>
-    <string name="limits_store">Apps are installed into a space through the Play Store inside that space. The app cannot install them silently.</string>
+    <string name="limits_store">An app that is already on your phone can be brought into a space from inside that space. An app that is not on your phone has to come from the Play Store inside that space; the app cannot download it for you.</string>
+    <string name="limits_heading_private_space">Private Space (Android 15 and later)</string>
+    <string name="limits_private_space">Android can make a Private Space of its own. This app cannot see inside it, rename it or remove it, so it never appears in your list of spaces.</string>
 
     <string name="error_bridge_unreachable">The copy of MultiSpace inside the profile is not answering. Open MultiSpace from the work side and try again.</string>
     <string name="error_profile_paused">The managed profile is paused.</string>

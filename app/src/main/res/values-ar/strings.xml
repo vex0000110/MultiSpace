@@ -110,7 +110,9 @@
     <string name="limits_heading_owner">مالك الجهاز</string>
     <string name="limits_owner">إنشاء المساحات الإضافية يحتاج أن يكون التطبيق مالك الجهاز، وهذا يُضبط أثناء إعداد الهاتف فقط.</string>
     <string name="limits_heading_store">تثبيت التطبيقات</string>
-    <string name="limits_store">تُثبَّت التطبيقات داخل المساحة من خلال متجر Play داخل المساحة نفسها. لا يستطيع التطبيق تثبيتها بصمت.</string>
+    <string name="limits_store">التطبيق الموجود على الهاتف يمكن جلبه إلى المساحة من داخل المساحة. أما التطبيق غير الموجود على الهاتف فيجب تنزيله من متجر Play داخل المساحة، ولا يستطيع التطبيق تنزيله بدلًا عنك.</string>
+    <string name="limits_heading_private_space">المساحة الخاصة (أندرويد 15 وأحدث)</string>
+    <string name="limits_private_space">أندرويد نفسه يمكن أن ينشئ مساحة خاصة (Private Space). هذا التطبيق لا يرى ما بداخلها، ولا يغيّر اسمها، ولا يحذفها، ولذلك لا تظهر في قائمة المساحات.</string>
 
     <string name="error_bridge_unreachable">نسخة MultiSpace داخل الملف الشخصي لا تستجيب. افتح MultiSpace من جانب العمل وحاول مرة أخرى.</string>
     <string name="error_profile_paused">الملف الشخصي المُدار متوقف مؤقتًا.</string>
