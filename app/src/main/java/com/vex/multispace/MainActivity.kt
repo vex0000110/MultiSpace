@@ -35,6 +35,8 @@ import com.vex.multispace.ui.screens.CreateSpaceScreen
 import com.vex.multispace.ui.screens.CreateSpaceViewModel
 import com.vex.multispace.ui.screens.IsolationScreen
 import com.vex.multispace.ui.screens.LimitsScreen
+import com.vex.multispace.ui.screens.SelfCheckScreen
+import com.vex.multispace.ui.screens.SelfCheckViewModel
 import com.vex.multispace.ui.screens.LogsScreen
 import com.vex.multispace.ui.screens.LogsViewModel
 import com.vex.multispace.ui.screens.PermissionsScreen
@@ -137,11 +139,12 @@ private const val ROUTE_ISOLATION = "isolation"
 private const val ROUTE_SETUP = "setup"
 private const val ROUTE_PERMISSIONS = "permissions"
 private const val ROUTE_LOGS = "logs"
+private const val ROUTE_SELF_CHECK = "self_check"
 
 /** The screen system back returns to, matching the on-screen back arrow on every screen. */
 private fun parentRoute(route: String): String =
   when (route) {
-    ROUTE_PERMISSIONS, ROUTE_LOGS -> ROUTE_SETUP
+    ROUTE_PERMISSIONS, ROUTE_LOGS, ROUTE_SELF_CHECK -> ROUTE_SETUP
     // The isolation screen's own back arrow returns to the space it belongs to.
     ROUTE_ISOLATION -> ROUTE_DETAIL
     else -> ROUTE_SPACES
@@ -314,7 +317,25 @@ private fun MultiSpaceApp(container: AppContainer) {
         onDismissError = { setupVm.clearError() },
         onOpenPermissions = { route = ROUTE_PERMISSIONS },
         onOpenLogs = { route = ROUTE_LOGS },
+        onOpenSelfCheck = { route = ROUTE_SELF_CHECK },
         onBack = { route = ROUTE_SPACES },
+      )
+    }
+
+    ROUTE_SELF_CHECK -> {
+      val factory = remember(container) { VmFactory { SelfCheckViewModel(container.selfCheckRunner) } }
+      val checkVm: SelfCheckViewModel = viewModel(key = "self_check", factory = factory)
+      val checkLines by checkVm.lines.collectAsStateWithLifecycle()
+      val checkRunning by checkVm.running.collectAsStateWithLifecycle()
+      val checkReport by checkVm.report.collectAsStateWithLifecycle()
+
+      SelfCheckScreen(
+        lines = checkLines,
+        running = checkRunning,
+        report = checkReport,
+        onRun = { checkVm.run() },
+        onShare = { text -> shareText(context, text) },
+        onBack = { route = ROUTE_SETUP },
       )
     }
 
@@ -509,4 +530,17 @@ private fun FollowThePhone(spacesVm: SpacesViewModel) {
       owner.lifecycle.removeObserver(observer)
     }
   }
+}
+
+/** Hands a block of text to whatever app the user picks, the same way the log screen does. */
+private fun shareText(
+  context: Context,
+  text: String,
+) {
+  val send =
+    Intent(Intent.ACTION_SEND).apply {
+      type = "text/plain"
+      putExtra(Intent.EXTRA_TEXT, text)
+    }
+  context.startActivity(Intent.createChooser(send, context.getString(R.string.self_check_action_share)))
 }

@@ -100,6 +100,24 @@ interface SpaceConsoleGateway {
   suspend fun bringIn(packageName: String): Result<Unit>
 }
 
+/** The real operations a self-check needs. Every one of them reaches the phone. */
+interface SelfCheckGateway {
+  fun isDeviceOwner(): Boolean
+
+  fun supportsMultipleUsers(): Boolean
+
+  suspend fun createTestSpace(name: String): Result<SpaceItem>
+
+  /** The extra spaces the phone lists right now, by serial. */
+  suspend fun extraSpaceSerials(): Result<List<Long>>
+
+  suspend fun removeSpace(userSerial: Long): Result<Unit>
+
+  fun hasManagedProfile(): Boolean
+
+  suspend fun pingProfile(): BridgeResult<Boolean>
+}
+
 /** Reads permission state and opens the Settings screen for a special permission. */
 interface PermissionGateway {
   val appPackage: String

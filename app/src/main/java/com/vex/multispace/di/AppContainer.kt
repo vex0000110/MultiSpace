@@ -6,12 +6,14 @@ import com.vex.multispace.bridge.ActivityHost
 import com.vex.multispace.bridge.MessengerProfileBridge
 import com.vex.multispace.data.AndroidPackageGateway
 import com.vex.multispace.data.AndroidPermissionGateway
+import com.vex.multispace.data.AndroidSelfCheck
 import com.vex.multispace.data.AndroidSetupInspector
 import com.vex.multispace.data.AndroidSpaceConsole
 import com.vex.multispace.data.AndroidSpaceGateway
 import com.vex.multispace.data.DiagnosticLog
 import com.vex.multispace.domain.model.SpaceRole
 import com.vex.multispace.domain.model.SpaceRolePolicy
+import com.vex.multispace.domain.SelfCheckRunner
 import com.vex.multispace.domain.repository.PermissionsRepository
 import com.vex.multispace.domain.repository.SetupRepository
 import com.vex.multispace.domain.repository.SpaceCreationRepository
@@ -36,6 +38,9 @@ class AppContainer(
 
   val setupInspector = AndroidSetupInspector(appContext, spaceGateway)
   val setupRepository = SetupRepository(setupInspector)
+
+  val selfCheckGateway = AndroidSelfCheck(spaceGateway, packageGateway, bridge)
+  val selfCheckRunner = SelfCheckRunner(selfCheckGateway)
 
   val spaceRepository = SpaceRepository(spaceGateway, packageGateway, bridge)
   val spaceCreationRepository = SpaceCreationRepository(spaceGateway, bridge)

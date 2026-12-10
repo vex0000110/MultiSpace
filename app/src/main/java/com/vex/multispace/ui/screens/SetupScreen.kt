@@ -66,6 +66,7 @@ fun SetupScreen(
   onDismissError: () -> Unit,
   onOpenPermissions: () -> Unit,
   onOpenLogs: () -> Unit,
+  onOpenSelfCheck: () -> Unit,
   onBack: () -> Unit,
 ) {
   Scaffold(
@@ -114,6 +115,10 @@ fun SetupScreen(
       SecondaryAction(
         text = stringResource(R.string.log_open),
         onClick = onOpenLogs,
+      )
+      SecondaryAction(
+        text = stringResource(R.string.self_check_title),
+        onClick = onOpenSelfCheck,
       )
 
       if (setup != null) {

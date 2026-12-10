@@ -362,4 +362,26 @@
     <string name="space_console_action_bring">هاتها هنا</string>
     <string name="log_share">ابعت السجل</string>
     <string name="log_share_subject">سجل نشاط MultiSpace</string>
+
+    <!-- The self-check: real operations, not readings. -->
+    <string name="self_check_title">تشغيل الفحص</string>
+    <string name="self_check_intro">هذا يشغّل العمليات التي يعتمد عليها التطبيق على هذا الهاتف: ينشئ مساحة إضافية واحدة، ويتحقق من أن الهاتف يعرضها، ثم يحذفها ويتحقق من اختفائها. لا يمس تطبيقاتك. وإذا فشلت خطوة، فالخطأ المعروض هو الخطأ الذي وصل للتطبيق فعلًا.</string>
+    <string name="self_check_heading_steps">الخطوات</string>
+    <string name="self_check_action_run">تشغيل الفحص</string>
+    <string name="self_check_action_share">مشاركة النتيجة</string>
+    <string name="self_check_running">جارٍ تنفيذ الخطوات…</string>
+    <string name="self_check_result_passed">كل الخطوات نجحت.</string>
+    <string name="self_check_result_failed">هناك خطوة فشلت، والسطور أعلاه تحددها.</string>
+    <string name="self_check_status_waiting">في الانتظار</string>
+    <string name="self_check_status_passed">نجحت</string>
+    <string name="self_check_status_failed">فشلت</string>
+    <string name="self_check_status_skipped">تم تخطيها</string>
+    <string name="self_check_step_device_owner">التطبيق مالك الجهاز</string>
+    <string name="self_check_step_multi_user">الهاتف يسمح بأكثر من مستخدم</string>
+    <string name="self_check_step_create_space">إنشاء مساحة تجريبية</string>
+    <string name="self_check_step_space_listed">الهاتف يعرض المساحة الجديدة</string>
+    <string name="self_check_step_remove_space">حذف المساحة التجريبية</string>
+    <string name="self_check_step_space_gone">المساحة اختفت من القائمة</string>
+    <string name="self_check_step_profile_answer">النسخة داخل الملف المُدار تستجيب</string>
+    <string name="self_check_step_no_leftovers">لم يتبقَّ شيء</string>
 </resources>
