@@ -22,6 +22,13 @@ class PermissionsViewModel(
   private val _rows = MutableStateFlow<List<PermissionRow>>(emptyList())
   val rows: StateFlow<List<PermissionRow>> = _rows.asStateFlow()
 
+  /**
+   * False until the first read of the phone lands. An empty list before that means "not read yet",
+   * not "this phone has no permissions", and the screen must not show the two the same way.
+   */
+  private val _loaded = MutableStateFlow(false)
+  val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
+
   /** The permission the last dialog was about, so the screen can say what the answer meant. */
   private val _lastAnswer = MutableStateFlow<PermissionAnswer?>(null)
   val lastAnswer: StateFlow<PermissionAnswer?> = _lastAnswer.asStateFlow()
@@ -37,6 +44,7 @@ class PermissionsViewModel(
     // Each row asks the system about one permission: app ops, settings and package manager calls.
     viewModelScope.launch(io) {
       _rows.value = repository.load()
+      _loaded.value = true
     }
   }
 
@@ -50,6 +58,7 @@ class PermissionsViewModel(
     viewModelScope.launch(io) {
       val rows = repository.load()
       _rows.value = rows
+      _loaded.value = true
       val blocked =
         rows.firstOrNull { it.spec.permission == permission }?.state == PermissionState.BLOCKED
       _lastAnswer.value = PermissionAnswer(permission = permission, granted = granted, blocked = blocked)

@@ -10,6 +10,27 @@ import org.junit.Test
 
 /** The per-device verdict matrix: every claim the setup screen makes has a case here. */
 class DiagnosticsPolicyTest {
+  @Test
+  fun `the summary counts what works and what each remaining feature waits for`() {
+    val setup = deviceSetup()
+    val verdicts = DiagnosticsPolicy.verdicts(setup)
+    val summary = DiagnosticsPolicy.summary(verdicts)
+    assertEquals(verdicts.size, summary.total)
+    assertEquals(verdicts.count { it.status == FeatureStatus.READY }, summary.ready)
+    assertEquals(
+      verdicts.count { it.status == FeatureStatus.NEEDS_DEVICE_OWNER },
+      summary.needsDeviceOwner,
+    )
+    assertEquals(
+      summary.ready +
+        summary.needsDeviceOwner +
+        summary.needsAndroidVersion +
+        summary.needsManagedProfile +
+        summary.blockedByThisPhone,
+      summary.total,
+    )
+  }
+
   private fun status(
     feature: Feature,
     setup: com.vex.multispace.domain.model.DeviceSetup,

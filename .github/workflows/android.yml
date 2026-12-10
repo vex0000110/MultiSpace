@@ -116,10 +116,16 @@ jobs:
             app/build/outputs/mapping/release/mapping.txt
           retention-days: 14
 
+  # One emulator per Android version the app claims to support, starting at minSdk 24. A version
+  # that is only assumed to work is not covered: this matrix is what decides it.
   instrumented:
-    name: Emulator, instrumented tests and screenshots
+    name: Emulator API ${{ matrix.api }}, instrumented tests
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [24, 29, 31, 33, 34]
     steps:
       - uses: actions/checkout@v4
       - name: Set up JDK 21
@@ -138,9 +144,10 @@ jobs:
       - name: Run the instrumented tests on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
+          api-level: ${{ matrix.api }}
+          # Android 7 has no google_apis x86_64 image, so it runs the plain AOSP x86 one.
+          target: ${{ matrix.api == 24 && 'default' || 'google_apis' }}
+          arch: ${{ matrix.api == 24 && 'x86' || 'x86_64' }}
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
@@ -148,16 +155,19 @@ jobs:
             mkdir -p screenshots
             adb pull /sdcard/Download screenshots || true
             ls -l screenshots
-            # Cold start baseline: install, then three launches, reporting framework timings.
-            adb install -r -t app/build/outputs/apk/debug/app-debug.apk
-            adb shell am force-stop com.vex.multispace; sleep 2; adb shell am start -W -n com.vex.multispace/.MainActivity | grep -E "LaunchState|TotalTime|WaitTime" || true
-            adb shell am force-stop com.vex.multispace; sleep 2; adb shell am start -W -n com.vex.multispace/.MainActivity | grep -E "LaunchState|TotalTime|WaitTime" || true
-            adb shell am force-stop com.vex.multispace; sleep 2; adb shell am start -W -n com.vex.multispace/.MainActivity | grep -E "LaunchState|TotalTime|WaitTime" || true
+            # Cold start baseline on one version only: install, then three launches, framework timings.
+            if [ "${{ matrix.api }}" = "34" ]; then
+              adb install -r -t app/build/outputs/apk/debug/app-debug.apk
+              for i in 1 2 3; do
+                adb shell am force-stop com.vex.multispace; sleep 2
+                adb shell am start -W -n com.vex.multispace/.MainActivity | grep -E "LaunchState|TotalTime|WaitTime" || true
+              done
+            fi
       - name: Keep the screenshots and test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: emulator-screenshots
+          name: emulator-screenshots-api${{ matrix.api }}
           path: |
             screenshots
             app/build/reports/androidTests/connected

@@ -164,6 +164,9 @@
     <string name="setup_title">Setup and diagnostics</string>
     <string name="setup_refresh">Read again</string>
     <string name="setup_intro">Everything below is read from this phone right now, not from a fixed list. When Android does not report something, the screen says so instead of guessing.</string>
+    <string name="setup_summary_title">What this phone can do right now</string>
+    <string name="setup_summary_line">%1$d of %2$d work now · %3$d need device owner · %4$d need a newer Android · %5$d need a work profile · %6$d are blocked by this phone</string>
+    <string name="setup_summary_none">Nothing works on this phone yet. The steps to give the app device owner are just below.</string>
     <string name="setup_section_device">This phone</string>
     <string name="setup_android">Android version</string>
     <string name="setup_android_value">Android %1$s (SDK %2$d)</string>
@@ -219,6 +222,7 @@
     <string name="setup_no">No</string>
 
     <string name="perms_open">Permissions console</string>
+    <string name="perms_loading">Reading the permissions from this phone…</string>
     <string name="perms_title">Permissions</string>
     <string name="perms_intro">Every permission this app declares is listed here with its real state on this phone. Nothing is asked for automatically, not on first launch and not in the background. Each request below happens only because you tapped it.</string>
     <string name="perms_section_runtime">Ask Android with a tap</string>

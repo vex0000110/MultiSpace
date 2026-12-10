@@ -168,6 +168,9 @@
     <string name="setup_title">الإعداد والتشخيص</string>
     <string name="setup_refresh">اقرأ من جديد</string>
     <string name="setup_intro">كل اللي تحت ده مقروء من الموبايل ده دلوقتي، مش من قايمة ثابتة. ولو أندرويد مابلغش عن حاجة، الشاشة بتقول كده بدل ما تخمّن.</string>
+    <string name="setup_summary_title">الموبايل ده يقدر يعمل إيه دلوقتي</string>
+    <string name="setup_summary_line">%1$d من %2$d شغالين دلوقتي · %3$d محتاجين device owner · %4$d محتاجين أندرويد أحدث · %5$d محتاجين بروفايل عمل · %6$d مقفولين على الموبايل ده</string>
+    <string name="setup_summary_none">مفيش حاجة شغالة على الموبايل ده لسه. خطوات إن التطبيق ياخد device owner تحت على طول.</string>
     <string name="setup_section_device">الموبايل ده</string>
     <string name="setup_android">نسخة أندرويد</string>
     <string name="setup_android_value">أندرويد %1$s (SDK %2$d)</string>
@@ -223,6 +226,7 @@
     <string name="setup_no">لأ</string>
 
     <string name="perms_open">كونسول الصلاحيات</string>
+    <string name="perms_loading">بقرا الصلاحيات من الموبايل دلوقتي…</string>
     <string name="perms_title">الصلاحيات</string>
     <string name="perms_intro">كل صلاحية التطبيق ده بيطلبها موجودة هنا بحالتها الحقيقية على الموبايل. مفيش حاجة بتتطلب لوحدها، لا في أول تشغيل ولا في الخلفية. كل طلب تحت بيحصل لأنك دوست عليه بس.</string>
     <string name="perms_section_runtime">اطلب من أندرويد بدوسة</string>

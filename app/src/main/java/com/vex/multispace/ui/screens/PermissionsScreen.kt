@@ -49,6 +49,7 @@ import com.vex.multispace.ui.components.domainErrorText
 @Composable
 fun PermissionsScreen(
   rows: List<PermissionRow>,
+  loading: Boolean,
   answer: PermissionAnswer?,
   error: DomainError?,
   onRequest: (PermissionSpec) -> Unit,
@@ -94,37 +95,47 @@ fun PermissionsScreen(
         TextButton(onClick = onDismissError) { Text(stringResource(R.string.action_dismiss)) }
       }
 
-      Section(rows, PermissionKind.RUNTIME) { spec, row ->
-        RowAction(
-          row = row,
-          actionLabel =
-            if (row.state == PermissionState.BLOCKED) {
-              stringResource(R.string.perms_open_app_settings)
-            } else {
-              stringResource(R.string.perms_allow)
+      if (loading) {
+        // The rows come from the device on a background thread; saying nothing while they load
+        // is not the same as saying this phone has nothing.
+        Text(
+          text = stringResource(R.string.perms_loading),
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      } else {
+        Section(rows, PermissionKind.RUNTIME) { spec, row ->
+          RowAction(
+            row = row,
+            actionLabel =
+              if (row.state == PermissionState.BLOCKED) {
+                stringResource(R.string.perms_open_app_settings)
+              } else {
+                stringResource(R.string.perms_allow)
+              },
+            onAction = {
+              if (row.state == PermissionState.BLOCKED) onOpenSettings(spec) else onRequest(spec)
             },
-          onAction = {
-            if (row.state == PermissionState.BLOCKED) onOpenSettings(spec) else onRequest(spec)
-          },
-        )
-      }
-
-      Section(rows, PermissionKind.SPECIAL) { spec, row ->
-        RowAction(
-          row = row,
-          actionLabel = stringResource(R.string.perms_open_settings),
-          onAction = { onOpenSettings(spec) },
-        )
-      }
-
-      Section(rows, PermissionKind.ADB_ONLY) { _, row ->
-        val command = row.spec.adbCommand
-        if (command != null) {
-          CopyableCommand(command = command)
+          )
         }
-      }
 
-      Section(rows, PermissionKind.IMPOSSIBLE) { _, _ -> }
+        Section(rows, PermissionKind.SPECIAL) { spec, row ->
+          RowAction(
+            row = row,
+            actionLabel = stringResource(R.string.perms_open_settings),
+            onAction = { onOpenSettings(spec) },
+          )
+        }
+
+        Section(rows, PermissionKind.ADB_ONLY) { _, row ->
+          val command = row.spec.adbCommand
+          if (command != null) {
+            CopyableCommand(command = command)
+          }
+        }
+
+        Section(rows, PermissionKind.IMPOSSIBLE) { _, _ -> }
+      }
     }
   }
 }

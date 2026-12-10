@@ -38,6 +38,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.vex.multispace.R
 import com.vex.multispace.domain.model.DeviceSetup
+import com.vex.multispace.domain.model.DiagnosticsPolicy
+import com.vex.multispace.domain.model.DiagnosticsSummary
 import com.vex.multispace.domain.model.DomainError
 import com.vex.multispace.domain.model.Feature
 import com.vex.multispace.domain.model.FeatureStatus
@@ -115,6 +117,8 @@ fun SetupScreen(
       )
 
       if (setup != null) {
+        // The whole picture first: how many capabilities work here, and what the rest are waiting for.
+        SummaryBlock(DiagnosticsPolicy.summary(verdicts))
         DeviceFacts(setup)
         OwnerBlock(setup = setup, adbCommand = adbCommand)
         QrBlock(
@@ -128,6 +132,35 @@ fun SetupScreen(
         Diagnostics(verdicts)
       }
     }
+  }
+}
+
+/**
+ * The first thing on the screen: what works on this phone right now, and what each remaining
+ * capability is waiting for. The per-feature rows further down say the same thing one by one.
+ */
+@Composable
+private fun SummaryBlock(summary: DiagnosticsSummary) {
+  SectionTitle(text = stringResource(R.string.setup_summary_title))
+  Text(
+    text =
+      stringResource(
+        R.string.setup_summary_line,
+        summary.ready,
+        summary.total,
+        summary.needsDeviceOwner,
+        summary.needsAndroidVersion,
+        summary.needsManagedProfile,
+        summary.blockedByThisPhone,
+      ),
+    style = MaterialTheme.typography.bodyMedium,
+  )
+  if (summary.ready == 0) {
+    Text(
+      text = stringResource(R.string.setup_summary_none),
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
   }
 }
 

@@ -80,11 +80,39 @@ data class FeatureVerdict(
 )
 
 /**
+ * The same verdict list as counts, so the setup screen can lead with the whole picture instead of
+ * making a person read six rows before knowing whether anything works on this phone.
+ */
+data class DiagnosticsSummary(
+  val ready: Int,
+  val needsDeviceOwner: Int,
+  val needsAndroidVersion: Int,
+  val needsManagedProfile: Int,
+  val blockedByThisPhone: Int,
+  val total: Int,
+)
+
+/**
  * Turns device facts into a verdict per feature. Pure, so the whole matrix is unit tested; the UI
  * only renders what this decides.
  */
 object DiagnosticsPolicy {
   fun verdicts(setup: DeviceSetup): List<FeatureVerdict> = Feature.entries.map { verdict(it, setup) }
+
+  /** Counts the verdicts, so the top of the screen can say what works before listing the rest. */
+  fun summary(verdicts: List<FeatureVerdict>): DiagnosticsSummary =
+    DiagnosticsSummary(
+      ready = verdicts.count { it.status == FeatureStatus.READY },
+      needsDeviceOwner = verdicts.count { it.status == FeatureStatus.NEEDS_DEVICE_OWNER },
+      needsAndroidVersion = verdicts.count { it.status == FeatureStatus.NEEDS_ANDROID_VERSION },
+      needsManagedProfile = verdicts.count { it.status == FeatureStatus.NEEDS_MANAGED_PROFILE },
+      blockedByThisPhone =
+        verdicts.count {
+          it.status == FeatureStatus.BLOCKED_BY_DEVICE_POLICY ||
+            it.status == FeatureStatus.NOT_SUPPORTED_BY_DEVICE
+        },
+      total = verdicts.size,
+    )
 
   fun verdict(
     feature: Feature,

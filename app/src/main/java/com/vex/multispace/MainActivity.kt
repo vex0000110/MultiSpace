@@ -199,6 +199,7 @@ private fun MultiSpaceApp(container: AppContainer) {
         }
       val permsVm: PermissionsViewModel = viewModel(key = "permissions", factory = factory)
       val rows by permsVm.rows.collectAsStateWithLifecycle()
+      val permsLoaded by permsVm.loaded.collectAsStateWithLifecycle()
       val answer by permsVm.lastAnswer.collectAsStateWithLifecycle()
       val permsError by permsVm.error.collectAsStateWithLifecycle()
       RecordError(container.diagnosticLog, permsError)
@@ -226,6 +227,7 @@ private fun MultiSpaceApp(container: AppContainer) {
 
       PermissionsScreen(
         rows = rows,
+        loading = !permsLoaded,
         answer = answer,
         error = permsError,
         onRequest = { spec ->

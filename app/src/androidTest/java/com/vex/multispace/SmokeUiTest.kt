@@ -5,6 +5,7 @@ import android.os.ParcelFileDescriptor
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -89,7 +90,14 @@ class SmokeUiTest {
     // From Android 10 these are not runtime permissions any more. The row has to say so, and the
     // screenshot is the evidence a person can look at.
     // Scroll to the row after it, so the SMS row and its explanation are both fully in view.
-    rule.onNodeWithText(context.getString(R.string.perm_call_log)).performScrollTo().assertExists()
+    // The console reads the permission state off the device on a background thread. Wait for the
+    // row instead of assuming that read has finished: on Android 15 it had not, and the test failed
+    // looking for a row that simply had not arrived yet.
+    val callLog = context.getString(R.string.perm_call_log)
+    rule.waitUntil(timeoutMillis = 20_000) {
+      rule.onAllNodesWithText(callLog).fetchSemanticsNodes().isNotEmpty()
+    }
+    rule.onNodeWithText(callLog).performScrollTo().assertExists()
     capture("06-permissions-sms")
   }
 
