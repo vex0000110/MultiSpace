@@ -35,12 +35,12 @@ import com.vex.multispace.ui.screens.CreateSpaceScreen
 import com.vex.multispace.ui.screens.CreateSpaceViewModel
 import com.vex.multispace.ui.screens.IsolationScreen
 import com.vex.multispace.ui.screens.LimitsScreen
-import com.vex.multispace.ui.screens.SelfCheckScreen
-import com.vex.multispace.ui.screens.SelfCheckViewModel
 import com.vex.multispace.ui.screens.LogsScreen
 import com.vex.multispace.ui.screens.LogsViewModel
 import com.vex.multispace.ui.screens.PermissionsScreen
 import com.vex.multispace.ui.screens.PermissionsViewModel
+import com.vex.multispace.ui.screens.SelfCheckScreen
+import com.vex.multispace.ui.screens.SelfCheckViewModel
 import com.vex.multispace.ui.screens.SetupScreen
 import com.vex.multispace.ui.screens.SetupViewModel
 import com.vex.multispace.ui.screens.SpaceConsoleScreen

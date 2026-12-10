@@ -21,6 +21,7 @@ class SelfCheckRunner(
 ) {
   suspend fun run(onProgress: (List<SelfCheckLine>) -> Unit = {}): SelfCheckReport {
     val lines = SelfCheckId.values().associateWith { SelfCheckLine(it, SelfCheckStatus.WAITING) }.toMutableMap()
+
     fun publish() = onProgress(snapshot(lines))
 
     if (!checkOwner(lines, ::publish)) return SelfCheckReport(snapshot(lines))

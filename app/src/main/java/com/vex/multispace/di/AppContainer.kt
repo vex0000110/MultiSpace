@@ -11,9 +11,9 @@ import com.vex.multispace.data.AndroidSetupInspector
 import com.vex.multispace.data.AndroidSpaceConsole
 import com.vex.multispace.data.AndroidSpaceGateway
 import com.vex.multispace.data.DiagnosticLog
+import com.vex.multispace.domain.SelfCheckRunner
 import com.vex.multispace.domain.model.SpaceRole
 import com.vex.multispace.domain.model.SpaceRolePolicy
-import com.vex.multispace.domain.SelfCheckRunner
 import com.vex.multispace.domain.repository.PermissionsRepository
 import com.vex.multispace.domain.repository.SetupRepository
 import com.vex.multispace.domain.repository.SpaceCreationRepository
