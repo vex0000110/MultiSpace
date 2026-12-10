@@ -28,11 +28,9 @@ object AdminExtras {
       putStringArray(KEY_PHONE_LABELS, phoneApps.map { it.second }.toTypedArray())
     }
 
-  fun affiliationId(intent: Intent?): String? =
-    intent?.getStringExtra(KEY_AFFILIATION_ID)?.takeIf { it.isNotBlank() }
+  fun affiliationId(intent: Intent?): String? = intent?.getStringExtra(KEY_AFFILIATION_ID)?.takeIf { it.isNotBlank() }
 
-  fun spaceName(intent: Intent?): String? =
-    intent?.getStringExtra(KEY_SPACE_NAME)?.takeIf { it.isNotBlank() }
+  fun spaceName(intent: Intent?): String? = intent?.getStringExtra(KEY_SPACE_NAME)?.takeIf { it.isNotBlank() }
 
   /** The apps the phone had when this space was created, so the space can offer to bring them in. */
   fun phoneApps(intent: Intent?): List<Pair<String, String>> {

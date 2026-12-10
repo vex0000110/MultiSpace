@@ -203,8 +203,7 @@ class AndroidSpaceGateway(
   private fun phoneApps(): List<Pair<String, String>> =
     try {
       val launcher = context.getSystemService(LauncherApps::class.java) ?: return emptyList()
-      launcher
-        .getActivityList(null, Process.myUserHandle())
+      launcher.getActivityList(null, Process.myUserHandle())
         .map { activity ->
           val info = activity.applicationInfo
           val packageName = info.packageName

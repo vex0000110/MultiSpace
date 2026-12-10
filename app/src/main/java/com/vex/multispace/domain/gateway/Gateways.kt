@@ -4,6 +4,7 @@ import com.vex.multispace.domain.model.DeviceSetup
 import com.vex.multispace.domain.model.DomainError
 import com.vex.multispace.domain.model.PermissionProbe
 import com.vex.multispace.domain.model.PermissionSpec
+import com.vex.multispace.domain.model.PhoneApp
 import com.vex.multispace.domain.model.SpaceApp
 import com.vex.multispace.domain.model.SpaceEnvironment
 import com.vex.multispace.domain.model.SpaceItem
