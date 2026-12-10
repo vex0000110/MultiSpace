@@ -263,28 +263,6 @@ class AndroidSpaceGateway(
    * may not receive a package that already exists on the phone, so the id is created once on the
    * personal side and handed to every space at creation.
    */
-  private fun ensureAffiliationId(
-    policy: DevicePolicyManager,
-    admin: android.content.ComponentName,
-  ): String {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return ""
-    return try {
-      val existing = policy.getAffiliationIds(admin).firstOrNull()
-      if (!existing.isNullOrBlank()) {
-        existing
-      } else {
-        // Any opaque string works as long as both sides of the device agree on it, so a
-        // timestamp keeps this free of a chain of calls that reads worse than it is.
-        val created = "multispace-" + System.currentTimeMillis()
-        policy.setAffiliationIds(admin, setOf(created))
-        created
-      }
-    } catch (_: SecurityException) {
-      ""
-    } catch (_: RuntimeException) {
-      ""
-    }
-  }
 
   /**
    * Maps the user-operation failure to plain language. UserOperationException only exists
@@ -521,3 +499,27 @@ private fun mapUserOperationResult(result: Int): DomainError =
       }
     else -> DomainError.Unexpected("USER_OPERATION_$result")
   }
+
+/** The id both sides of the device share, so a space may receive a package that is already here. */
+private fun ensureAffiliationId(
+  policy: DevicePolicyManager,
+  admin: android.content.ComponentName,
+): String {
+  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return ""
+  return try {
+    val existing = policy.getAffiliationIds(admin).firstOrNull()
+    if (!existing.isNullOrBlank()) {
+      existing
+    } else {
+      // Any opaque string works as long as both sides of the device agree on it, so a
+      // timestamp keeps this free of a chain of calls that reads worse than it is.
+      val created = "multispace-" + System.currentTimeMillis()
+      policy.setAffiliationIds(admin, setOf(created))
+      created
+    }
+  } catch (_: SecurityException) {
+    ""
+  } catch (_: RuntimeException) {
+    ""
+  }
+}

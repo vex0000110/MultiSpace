@@ -157,40 +157,7 @@ private fun MultiSpaceApp(container: AppContainer) {
   val spacesError by spacesVm.error.collectAsStateWithLifecycle()
   RecordError(container.diagnosticLog, spacesError)
 
-  // The phone changes spaces without this app: quiet mode switched from the system launcher, a
-  // space removed from Settings, a profile provisioned somewhere else. The profile ones arrive as
-  // protected system broadcasts, and anything else is picked up when the app comes back to the
-  // front, so the list follows the phone instead of waiting for the next screen to be opened.
-  val spacesLifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-  DisposableEffect(context, spacesVm, spacesLifecycleOwner) {
-    val receiver =
-      object : BroadcastReceiver() {
-        override fun onReceive(
-          broadcastContext: Context?,
-          broadcastIntent: Intent?,
-        ) {
-          spacesVm.refresh()
-        }
-      }
-    val filter =
-      IntentFilter().apply {
-        addAction(Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
-        addAction(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
-        addAction(Intent.ACTION_MANAGED_PROFILE_ADDED)
-        addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED)
-      }
-    // Every one of these is a protected system broadcast, so nothing but the system can send it.
-    ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
-    val observer =
-      androidx.lifecycle.LifecycleEventObserver { _, event ->
-        if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) spacesVm.refresh()
-      }
-    spacesLifecycleOwner.lifecycle.addObserver(observer)
-    onDispose {
-      context.unregisterReceiver(receiver)
-      spacesLifecycleOwner.lifecycle.removeObserver(observer)
-    }
-  }
+  FollowThePhone(spacesVm)
 
   var route by rememberSaveable { mutableStateOf(ROUTE_SPACES) }
   var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -502,4 +469,44 @@ private fun rememberDetailViewModel(
       }
     }
   return viewModel(key = "detail-${space.id}", factory = factory)
+}
+
+/**
+ * Keeps the list following the phone instead of waiting for the next screen: the profile
+ * broadcasts are protected system broadcasts, and anything else is picked up when the app comes
+ * back to the front.
+ */
+@Composable
+private fun FollowThePhone(spacesVm: SpacesViewModel) {
+  val context = LocalContext.current
+  val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+  DisposableEffect(context, spacesVm, owner) {
+    val receiver =
+      object : BroadcastReceiver() {
+        override fun onReceive(
+          broadcastContext: Context?,
+          broadcastIntent: Intent?,
+        ) {
+          spacesVm.refresh()
+        }
+      }
+    val filter =
+      IntentFilter().apply {
+        addAction(Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
+        addAction(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
+        addAction(Intent.ACTION_MANAGED_PROFILE_ADDED)
+        addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED)
+      }
+    // Every one of these is a protected system broadcast, so nothing but the system can send it.
+    ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+    val observer =
+      androidx.lifecycle.LifecycleEventObserver { _, event ->
+        if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) spacesVm.refresh()
+      }
+    owner.lifecycle.addObserver(observer)
+    onDispose {
+      context.unregisterReceiver(receiver)
+      owner.lifecycle.removeObserver(observer)
+    }
+  }
 }
