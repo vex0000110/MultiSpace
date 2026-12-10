@@ -3,6 +3,7 @@ package com.vex.multispace.data
 import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Process
@@ -194,6 +195,28 @@ class AndroidSpaceGateway(
     return Result.success(items)
   }
 
+  /**
+   * The apps the phone shows in its launcher, package and label. This is the list a new space is
+   * offered, and it has to be read here: once the space exists, the personal side can no longer
+   * hand anything to it.
+   */
+  private fun phoneApps(): List<Pair<String, String>> =
+    try {
+      val launcher = context.getSystemService(LauncherApps::class.java) ?: return emptyList()
+      launcher
+        .getActivityList(null, Process.myUserHandle())
+        .map { activity ->
+          val info = activity.applicationInfo
+          val packageName = info.packageName
+          packageName to info.loadLabel(context.packageManager).toString().ifBlank { packageName }
+        }
+        .filter { it.first != context.packageName }
+        .distinctBy { it.first }
+        .sortedBy { it.second.lowercase() }
+    } catch (_: RuntimeException) {
+      emptyList()
+    }
+
   override suspend fun createExtraUser(name: String): Result<SpaceItem> {
     val policy = dpm ?: return Result.failure(DomainException(DomainError.Unexpected("NO_DEVICE_POLICY")))
     val manager = userManager ?: return Result.failure(DomainException(DomainError.Unexpected("NO_USER_MANAGER")))
@@ -209,7 +232,11 @@ class AndroidSpaceGateway(
           admin,
           // The only moment the personal side can tell the new space anything: the affiliation id
           // (without which Android refuses to install existing packages into it) and its name.
-          AdminExtras.build(affiliationId = ensureAffiliationId(policy, admin), spaceName = name),
+          AdminExtras.build(
+            affiliationId = ensureAffiliationId(policy, admin),
+            spaceName = name,
+            phoneApps = phoneApps(),
+          ),
           // LEAVE_ALL_SYSTEM_APPS_ENABLED matters more than it looks: without it Android gives
           // the new user only the minimum it needs to run (dialer, contacts, messages, a file
           // browser), so a space created without it starts with almost nothing in it and no
@@ -269,8 +296,9 @@ class AndroidSpaceGateway(
       if (!existing.isNullOrBlank()) {
         existing
       } else {
-        val created = java.util.UUID.randomUUID()
-          .toString()
+        // Any opaque string works as long as both sides of the device agree on it, so a
+        // timestamp keeps this free of a chain of calls that reads worse than it is.
+        val created = "multispace-" + System.currentTimeMillis()
         policy.setAffiliationIds(admin, setOf(created))
         created
       }

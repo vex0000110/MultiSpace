@@ -35,6 +35,7 @@ fun SpaceConsoleScreen(
   busy: Boolean,
   error: DomainError?,
   onUseSpaceHome: () -> Unit,
+  onBringIn: (String) -> Unit,
   onRefresh: () -> Unit,
   onDismissError: () -> Unit,
 ) {
@@ -93,6 +94,28 @@ fun SpaceConsoleScreen(
               stringResource(R.string.space_console_apps_value, count)
             } ?: stringResource(R.string.space_console_apps_unknown),
         )
+
+        if (loaded.phoneApps.isNotEmpty()) {
+          SectionTitle(text = stringResource(R.string.space_console_bring_title))
+          Text(
+            text = stringResource(R.string.space_console_bring_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          loaded.phoneApps.forEach { app ->
+            InfoCard(
+              title = app.label,
+              body = app.packageName,
+              action = {
+                SecondaryAction(
+                  text = stringResource(R.string.space_console_action_bring),
+                  onClick = { onBringIn(app.packageName) },
+                  enabled = !busy,
+                )
+              },
+            )
+          }
+        }
 
         if (!loaded.isSpaceHome) {
           PrimaryAction(

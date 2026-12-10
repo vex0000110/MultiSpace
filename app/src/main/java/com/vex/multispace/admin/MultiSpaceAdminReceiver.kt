@@ -22,6 +22,7 @@ class MultiSpaceAdminReceiver : DeviceAdminReceiver() {
     ProfilePostProvisioner.runIdempotentSetup(
       context = context,
       profileName = AdminExtras.spaceName(intent) ?: context.getString(R.string.default_profile_name),
+      phoneApps = AdminExtras.phoneApps(intent),
     )
   }
 

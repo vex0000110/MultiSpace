@@ -88,6 +88,15 @@ interface SpaceConsoleGateway {
 
   /** Apps in this space, not counting this one. Null when the launcher could not be read. */
   suspend fun appCount(): Int?
+
+  /**
+   * Apps the phone had when this space was created that are not in this space yet. Read from what
+   * the personal side sent at creation, because that list cannot be obtained any other way.
+   */
+  suspend fun phoneAppsToBring(): List<PhoneApp>
+
+  /** Copies one of those apps into this space, leaving the copy on the phone alone. */
+  suspend fun bringIn(packageName: String): Result<Unit>
 }
 
 /** Reads permission state and opens the Settings screen for a special permission. */

@@ -45,6 +45,9 @@ class SpaceConsoleViewModel(
 
   fun useSpaceHome() = act { gateway.useSpaceHome() }
 
+  /** Brings one app from the phone into this space. */
+  fun bringIn(packageName: String) = act { gateway.bringIn(packageName) }
+
   fun clearError() {
     _error.value = null
   }
@@ -73,6 +76,7 @@ class SpaceConsoleViewModel(
         storeInstalled = gateway.isStoreInstalled(),
         isSpaceHome = gateway.isSpaceHome(),
         appCount = gateway.appCount(),
+        phoneApps = gateway.phoneAppsToBring(),
       )
   }
 }

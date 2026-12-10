@@ -17,6 +17,7 @@ import com.vex.multispace.bridge.BridgeContract
 import com.vex.multispace.domain.gateway.SpaceConsoleGateway
 import com.vex.multispace.domain.model.DomainError
 import com.vex.multispace.domain.model.DomainException
+import com.vex.multispace.domain.model.PhoneApp
 
 /**
  * The space side of the app: everything here runs inside a space, as the profile owner of that
@@ -108,6 +109,70 @@ class AndroidSpaceConsole(
     } catch (_: RuntimeException) {
       null
     }
+
+  override suspend fun phoneAppsToBring(): List<PhoneApp> =
+    try {
+      prefs
+        .getStringSet(ProfilePostProvisioner.KEY_PHONE_APPS, emptySet())
+        .orEmpty()
+        .mapNotNull { entry ->
+          val cut = entry.indexOf(ProfilePostProvisioner.PHONE_APP_SEPARATOR)
+          val packageName = if (cut < 0) entry else entry.substring(0, cut)
+          val label = if (cut < 0) packageName else entry.substring(cut + 1)
+          if (packageName.isBlank() || packageName == context.packageName || isInstalled(packageName)) {
+            null
+          } else {
+            PhoneApp(packageName = packageName, label = label.ifBlank { packageName })
+          }
+        }.sortedBy { it.label.lowercase() }
+    } catch (_: RuntimeException) {
+      emptyList()
+    }
+
+  override suspend fun bringIn(packageName: String): Result<Unit> {
+    val manager =
+      policy ?: return Result.failure(DomainException(DomainError.Unexpected("NO_DEVICE_POLICY")))
+    val admin = ProfilePostProvisioner.adminComponent(context)
+
+    // A system app is switched on for this user; an ordinary app is installed from the copy that
+    // is already on the device. Both act on this space's user only, which is why they run here and
+    // not on the personal side.
+    val enabledAsSystemApp =
+      try {
+        manager.enableSystemApp(admin, packageName)
+        true
+      } catch (_: IllegalArgumentException) {
+        false
+      } catch (_: SecurityException) {
+        return Result.failure(DomainException(DomainError.SecurityDenied))
+      } catch (_: RuntimeException) {
+        false
+      }
+    if (enabledAsSystemApp) return Result.success(Unit)
+
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+      return Result.failure(DomainException(DomainError.UnsupportedOnThisAndroid))
+    }
+    return try {
+      if (manager.installExistingPackage(admin, packageName)) {
+        Result.success(Unit)
+      } else {
+        Result.failure(DomainException(DomainError.CloneUnsupported))
+      }
+    } catch (_: SecurityException) {
+      // The one refusal with a reason the user can act on: a profile owner may copy an app into
+      // an affiliated user only.
+      Result.failure(
+        if (ProfilePostProvisioner.isAffiliatedUser(context)) {
+          DomainException(DomainError.SecurityDenied)
+        } else {
+          DomainException(DomainError.CloneNotAffiliated)
+        },
+      )
+    } catch (_: RuntimeException) {
+      Result.failure(DomainException(DomainError.Unexpected("BRING_IN_APP")))
+    }
+  }
 
   private fun isInstalled(packageName: String): Boolean =
     try {

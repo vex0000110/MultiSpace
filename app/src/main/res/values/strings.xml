@@ -345,6 +345,9 @@
     <string name="space_console_apps_unknown">The app list could not be read.</string>
     <string name="space_console_action_home">Make MultiSpace the home screen of this space</string>
     <string name="space_console_action_refresh">Read again</string>
+    <string name="space_console_bring_title">Apps from your phone</string>
+    <string name="space_console_bring_body">These were on your phone when this space was made. Bringing one in copies it into this space only; the copy on your phone is not touched.</string>
+    <string name="space_console_action_bring">Bring in</string>
     <string name="log_share">Send the log</string>
     <string name="log_share_subject">MultiSpace activity log</string>
 </resources>
