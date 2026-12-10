@@ -140,7 +140,6 @@ fun SpaceDetailScreen(
             FlowRow(
               modifier = Modifier.fillMaxWidth(),
               horizontalArrangement = Arrangement.spacedBy(4.dp),
-              verticalAlignment = Alignment.CenterVertically,
             ) {
               if (space.type == SpaceType.MANAGED_PROFILE) {
                 TextButton(onClick = { onPauseToggle(!space.isPaused) }) {

@@ -155,6 +155,7 @@
     <string name="support_profile_only">Managed profile only</string>
     <string name="support_out_of_reach">Not possible without root or system rights</string>
     <string name="space_home_title">This space</string>
+    <string name="space_home_loading">Reading the apps in this space…</string>
     <string name="space_home_empty">No apps in this space yet. Open MultiSpace to add some.</string>
     <string name="space_home_manage">Manage spaces</string>
     <string name="detail_isolation">Isolation settings</string>

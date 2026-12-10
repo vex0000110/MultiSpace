@@ -159,6 +159,7 @@
     <string name="support_profile_only">للملف الشخصي المُدار فقط</string>
     <string name="support_out_of_reach">غير ممكن من غير روت أو صلاحيات نظام</string>
     <string name="space_home_title">هذه المساحة</string>
+    <string name="space_home_loading">جارٍ قراءة تطبيقات المساحة…</string>
     <string name="space_home_empty">لا توجد تطبيقات في هذه المساحة بعد. افتح MultiSpace لإضافة تطبيقات.</string>
     <string name="space_home_manage">إدارة المساحات</string>
     <string name="detail_isolation">إعدادات العزل</string>

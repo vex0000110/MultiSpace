@@ -206,6 +206,7 @@ fun SpacesScreen(
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SpaceCard(
   space: SpaceItem,
@@ -275,7 +276,6 @@ private fun SpaceCard(
     FlowRow(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
       horizontalArrangement = Arrangement.spacedBy(0.dp),
-      verticalAlignment = Alignment.CenterVertically,
     ) {
       if (space.type == SpaceType.MANAGED_PROFILE) {
         TextButton(onClick = { onPauseToggle(!space.isPaused) }) {
