@@ -82,75 +82,95 @@ fun IsolationScreen(
       }
 
       for (control in IsolationControl.entries) {
-        val state = support(control)
-        // Two controls are one-shot actions rather than state: Android gives no way to read them
-        // back, so a switch would sit at off forever and claim the space is unprotected.
-        val isAction = control in ACTION_CONTROLS
-        val isSwitch = state == IsolationSupport.AVAILABLE && !isAction
         HorizontalDivider()
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-          Row(
-            modifier =
-              Modifier
-                .fillMaxWidth()
-                // The whole row is the control, so TalkBack reads one switch and a tap anywhere
-                // on the line works, instead of a switch a thumb has to find.
-                .then(
-                  if (isSwitch) {
-                    Modifier.toggleable(
-                      value = control in applied,
-                      role = Role.Switch,
-                      onValueChange = { checked ->
-                        if (control == IsolationControl.SUSPEND_PERSONAL_APPS) {
-                          onSuspendPersonal(checked)
-                        } else {
-                          onToggle(control, checked)
-                        }
-                      },
-                    )
+        IsolationRow(
+          control = control,
+          state = support(control),
+          applied = control in applied,
+          onToggle = onToggle,
+          onUseSpaceHome = onUseSpaceHome,
+          onApplyTimeZone = onApplyTimeZone,
+          onSuspendPersonal = onSuspendPersonal,
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun IsolationRow(
+  control: IsolationControl,
+  state: IsolationSupport,
+  applied: Boolean,
+  onToggle: (IsolationControl, Boolean) -> Unit,
+  onUseSpaceHome: () -> Unit,
+  onApplyTimeZone: () -> Unit,
+  onSuspendPersonal: (Boolean) -> Unit,
+) {
+  // Two controls are one-shot actions rather than state: Android gives no way to read them back,
+  // so a switch there would sit at off forever and claim the space is unprotected.
+  val isAction = control in ACTION_CONTROLS
+  val isSwitch = state == IsolationSupport.AVAILABLE && !isAction
+  Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(
+      modifier =
+        Modifier
+          .fillMaxWidth()
+          // The whole row is the control, so TalkBack reads one switch and a tap anywhere on the
+          // line works, instead of a switch a thumb has to find.
+          .then(
+            if (isSwitch) {
+              Modifier.toggleable(
+                value = applied,
+                role = Role.Switch,
+                onValueChange = { checked ->
+                  if (control == IsolationControl.SUSPEND_PERSONAL_APPS) {
+                    onSuspendPersonal(checked)
                   } else {
-                    Modifier
-                  },
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Text(
-              text = controlLabel(control),
-              style = MaterialTheme.typography.bodyLarge,
-              modifier = Modifier.weight(1f),
-            )
-            when {
-              state != IsolationSupport.AVAILABLE ->
-                Text(
-                  text = supportLabel(state),
-                  style = MaterialTheme.typography.bodySmall,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-              isAction ->
-                TextButton(
-                  onClick = {
-                    if (control == IsolationControl.SPACE_TIMEZONE) onApplyTimeZone() else onUseSpaceHome()
-                  },
-                ) { Text(actionLabel(control)) }
-              else ->
-                // Decorative: the row above carries the click and the semantics.
-                Switch(checked = control in applied, onCheckedChange = null)
-            }
-          }
+                    onToggle(control, checked)
+                  }
+                },
+              )
+            } else {
+              Modifier
+            },
+          ),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+        text = controlLabel(control),
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.weight(1f),
+      )
+      when {
+        state != IsolationSupport.AVAILABLE ->
           Text(
-            text = controlDescription(control),
+            text = supportLabel(state),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
-          if (isAction && control in applied) {
-            Text(
-              text = stringResource(R.string.iso_action_done),
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.primary,
-            )
-          }
-        }
+        isAction ->
+          TextButton(
+            onClick = {
+              if (control == IsolationControl.SPACE_TIMEZONE) onApplyTimeZone() else onUseSpaceHome()
+            },
+          ) { Text(actionLabel(control)) }
+        else ->
+          // Decorative: the row above carries the click and the semantics.
+          Switch(checked = applied, onCheckedChange = null)
       }
+    }
+    Text(
+      text = controlDescription(control),
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    if (isAction && applied) {
+      Text(
+        text = stringResource(R.string.iso_action_done),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.primary,
+      )
     }
   }
 }
