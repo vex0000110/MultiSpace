@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">MultiSpace</string>
     <string name="default_profile_name">Work</string>
     <string name="default_extra_space_name">Space %1$d</string>
@@ -165,7 +165,9 @@
     <string name="setup_refresh">Read again</string>
     <string name="setup_intro">Everything below is read from this phone right now, not from a fixed list. When Android does not report something, the screen says so instead of guessing.</string>
     <string name="setup_summary_title">What this phone can do right now</string>
-    <string name="setup_summary_line">%1$d of %2$d work now · %3$d need device owner · %4$d need a newer Android · %5$d need a work profile · %6$d are blocked by this phone</string>
+    <!-- A compact line of six counts, not a sentence: the numbers never change the labels, and
+         one plural set per count would say the same thing six times. -->
+    <string name="setup_summary_line" tools:ignore="PluralsCandidate">Working now: %1$d of %2$d · Needs device owner: %3$d · Needs a newer Android: %4$d · Needs a work profile: %5$d · Blocked by this phone: %6$d</string>
     <string name="setup_summary_none">Nothing works on this phone yet. The steps to give the app device owner are just below.</string>
     <string name="setup_section_device">This phone</string>
     <string name="setup_android">Android version</string>

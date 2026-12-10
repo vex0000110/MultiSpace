@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">MultiSpace</string>
     <string name="default_profile_name">العمل</string>
     <string name="default_extra_space_name">مساحة %1$d</string>
@@ -169,7 +169,8 @@
     <string name="setup_refresh">اقرأ من جديد</string>
     <string name="setup_intro">كل اللي تحت ده مقروء من الموبايل ده دلوقتي، مش من قايمة ثابتة. ولو أندرويد مابلغش عن حاجة، الشاشة بتقول كده بدل ما تخمّن.</string>
     <string name="setup_summary_title">الموبايل ده يقدر يعمل إيه دلوقتي</string>
-    <string name="setup_summary_line">%1$d من %2$d شغالين دلوقتي · %3$d محتاجين device owner · %4$d محتاجين أندرويد أحدث · %5$d محتاجين بروفايل عمل · %6$d مقفولين على الموبايل ده</string>
+    <!-- سطر مختصر فيه ست أرقام، مش جملة: الأرقام مش بتغيّر صيغة الكلام، فمش محتاج ست مجموعات جمع. -->
+    <string name="setup_summary_line" tools:ignore="PluralsCandidate">شغال دلوقتي: %1$d من %2$d · محتاج مالك الجهاز: %3$d · محتاج أندرويد أحدث: %4$d · محتاج بروفايل عمل: %5$d · مقفول على الموبايل ده: %6$d</string>
     <string name="setup_summary_none">مفيش حاجة شغالة على الموبايل ده لسه. خطوات إن التطبيق ياخد device owner تحت على طول.</string>
     <string name="setup_section_device">الموبايل ده</string>
     <string name="setup_android">نسخة أندرويد</string>

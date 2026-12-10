@@ -126,6 +126,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [24, 29, 31, 33, 34]
+    needs: release-signature
     steps:
       - uses: actions/checkout@v4
       - name: Set up JDK 21
@@ -141,6 +142,14 @@ jobs:
             | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # The instrumented tests run the debug build. This is the only job that launches the actual
+      # release APK, because a minified build that was never started is not a verified build.
+      - name: Download the release APK to launch on the emulator
+        if: matrix.api == 34
+        uses: actions/download-artifact@v4
+        with:
+          name: release-apk
+          path: release-apk
       - name: Run the instrumented tests on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -155,14 +164,8 @@ jobs:
             mkdir -p screenshots
             adb pull /sdcard/Download screenshots || true
             ls -l screenshots
-            # Cold start baseline on one version only: install, then three launches, framework timings.
-            if [ "${{ matrix.api }}" = "34" ]; then
-              adb install -r -t app/build/outputs/apk/debug/app-debug.apk
-              for i in 1 2 3; do
-                adb shell am force-stop com.vex.multispace; sleep 2
-                adb shell am start -W -n com.vex.multispace/.MainActivity | grep -E "LaunchState|TotalTime|WaitTime" || true
-              done
-            fi
+            # Cold-start baseline and the release-build launch check, on API 34 only.
+            bash scripts/emulator-extra.sh "${{ matrix.api }}"
       - name: Keep the screenshots and test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -170,6 +173,7 @@ jobs:
           name: emulator-screenshots-api${{ matrix.api }}
           path: |
             screenshots
+            release-frames
             app/build/reports/androidTests/connected
           if-no-files-found: warn
           retention-days: 30
