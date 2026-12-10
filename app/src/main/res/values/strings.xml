@@ -120,6 +120,7 @@
     <string name="error_profile_only">This works on the managed profile space only. An extra space is a separate Android user and takes Google from the phone itself.</string>
     <string name="error_clone_unsupported">Android will not copy this app into the space. Use the Play Store inside it instead.</string>
     <string name="error_clone_timeout">The copy was accepted but the app never appeared in the space.</string>
+    <string name="error_clone_not_affiliated">Android refused the copy: this space is not affiliated with the device owner of this phone, and a space that is not affiliated may not receive an app that way. That is a rule of the phone itself, not something the app can switch on.</string>
     <string name="error_android_too_old">This Android version does not support that. Update the phone to Android 9 or newer.</string>
     <string name="error_unexpected">Something went wrong. Nothing was changed.</string>
     <string name="isolation_title">Isolation</string>
@@ -329,4 +330,6 @@
     <string name="log_clear_title">Clear the log?</string>
     <string name="log_clear_body">Every line in the log is removed. Copy it first if you may need it.</string>
     <string name="log_refresh">Read again</string>
+    <string name="log_share">Send the log</string>
+    <string name="log_share_subject">MultiSpace activity log</string>
 </resources>

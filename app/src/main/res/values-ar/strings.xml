@@ -124,6 +124,7 @@
     <string name="error_profile_only">هذا يعمل على مساحة الملف الشخصي المُدار فقط. المساحة الإضافية مستخدم أندرويد منفصل وبتاخد جوجل من الهاتف نفسه.</string>
     <string name="error_clone_unsupported">أندرويد لن ينسخ هذا التطبيق إلى المساحة. استخدم متجر Play داخلها.</string>
     <string name="error_clone_timeout">تم قبول النسخ لكن التطبيق لم يظهر في المساحة.</string>
+    <string name="error_clone_not_affiliated">أندرويد رفض النسخ: المساحة دي مش تابعة لمالك الجهاز (Device Owner) على الموبايل ده، والمساحة اللي مش تابعة مينفعش تستقبل تطبيق بالطريقة دي. دي قاعدة من الموبايل نفسه، والتطبيق مش قادر يفعّلها.</string>
     <string name="error_android_too_old">إصدار أندرويد هذا لا يدعم ذلك. حدّث الهاتف إلى أندرويد 9 أو أحدث.</string>
     <string name="error_unexpected">حدث خطأ ولم يتم تغيير شيء.</string>
     <string name="isolation_title">العزل</string>
@@ -332,4 +333,6 @@
     <string name="log_clear_title">مسح السجل؟</string>
     <string name="log_clear_body">كل سطور السجل هتتشال. انسخه الأول لو ممكن تحتاجه.</string>
     <string name="log_refresh">اقرأ تاني</string>
+    <string name="log_share">ابعت السجل</string>
+    <string name="log_share_subject">سجل نشاط MultiSpace</string>
 </resources>

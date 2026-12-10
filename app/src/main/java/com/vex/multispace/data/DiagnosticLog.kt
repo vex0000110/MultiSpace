@@ -31,7 +31,14 @@ class DiagnosticLog(
     tag: String,
     detail: String,
   ) {
-    val entry = LogEntry(time = stamp.format(Date()), tag = tag, detail = detail)
+    // One entry is one line. A crash handler writes a stack trace through here, and a detail that
+    // carries newlines would otherwise read back as several entries with no time or tag.
+    val entry =
+      LogEntry(
+        time = stamp.format(Date()),
+        tag = tag,
+        detail = detail.replace("\r", "").replace("\n", " | "),
+      )
     synchronized(lock) {
       try {
         file.appendText(entry.line() + "\n")

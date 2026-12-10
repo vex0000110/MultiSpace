@@ -69,6 +69,12 @@ sealed interface DomainError {
   /** Android will not copy this app into the space without going through the store. */
   data object CloneUnsupported : DomainError
 
+  /**
+   * The profile owner is allowed to install an existing package only into an affiliated user, and
+   * this space is not affiliated with the device. A rule of the phone, not something to retry.
+   */
+  data object CloneNotAffiliated : DomainError
+
   /** The copy was accepted but the app never appeared in the space. */
   data object CloneTimedOut : DomainError
 

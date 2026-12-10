@@ -41,6 +41,17 @@ class DiagnosticLogTest {
   }
 
   @Test
+  fun aMultiLineDetailStaysOneEntry() {
+    val log = log()
+    log.record("CRASH", "IllegalStateException: boom\n\tat com.vex.Foo.bar(Foo.kt:1)\n\tat baz")
+    val entries = log.entries()
+    assertEquals(1, entries.size)
+    assertEquals("CRASH", entries[0].tag)
+    assertTrue(entries[0].detail.contains("at com.vex.Foo.bar"))
+    assertTrue(!entries[0].detail.contains("\n"))
+  }
+
+  @Test
   fun copyTextIsReadable() {
     val log = log()
     log.record("error", "Unexpected(code=NO_USER)")

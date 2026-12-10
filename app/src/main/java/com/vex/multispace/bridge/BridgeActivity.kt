@@ -282,6 +282,8 @@ class BridgeActivity : Activity() {
             reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_CLONE_UNSUPPORTED)
           CloneOutcome.REFUSED ->
             reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_SECURITY)
+          CloneOutcome.NOT_AFFILIATED ->
+            reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_CLONE_NOT_AFFILIATED)
         }
       }
 
@@ -333,7 +335,7 @@ class BridgeActivity : Activity() {
     return launchedFrom == packageName
   }
 
-  private enum class CloneOutcome { ACCEPTED, UNSUPPORTED, REFUSED }
+  private enum class CloneOutcome { ACCEPTED, UNSUPPORTED, REFUSED, NOT_AFFILIATED }
 
   @Suppress("DEPRECATION")
   private fun applyIsolation(
@@ -457,7 +459,10 @@ class BridgeActivity : Activity() {
           CloneOutcome.UNSUPPORTED
         }
       } catch (_: SecurityException) {
-        CloneOutcome.UNSUPPORTED
+        // The one refusal that has a reason the user can act on: a profile owner may install an
+        // existing package only into a user affiliated with the device (Android 9 and later).
+        // Reported as itself instead of as an app Android will not copy.
+        if (isAffiliated(policy)) CloneOutcome.REFUSED else CloneOutcome.NOT_AFFILIATED
       } catch (_: IllegalArgumentException) {
         CloneOutcome.UNSUPPORTED
       } catch (_: RuntimeException) {
@@ -466,6 +471,20 @@ class BridgeActivity : Activity() {
     }
 
     return CloneOutcome.UNSUPPORTED
+  }
+
+  /**
+   * Whether this user is affiliated with the device. Only an affiliated user may receive a package
+   * that a profile owner installs. Unknown counts as affiliated, so the failure is reported as a
+   * plain refusal rather than inventing a reason the phone did not give.
+   */
+  private fun isAffiliated(policy: DevicePolicyManager): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return true
+    return try {
+      policy.isAffiliatedUser()
+    } catch (_: RuntimeException) {
+      true
+    }
   }
 
   private fun readReplyMessenger(): Messenger? =

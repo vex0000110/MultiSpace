@@ -1,5 +1,9 @@
 package com.vex.multispace
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -16,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vex.multispace.admin.ProfilePostProvisioner
@@ -66,13 +71,16 @@ class MainActivity : ComponentActivity() {
     }
   }
 
-  /** A crash is written to the in-app log first, so the user can read and copy the reason. */
+  /** A crash is written to the in-app log first, so the user can read and send the reason. */
   private fun recordCrashes() {
     val previous = Thread.getDefaultUncaughtExceptionHandler()
     Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+      // The stack trace, not just the message: "IllegalStateException: no message" on its own says
+      // nothing about where it happened, and this is the only evidence a crash on his phone leaves.
+      val trace = android.util.Log.getStackTraceString(throwable).take(MAX_CRASH_CHARS)
       container.diagnosticLog.record(
         "CRASH",
-        "${throwable.javaClass.simpleName}: ${throwable.message ?: "no message"}",
+        "${throwable.javaClass.simpleName}: ${throwable.message ?: "no message"} $trace",
       )
       previous?.uncaughtException(thread, throwable)
     }
@@ -83,6 +91,9 @@ class MainActivity : ComponentActivity() {
     super.onDestroy()
   }
 }
+
+/** A crash handler writes to disk before the process dies; it must not write without a bound. */
+private const val MAX_CRASH_CHARS = 4000
 
 private const val ROUTE_SPACES = "spaces"
 private const val ROUTE_CREATE = "create"
@@ -111,6 +122,33 @@ private fun MultiSpaceApp(container: AppContainer) {
   val spacesState by spacesVm.state.collectAsStateWithLifecycle()
   val spacesError by spacesVm.error.collectAsStateWithLifecycle()
   RecordError(container.diagnosticLog, spacesError)
+
+  // The phone changes spaces without this app: quiet mode from the system launcher, a space
+  // removed from Settings, a profile provisioned somewhere else. Those arrive as broadcasts, so
+  // the list follows the phone instead of waiting for the next screen to be opened.
+  DisposableEffect(context, spacesVm) {
+    val receiver =
+      object : BroadcastReceiver() {
+        override fun onReceive(
+          broadcastContext: Context?,
+          broadcastIntent: Intent?,
+        ) {
+          spacesVm.refresh()
+        }
+      }
+    val filter =
+      IntentFilter().apply {
+        addAction(Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
+        addAction(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
+        addAction(Intent.ACTION_MANAGED_PROFILE_ADDED)
+        addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED)
+        addAction(Intent.ACTION_USER_ADDED)
+        addAction(Intent.ACTION_USER_REMOVED)
+      }
+    // Every one of these is a protected system broadcast, so nothing but the system can send it.
+    ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+    onDispose { context.unregisterReceiver(receiver) }
+  }
 
   var route by rememberSaveable { mutableStateOf(ROUTE_SPACES) }
   var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -188,6 +226,7 @@ private fun MultiSpaceApp(container: AppContainer) {
         onRefresh = { logsVm.refresh() },
         onClear = { logsVm.clear() },
         onCopy = { logsVm.asText() },
+        onShare = { logsVm.asText() },
         onBack = { route = ROUTE_SETUP },
       )
     }

@@ -28,6 +28,7 @@ class ErrorCopyTest {
       DomainError.UnsupportedOnThisAndroid,
       DomainError.CloneUnsupported,
       DomainError.CloneTimedOut,
+      DomainError.CloneNotAffiliated,
       DomainError.ProfileOnly,
       DomainError.Unexpected("NO_USER_MANAGER"),
     )

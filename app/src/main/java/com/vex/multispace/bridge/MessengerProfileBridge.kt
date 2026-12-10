@@ -167,6 +167,7 @@ class MessengerProfileBridge(
       BridgeContract.ERR_INVALID_ARGS -> DomainError.InvalidName("bridge")
       BridgeContract.ERR_PLAY_STORE_UNAVAILABLE -> DomainError.PlayStoreUnavailable
       BridgeContract.ERR_CLONE_UNSUPPORTED -> DomainError.CloneUnsupported
+      BridgeContract.ERR_CLONE_NOT_AFFILIATED -> DomainError.CloneNotAffiliated
       BridgeContract.ERR_NO_ACCOUNT_SCREEN -> DomainError.PlayStoreUnavailable
       BridgeContract.ERR_UNSUPPORTED_CONTROL -> DomainError.UnsupportedOnThisAndroid
       else -> DomainError.Unexpected(code ?: "BRIDGE_ERROR")

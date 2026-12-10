@@ -98,6 +98,12 @@ fun errorCopyOf(error: DomainError): ErrorCopy =
         R.string.error_clone_timeout,
         R.string.err_next_retry_clone,
       )
+    DomainError.CloneNotAffiliated ->
+      ErrorCopy(
+        R.string.err_title_clone,
+        R.string.error_clone_not_affiliated,
+        R.string.err_next_play_in_space,
+      )
     DomainError.ProfileOnly ->
       ErrorCopy(
         R.string.err_title_profile_only,

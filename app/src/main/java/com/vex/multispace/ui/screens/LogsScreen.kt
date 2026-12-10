@@ -1,9 +1,10 @@
 package com.vex.multispace.ui.screens
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -30,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -84,9 +86,11 @@ fun LogsScreen(
   onRefresh: () -> Unit,
   onClear: () -> Unit,
   onCopy: () -> String,
+  onShare: () -> String,
   onBack: () -> Unit,
 ) {
   val clipboard = LocalClipboardManager.current
+  val context = LocalContext.current
   var copied by remember { mutableStateOf(false) }
   var confirmingClear by remember { mutableStateOf(false) }
 
@@ -121,7 +125,10 @@ fun LogsScreen(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(vertical = 8.dp),
       )
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
         TextButton(
           onClick = {
             clipboard.setText(AnnotatedString(onCopy()))
@@ -131,6 +138,17 @@ fun LogsScreen(
           Text(if (copied) stringResource(R.string.log_copied) else stringResource(R.string.log_copy))
         }
         TextButton(onClick = { confirmingClear = true }) { Text(stringResource(R.string.log_clear)) }
+        TextButton(
+          onClick = {
+            val send =
+              Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.log_share_subject))
+                putExtra(Intent.EXTRA_TEXT, onShare())
+              }
+            context.startActivity(Intent.createChooser(send, context.getString(R.string.log_share)))
+          },
+        ) { Text(stringResource(R.string.log_share)) }
       }
       if (entries.isEmpty()) {
         Text(

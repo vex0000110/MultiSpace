@@ -26,6 +26,9 @@ object BridgeContract {
   const val ERR_INVALID_ARGS = "INVALID_ARGS"
   const val ERR_PLAY_STORE_UNAVAILABLE = "PLAY_STORE_UNAVAILABLE"
   const val ERR_CLONE_UNSUPPORTED = "CLONE_UNSUPPORTED"
+
+  /** The profile owner is allowed to install existing packages only into an affiliated user. */
+  const val ERR_CLONE_NOT_AFFILIATED = "CLONE_NOT_AFFILIATED"
   const val ERR_NO_ACCOUNT_SCREEN = "NO_ACCOUNT_SCREEN"
   const val ERR_UNSUPPORTED_CONTROL = "UNSUPPORTED_CONTROL"
 
