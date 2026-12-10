@@ -11,6 +11,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vex.multispace.R
@@ -92,7 +93,7 @@ fun SpaceConsoleScreen(
           title = stringResource(R.string.space_console_apps_title),
           body =
             loaded.appCount?.let { count ->
-              stringResource(R.string.space_console_apps_value, count)
+              pluralStringResource(R.plurals.space_console_apps_value, count, count)
             } ?: stringResource(R.string.space_console_apps_unknown),
         )
 

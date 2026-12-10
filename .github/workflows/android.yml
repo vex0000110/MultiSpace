@@ -155,10 +155,11 @@ jobs:
         with:
           api-level: ${{ matrix.api }}
           # Android 7 has no google_apis x86_64 image, so it runs the plain AOSP x86 one. Android 13
-          # has timed out booting the standard image three times in a row, so it uses the lighter
-          # automated-test-device image, which is built for exactly this job.
-          target: ${{ matrix.api == 24 && 'default' || (matrix.api == 33 && 'google_apis_atd' || 'google_apis') }}
+          # (33) timed out booting the google_apis image three times running, and there is no
+          # automated-test-device image for 33 at all, so it runs the lighter AOSP image too.
+          target: ${{ (matrix.api == 24 || matrix.api == 33) && 'default' || 'google_apis' }}
           arch: ${{ matrix.api == 24 && 'x86' || 'x86_64' }}
+          emulator-boot-timeout: 1200
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |

@@ -346,7 +346,13 @@
     <string name="space_console_home_on">MultiSpace هي الشاشة الرئيسية للمساحة دي.</string>
     <string name="space_console_home_off">المساحة دي بتستخدم شاشة الموبايل نفسها.</string>
     <string name="space_console_apps_title">تطبيقات المساحة دي</string>
-    <string name="space_console_apps_value">%1$d تطبيق</string>
+    <plurals name="space_console_apps_value">
+        <item quantity="one">%1$d تطبيق</item>
+        <item quantity="two">%1$d تطبيقان</item>
+        <item quantity="few">%1$d تطبيقات</item>
+        <item quantity="many">%1$d تطبيقًا</item>
+        <item quantity="other">%1$d تطبيق</item>
+    </plurals>
     <string name="space_console_apps_unknown">مقدرناش نقرأ قائمة التطبيقات.</string>
     <string name="space_console_action_home">خلّي MultiSpace شاشة المساحة دي</string>
     <string name="space_console_action_refresh">اقرأ تاني</string>

@@ -343,7 +343,10 @@
     <string name="space_console_home_on">MultiSpace is the home screen of this space.</string>
     <string name="space_console_home_off">This space uses the home screen of the phone itself.</string>
     <string name="space_console_apps_title">Apps in this space</string>
-    <string name="space_console_apps_value">%1$d apps</string>
+    <plurals name="space_console_apps_value">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
     <string name="space_console_apps_unknown">The app list could not be read.</string>
     <string name="space_console_action_home">Make MultiSpace the home screen of this space</string>
     <string name="space_console_action_refresh">Read again</string>
