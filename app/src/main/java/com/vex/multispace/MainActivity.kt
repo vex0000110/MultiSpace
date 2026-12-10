@@ -41,6 +41,7 @@ import com.vex.multispace.ui.screens.PermissionsScreen
 import com.vex.multispace.ui.screens.PermissionsViewModel
 import com.vex.multispace.ui.screens.SelfCheckScreen
 import com.vex.multispace.ui.screens.SelfCheckViewModel
+import com.vex.multispace.ui.screens.SetupActions
 import com.vex.multispace.ui.screens.SetupScreen
 import com.vex.multispace.ui.screens.SetupViewModel
 import com.vex.multispace.ui.screens.SpaceConsoleScreen
@@ -312,13 +313,16 @@ private fun MultiSpaceApp(container: AppContainer) {
         apkUrl = apkUrl,
         qrPayload = qrPayload,
         error = setupError,
-        onApkUrlChange = { setupVm.setApkUrl(it) },
-        onRefresh = { setupVm.refresh() },
-        onDismissError = { setupVm.clearError() },
-        onOpenPermissions = { route = ROUTE_PERMISSIONS },
-        onOpenLogs = { route = ROUTE_LOGS },
-        onOpenSelfCheck = { route = ROUTE_SELF_CHECK },
-        onBack = { route = ROUTE_SPACES },
+        actions =
+          SetupActions(
+            onApkUrlChange = { setupVm.setApkUrl(it) },
+            onRefresh = { setupVm.refresh() },
+            onDismissError = { setupVm.clearError() },
+            onOpenPermissions = { route = ROUTE_PERMISSIONS },
+            onOpenLogs = { route = ROUTE_LOGS },
+            onOpenSelfCheck = { route = ROUTE_SELF_CHECK },
+            onBack = { route = ROUTE_SPACES },
+          ),
       )
     }
 

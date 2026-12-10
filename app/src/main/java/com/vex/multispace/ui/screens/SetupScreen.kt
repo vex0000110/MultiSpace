@@ -52,6 +52,17 @@ import com.vex.multispace.ui.components.SectionTitle
 import com.vex.multispace.ui.components.breakableIdentifier
 import com.vex.multispace.ui.components.domainErrorText
 
+/** Everything the setup screen can ask for, grouped so the signature stays readable. */
+data class SetupActions(
+  val onApkUrlChange: (String) -> Unit,
+  val onRefresh: () -> Unit,
+  val onDismissError: () -> Unit,
+  val onOpenPermissions: () -> Unit,
+  val onOpenLogs: () -> Unit,
+  val onOpenSelfCheck: () -> Unit,
+  val onBack: () -> Unit,
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SetupScreen(
@@ -61,20 +72,14 @@ fun SetupScreen(
   apkUrl: String,
   qrPayload: String?,
   error: DomainError?,
-  onApkUrlChange: (String) -> Unit,
-  onRefresh: () -> Unit,
-  onDismissError: () -> Unit,
-  onOpenPermissions: () -> Unit,
-  onOpenLogs: () -> Unit,
-  onOpenSelfCheck: () -> Unit,
-  onBack: () -> Unit,
+  actions: SetupActions,
 ) {
   Scaffold(
     topBar = {
       TopAppBar(
         title = { Text(stringResource(R.string.setup_title)) },
         navigationIcon = {
-          IconButton(onClick = onBack) {
+          IconButton(onClick = actions.onBack) {
             Icon(
               Icons.AutoMirrored.Filled.ArrowBack,
               contentDescription = stringResource(R.string.action_back),
@@ -82,7 +87,7 @@ fun SetupScreen(
           }
         },
         actions = {
-          TextButton(onClick = onRefresh) {
+          TextButton(onClick = actions.onRefresh) {
             Text(stringResource(R.string.setup_refresh))
           }
         },
@@ -105,20 +110,20 @@ fun SetupScreen(
       )
       if (error != null) {
         ErrorBanner(text = domainErrorText(error))
-        TextButton(onClick = onDismissError) { Text(stringResource(R.string.action_dismiss)) }
+        TextButton(onClick = actions.onDismissError) { Text(stringResource(R.string.action_dismiss)) }
       }
 
       SecondaryAction(
         text = stringResource(R.string.perms_open),
-        onClick = onOpenPermissions,
+        onClick = actions.onOpenPermissions,
       )
       SecondaryAction(
         text = stringResource(R.string.log_open),
-        onClick = onOpenLogs,
+        onClick = actions.onOpenLogs,
       )
       SecondaryAction(
         text = stringResource(R.string.self_check_title),
-        onClick = onOpenSelfCheck,
+        onClick = actions.onOpenSelfCheck,
       )
 
       if (setup != null) {
@@ -130,7 +135,7 @@ fun SetupScreen(
           setup = setup,
           apkUrl = apkUrl,
           qrPayload = qrPayload,
-          onApkUrlChange = onApkUrlChange,
+          onApkUrlChange = actions.onApkUrlChange,
         )
         UserFacts(setup)
         StoreFacts(setup)

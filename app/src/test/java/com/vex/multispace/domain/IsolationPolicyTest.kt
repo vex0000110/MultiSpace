@@ -1,5 +1,7 @@
 package com.vex.multispace.domain
 
+import com.vex.multispace.domain.model.CrossProfileAccess
+import com.vex.multispace.domain.model.CrossProfileAccessPolicy
 import com.vex.multispace.domain.model.IsolationControl
 import com.vex.multispace.domain.model.IsolationPolicy
 import com.vex.multispace.domain.model.IsolationSupport
@@ -142,5 +144,33 @@ class IsolationPolicyTest {
         isDeviceOwner = true,
       )
     assertTrue(secondary.none { it == IsolationControl.SCREEN_CAPTURE })
+  }
+
+  @Test
+  fun `below 14 a cross-profile switch is still the boolean flag`() {
+    for (sdk in listOf(24, 28, 33)) {
+      assertEquals(
+        CrossProfileAccess.LEGACY_FLAG,
+        CrossProfileAccessPolicy.mode(enabled = true, sdkInt = sdk),
+      )
+      assertEquals(
+        CrossProfileAccess.LEGACY_FLAG,
+        CrossProfileAccessPolicy.mode(enabled = false, sdkInt = sdk),
+      )
+    }
+  }
+
+  @Test
+  fun `from 14 isolation is an allowlist that names no package`() {
+    for (sdk in listOf(34, 35, 36)) {
+      assertEquals(
+        CrossProfileAccess.PACKAGE_ALLOWLIST,
+        CrossProfileAccessPolicy.mode(enabled = true, sdkInt = sdk),
+      )
+      assertEquals(
+        CrossProfileAccess.PACKAGE_BLOCKLIST,
+        CrossProfileAccessPolicy.mode(enabled = false, sdkInt = sdk),
+      )
+    }
   }
 }

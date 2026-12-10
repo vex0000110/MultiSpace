@@ -130,3 +130,33 @@ object IsolationPolicy {
       support(it, spaceType, sdkInt, isDeviceOwner) == IsolationSupport.AVAILABLE
     }
 }
+
+/**
+ * How one cross-profile switch has to be spelled on this Android version.
+ *
+ * Android 14 replaced the boolean switch with a package policy, so "nobody may read this space's
+ * contacts" is no longer a flag: it is an allowlist with no packages in it, which also keeps the
+ * phone's own dialer and contacts app out. Below 14 the deprecated boolean is the only thing the
+ * platform understands.
+ */
+enum class CrossProfileAccess {
+  LEGACY_FLAG,
+  PACKAGE_ALLOWLIST,
+  PACKAGE_BLOCKLIST,
+}
+
+object CrossProfileAccessPolicy {
+  /** Android 14, where the boolean switches gave way to a package policy. */
+  const val PACKAGE_POLICY_SDK = 34
+
+  /**
+   * Isolation on denies every package on the personal side; isolation off allows every one, which
+   * the platform spells as a blocklist that blocks nobody.
+   */
+  fun mode(enabled: Boolean, sdkInt: Int): CrossProfileAccess =
+    when {
+      sdkInt < PACKAGE_POLICY_SDK -> CrossProfileAccess.LEGACY_FLAG
+      enabled -> CrossProfileAccess.PACKAGE_ALLOWLIST
+      else -> CrossProfileAccess.PACKAGE_BLOCKLIST
+    }
+}

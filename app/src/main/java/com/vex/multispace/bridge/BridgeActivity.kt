@@ -2,6 +2,7 @@ package com.vex.multispace.bridge
 
 import android.app.Activity
 import android.app.admin.DevicePolicyManager
+import android.app.admin.PackagePolicy
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
@@ -16,8 +17,11 @@ import android.os.Messenger
 import android.os.Process
 import android.os.RemoteException
 import android.os.UserManager
+import androidx.annotation.RequiresApi
 import androidx.core.net.toUri
 import com.vex.multispace.admin.ProfilePostProvisioner
+import com.vex.multispace.domain.model.CrossProfileAccess
+import com.vex.multispace.domain.model.CrossProfileAccessPolicy
 
 /**
  * Lives inside the managed profile. It is disabled in the primary profile by the manifest,
@@ -337,6 +341,18 @@ class BridgeActivity : Activity() {
 
   private enum class CloneOutcome { ACCEPTED, UNSUPPORTED, REFUSED, NOT_AFFILIATED }
 
+  /**
+   * The package policy that carries one cross-profile switch on Android 14 and later. Isolation on
+   * is an allowlist that names no package, so the phone's own dialer and contacts are shut out
+   * too; isolation off is a blocklist that blocks nobody.
+   */
+  @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+  private fun crossProfilePackagePolicy(enabled: Boolean): PackagePolicy =
+    when (CrossProfileAccessPolicy.mode(enabled, Build.VERSION_CODES.UPSIDE_DOWN_CAKE)) {
+      CrossProfileAccess.PACKAGE_BLOCKLIST -> PackagePolicy(PackagePolicy.PACKAGE_POLICY_BLOCKLIST)
+      else -> PackagePolicy(PackagePolicy.PACKAGE_POLICY_ALLOWLIST)
+    }
+
   @Suppress("DEPRECATION")
   private fun applyIsolation(
     policy: DevicePolicyManager,
@@ -347,8 +363,18 @@ class BridgeActivity : Activity() {
     return try {
       when (control) {
         "SCREEN_CAPTURE" -> policy.setScreenCaptureDisabled(admin, enabled)
-        "CONTACT_SEARCH" -> policy.setCrossProfileContactsSearchDisabled(admin, enabled)
-        "CALLER_ID" -> policy.setCrossProfileCallerIdDisabled(admin, enabled)
+        "CONTACT_SEARCH" ->
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            policy.setManagedProfileContactsAccessPolicy(crossProfilePackagePolicy(enabled))
+          } else {
+            policy.setCrossProfileContactsSearchDisabled(admin, enabled)
+          }
+        "CALLER_ID" ->
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            policy.setManagedProfileCallerIdAccessPolicy(crossProfilePackagePolicy(enabled))
+          } else {
+            policy.setCrossProfileCallerIdDisabled(admin, enabled)
+          }
         "BLUETOOTH_CONTACTS" -> policy.setBluetoothContactSharingDisabled(admin, enabled)
         "PROFILE_LOCK" -> setProfileLock(policy, admin, enabled)
         "UNKNOWN_SOURCES_INSTALLS" -> {
