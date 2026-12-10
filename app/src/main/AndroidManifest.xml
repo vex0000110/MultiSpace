@@ -86,8 +86,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Declared disabled on purpose. A home screen is a system-wide choice: with this
+             enabled in every copy, installing the app adds a second home screen to the personal
+             side and Android may offer it as the default launcher. Only the copy that runs inside
+             a space turns it on (ProfilePostProvisioner.runIdempotentSetup). -->
         <activity
             android:name="com.vex.multispace.SpaceHomeActivity"
+            android:enabled="false"
             android:exported="true"
             android:label="@string/space_home_title"
             android:theme="@style/Theme.MultiSpace">

@@ -200,6 +200,14 @@ class BridgeActivity : Activity() {
                 addCategory(Intent.CATEGORY_HOME)
                 addCategory(Intent.CATEGORY_DEFAULT)
               }
+            // The home screen ships disabled so the personal copy never offers itself as a
+            // launcher. Pointing the space at it only works with the component switched on, so
+            // the state is set here rather than assumed from an earlier setup pass.
+            ProfilePostProvisioner.setComponentEnabled(
+              this,
+              com.vex.multispace.SpaceHomeActivity::class.java,
+              enabled = true,
+            )
             policy.clearPackagePersistentPreferredActivities(admin, packageName)
             policy.addPersistentPreferredActivity(
               admin,

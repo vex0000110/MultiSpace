@@ -54,8 +54,8 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     container = AppContainer(this)
     container.activityHost.attach(this)
-    // The primary copy must never be able to answer a bridge call.
-    ProfilePostProvisioner.ensureBridgeClosedInPrimary(this)
+    // The primary copy must never answer a bridge call or offer itself as a launcher.
+    ProfilePostProvisioner.ensurePersonalCopyHasNoSpaceEntryPoints(this)
 
     recordCrashes()
 

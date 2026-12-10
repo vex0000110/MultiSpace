@@ -7,25 +7,38 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import com.vex.multispace.R
+import com.vex.multispace.SpaceHomeActivity
 import com.vex.multispace.bridge.BridgeActivity
 import com.vex.multispace.bridge.BridgeContract
 
 object ProfilePostProvisioner {
   fun adminComponent(context: Context): ComponentName = ComponentName(context, MultiSpaceAdminReceiver::class.java)
 
-  /** Called by the primary copy on every launch: its bridge must stay closed. */
-  fun ensureBridgeClosedInPrimary(context: Context) {
+  /**
+   * Called by the primary copy on every launch: it must not carry the entry points that only make
+   * sense inside a space. The bridge would answer commands meant for a space, and the home screen
+   * would offer this app to the system as a launcher.
+   */
+  fun ensurePersonalCopyHasNoSpaceEntryPoints(context: Context) {
     val policy = context.getSystemService(DevicePolicyManager::class.java) ?: return
     if (policy.isProfileOwnerApp(context.packageName)) return
     setBridgeEnabled(context, enabled = false)
+    setComponentEnabled(context, SpaceHomeActivity::class.java, enabled = false)
   }
 
   /** Turns the bridge on or off and answers with the state Android ended up in. */
   fun setBridgeEnabled(
     context: Context,
     enabled: Boolean,
+  ): Boolean = setComponentEnabled(context, BridgeActivity::class.java, enabled)
+
+  /** Turns one of this app's components on or off and answers with the state Android reports. */
+  fun setComponentEnabled(
+    context: Context,
+    componentClass: Class<*>,
+    enabled: Boolean,
   ): Boolean {
-    val component = ComponentName(context, BridgeActivity::class.java)
+    val component = ComponentName(context, componentClass)
     try {
       context.packageManager.setComponentEnabledSetting(
         component,
@@ -39,18 +52,24 @@ object ProfilePostProvisioner {
     } catch (_: RuntimeException) {
       return false
     }
-    return isBridgeEnabled(context)
+    return isComponentEnabled(context, componentClass)
   }
 
-  /** The state Android reports for the bridge, not the state this app asked for. */
-  fun isBridgeEnabled(context: Context): Boolean =
+  /** The state Android reports for a component, not the state this app asked for. */
+  fun isComponentEnabled(
+    context: Context,
+    componentClass: Class<*>,
+  ): Boolean =
     try {
-      val component = ComponentName(context, BridgeActivity::class.java)
+      val component = ComponentName(context, componentClass)
       context.packageManager.getComponentEnabledSetting(component) ==
         PackageManager.COMPONENT_ENABLED_STATE_ENABLED
     } catch (_: RuntimeException) {
       false
     }
+
+  /** The state Android reports for the bridge, not the state this app asked for. */
+  fun isBridgeEnabled(context: Context): Boolean = isComponentEnabled(context, BridgeActivity::class.java)
 
   /** Runs inside the managed profile. Safe to call more than once. */
   fun runIdempotentSetup(
@@ -68,6 +87,10 @@ object ProfilePostProvisioner {
     // Every step below is useless without this one: a closed bridge means the primary copy can
     // never reach the profile, so the failure is reported instead of being buried under the rest.
     if (!setBridgeEnabled(context, enabled = true)) return false
+
+    // The space's own home screen. Declared disabled so that the personal copy never offers the
+    // app as a launcher; switched on here, where a copy is known to run inside a space.
+    setComponentEnabled(context, SpaceHomeActivity::class.java, enabled = true)
 
     try {
       policy.setProfileName(admin, name)
