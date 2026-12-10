@@ -259,12 +259,6 @@ class AndroidSpaceGateway(
   }
 
   /**
-   * The affiliation id shared with the spaces this app creates. A space that is not affiliated
-   * may not receive a package that already exists on the phone, so the id is created once on the
-   * personal side and handed to every space at creation.
-   */
-
-  /**
    * Maps the user-operation failure to plain language. UserOperationException only exists
    * from Android 9, so the cast is guarded and older versions fall back to a generic code.
    */
