@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vex.multispace.R
 import com.vex.multispace.domain.model.DomainError
+import com.vex.multispace.domain.model.PhoneApp
 import com.vex.multispace.domain.model.SpaceConsoleState
 import com.vex.multispace.ui.components.ErrorBanner
 import com.vex.multispace.ui.components.InfoCard
@@ -95,27 +96,7 @@ fun SpaceConsoleScreen(
             } ?: stringResource(R.string.space_console_apps_unknown),
         )
 
-        if (loaded.phoneApps.isNotEmpty()) {
-          SectionTitle(text = stringResource(R.string.space_console_bring_title))
-          Text(
-            text = stringResource(R.string.space_console_bring_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-          loaded.phoneApps.forEach { app ->
-            InfoCard(
-              title = app.label,
-              body = app.packageName,
-              action = {
-                SecondaryAction(
-                  text = stringResource(R.string.space_console_action_bring),
-                  onClick = { onBringIn(app.packageName) },
-                  enabled = !busy,
-                )
-              },
-            )
-          }
-        }
+        PhoneAppsSection(phoneApps = loaded.phoneApps, busy = busy, onBringIn = onBringIn)
 
         if (!loaded.isSpaceHome) {
           PrimaryAction(
@@ -131,5 +112,34 @@ fun SpaceConsoleScreen(
         )
       }
     }
+  }
+}
+
+/** The apps the phone had that this space does not, each with the one action that brings it in. */
+@Composable
+private fun PhoneAppsSection(
+  phoneApps: List<PhoneApp>,
+  busy: Boolean,
+  onBringIn: (String) -> Unit,
+) {
+  if (phoneApps.isEmpty()) return
+  SectionTitle(text = stringResource(R.string.space_console_bring_title))
+  Text(
+    text = stringResource(R.string.space_console_bring_body),
+    style = MaterialTheme.typography.bodyMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+  )
+  phoneApps.forEach { app ->
+    InfoCard(
+      title = app.label,
+      body = app.packageName,
+      action = {
+        SecondaryAction(
+          text = stringResource(R.string.space_console_action_bring),
+          onClick = { onBringIn(app.packageName) },
+          enabled = !busy,
+        )
+      },
+    )
   }
 }

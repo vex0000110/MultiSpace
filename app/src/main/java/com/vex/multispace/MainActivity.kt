@@ -123,7 +123,7 @@ private fun SpaceConsole(container: AppContainer) {
     busy = consoleBusy,
     error = consoleError,
     onUseSpaceHome = { consoleVm.useSpaceHome() },
-    onBringIn = { packageName -> consoleVm.bringIn(packageName) },
+    onBringIn = consoleVm::bringIn,
     onRefresh = { consoleVm.refresh() },
     onDismissError = { consoleVm.clearError() },
   )

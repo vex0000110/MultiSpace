@@ -3,7 +3,6 @@ package com.vex.multispace.data
 import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Process
@@ -195,32 +194,6 @@ class AndroidSpaceGateway(
     return Result.success(items)
   }
 
-  /**
-   * The apps the phone shows in its launcher, package and label. This is the list a new space is
-   * offered, and it has to be read here: once the space exists, the personal side can no longer
-   * hand anything to it.
-   */
-  private fun phoneApps(): List<Pair<String, String>> =
-    try {
-      val launcher = context.getSystemService(LauncherApps::class.java)
-      if (launcher == null) {
-        emptyList()
-      } else {
-        val apps = mutableListOf<Pair<String, String>>()
-        for (activity in launcher.getActivityList(null, Process.myUserHandle())) {
-          val info = activity.applicationInfo
-          val packageName = info.packageName
-          val seen = apps.any { it.first == packageName }
-          if (packageName == context.packageName || seen) continue
-          val raw = info.loadLabel(context.packageManager).toString()
-          apps.add(packageName to raw.ifBlank { packageName })
-        }
-        apps.sortedBy { it.second.lowercase() }
-      }
-    } catch (_: RuntimeException) {
-      emptyList()
-    }
-
   override suspend fun createExtraUser(name: String): Result<SpaceItem> {
     val policy = dpm ?: return Result.failure(DomainException(DomainError.Unexpected("NO_DEVICE_POLICY")))
     val manager = userManager ?: return Result.failure(DomainException(DomainError.Unexpected("NO_USER_MANAGER")))
@@ -239,7 +212,7 @@ class AndroidSpaceGateway(
           AdminExtras.build(
             affiliationId = ensureAffiliationId(policy, admin),
             spaceName = name,
-            phoneApps = phoneApps(),
+            phoneApps = PhoneAppList.read(context),
           ),
           // LEAVE_ALL_SYSTEM_APPS_ENABLED matters more than it looks: without it Android gives
           // the new user only the minimum it needs to run (dialer, contacts, messages, a file

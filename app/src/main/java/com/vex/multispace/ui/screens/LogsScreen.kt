@@ -126,68 +126,24 @@ fun LogsScreen(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(vertical = 8.dp),
       )
-      FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        TextButton(
-          onClick = {
-            clipboard.setText(AnnotatedString(onCopy()))
-            copied = true
-          },
-        ) {
-          Text(if (copied) stringResource(R.string.log_copied) else stringResource(R.string.log_copy))
-        }
-        TextButton(onClick = { confirmingClear = true }) { Text(stringResource(R.string.log_clear)) }
-        TextButton(
-          onClick = {
-            val send =
-              Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.log_share_subject))
-                putExtra(Intent.EXTRA_TEXT, onShare())
-              }
-            context.startActivity(Intent.createChooser(send, context.getString(R.string.log_share)))
-          },
-        ) { Text(stringResource(R.string.log_share)) }
-      }
-      if (entries.isEmpty()) {
-        Text(
-          text = stringResource(R.string.log_empty),
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.padding(top = 16.dp),
-        )
-      } else {
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
-          items(entries) { entry ->
-            HorizontalDivider()
-            Column(
-              modifier =
-                Modifier
-                  .fillMaxWidth()
-                  .padding(vertical = 6.dp),
-            ) {
-              Text(
-                text = "${entry.time}  ${entry.tag}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-              )
-              Text(
-                text = entry.detail.breakableIdentifier(),
-                style = MaterialTheme.typography.bodySmall,
-                fontFamily = FontFamily.Monospace,
-                modifier =
-                  Modifier
-                    .fillMaxWidth()
-                    .background(
-                      MaterialTheme.colorScheme.surfaceVariant,
-                      RoundedCornerShape(6.dp),
-                    ).padding(8.dp),
-              )
+      LogsActionsRow(
+        copied = copied,
+        onCopy = {
+          clipboard.setText(AnnotatedString(onCopy()))
+          copied = true
+        },
+        onClearRequest = { confirmingClear = true },
+        onShare = {
+          val send =
+            Intent(Intent.ACTION_SEND).apply {
+              type = "text/plain"
+              putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.log_share_subject))
+              putExtra(Intent.EXTRA_TEXT, onShare())
             }
-          }
-        }
+          context.startActivity(Intent.createChooser(send, context.getString(R.string.log_share)))
+        },
+      )
+      LogEntryList(entries)
       }
     }
   }
@@ -212,5 +168,69 @@ fun LogsScreen(
         }
       },
     )
+  }
+}
+
+/** Copy, clear and share, laid out so they stay reachable on a narrow screen. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LogsActionsRow(
+  copied: Boolean,
+  onCopy: () -> Unit,
+  onClearRequest: () -> Unit,
+  onShare: () -> Unit,
+) {
+  FlowRow(
+    modifier = Modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    TextButton(onClick = onCopy) {
+      Text(if (copied) stringResource(R.string.log_copied) else stringResource(R.string.log_copy))
+    }
+    TextButton(onClick = onClearRequest) { Text(stringResource(R.string.log_clear)) }
+    TextButton(onClick = onShare) { Text(stringResource(R.string.log_share)) }
+  }
+}
+
+/** The log itself, newest first, one wrapped line per entry. */
+@Composable
+private fun LogEntryList(entries: List<LogEntry>) {
+  if (entries.isEmpty()) {
+    Text(
+      text = stringResource(R.string.log_empty),
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.padding(top = 16.dp),
+    )
+  } else {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+      items(entries) { entry ->
+        HorizontalDivider()
+        Column(
+          modifier =
+            Modifier
+              .fillMaxWidth()
+              .padding(vertical = 6.dp),
+        ) {
+          Text(
+            text = "${entry.time}  ${entry.tag}",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          Text(
+            text = entry.detail.breakableIdentifier(),
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace,
+            modifier =
+              Modifier
+                .fillMaxWidth()
+                .background(
+                  MaterialTheme.colorScheme.surfaceVariant,
+                  RoundedCornerShape(6.dp),
+                ).padding(8.dp),
+          )
+        }
+      }
+    }
   }
 }
