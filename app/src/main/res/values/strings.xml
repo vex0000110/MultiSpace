@@ -140,6 +140,7 @@
     <string name="iso_clipboard_body">Android has no public API for this. An app cannot switch off copy and paste between the personal side and a space.</string>
     <string name="iso_profile_lock">Separate lock for the space</string>
     <string name="iso_profile_lock_body">The space asks for its own PIN, so unlocking the phone does not open it.</string>
+    <string name="action_open_named">Open %1$s</string>
     <string name="iso_action_set_home">Set the space home screen</string>
     <string name="iso_action_set_timezone">Apply this phone time zone</string>
     <string name="iso_action_done">Applied</string>

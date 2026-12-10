@@ -159,12 +159,16 @@ fun SecondaryAction(
 fun ClickableRow(
   modifier: Modifier = Modifier,
   onClick: () -> Unit,
+  onClickLabel: String? = null,
   content: @Composable () -> Unit,
 ) {
   Box(
     modifier =
       modifier
         .fillMaxWidth()
-        .clickable(role = Role.Button, onClick = onClick),
+        // One node for the whole row, so TalkBack reads the row's own words and then the action
+        // it will take, instead of stopping at every line inside it.
+        .semantics(mergeDescendants = true) {}
+        .clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick),
   ) { content() }
 }

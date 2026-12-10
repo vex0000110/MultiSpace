@@ -448,7 +448,10 @@ private fun AppRow(
     modifier = Modifier.fillMaxWidth(),
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
   ) {
-    ClickableRow(onClick = onClick) {
+    ClickableRow(
+      onClick = onClick,
+      onClickLabel = stringResource(R.string.action_open_named, app.label),
+    ) {
       Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

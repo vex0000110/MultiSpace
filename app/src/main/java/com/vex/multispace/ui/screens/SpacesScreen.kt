@@ -218,7 +218,10 @@ private fun SpaceCard(
     modifier = Modifier.fillMaxWidth(),
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
   ) {
-    ClickableRow(onClick = onOpen) {
+    ClickableRow(
+      onClick = onOpen,
+      onClickLabel = stringResource(R.string.action_open_named, space.name),
+    ) {
       Column(
         modifier = Modifier.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),

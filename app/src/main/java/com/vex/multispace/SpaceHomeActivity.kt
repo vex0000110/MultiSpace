@@ -152,7 +152,10 @@ private fun SpaceHomeRow(
     modifier = Modifier.fillMaxWidth(),
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
   ) {
-    ClickableRow(onClick = onOpen) {
+    ClickableRow(
+      onClick = onOpen,
+      onClickLabel = stringResource(R.string.action_open_named, app.label),
+    ) {
       Text(
         text = app.label,
         style = MaterialTheme.typography.bodyLarge,
