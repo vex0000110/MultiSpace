@@ -7,10 +7,16 @@ import com.vex.multispace.domain.repository.SetupRepository
 import com.vex.multispace.fake.FakeSetupGateway
 import com.vex.multispace.fake.deviceSetup
 import com.vex.multispace.ui.screens.SetupViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 /** What the setup screen is given: the device reading, its verdicts, and when a QR code may appear. */
@@ -18,7 +24,18 @@ class SetupViewModelTest {
   private val gateway = FakeSetupGateway()
   private val repository = SetupRepository(gateway)
 
-  private fun viewModel() = SetupViewModel(repository)
+  @Before
+  fun setUp() {
+    Dispatchers.setMain(StandardTestDispatcher())
+  }
+
+  @After
+  fun tearDown() {
+    Dispatchers.resetMain()
+  }
+
+  /** Unconfined so the read this test triggers has already landed when the next line runs. */
+  private fun viewModel() = SetupViewModel(repository, Dispatchers.Unconfined)
 
   @Test
   fun `the device is read as soon as the screen is created`() {

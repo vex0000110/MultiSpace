@@ -33,17 +33,22 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.vex.multispace.R
 import com.vex.multispace.data.DiagnosticLog
 import com.vex.multispace.data.LogEntry
 import com.vex.multispace.ui.components.breakableIdentifier
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /** Reads the log and lets the user copy or clear it. It never changes anything else. */
 class LogsViewModel(
   private val log: DiagnosticLog,
+  private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
   private val _entries = MutableStateFlow<List<LogEntry>>(emptyList())
   val entries: StateFlow<List<LogEntry>> = _entries.asStateFlow()
@@ -52,15 +57,21 @@ class LogsViewModel(
     refresh()
   }
 
+  /** The log file is read on the IO dispatcher; the screen only ever sees the result. */
   fun refresh() {
-    _entries.value = log.entries()
+    viewModelScope.launch(io) {
+      _entries.value = log.entries()
+    }
   }
 
-  fun asText(): String = log.asText()
+  /** Copies what is already on screen instead of reading the file again on the UI thread. */
+  fun asText(): String = _entries.value.joinToString("\n") { it.line() }
 
   fun clear() {
-    log.clear()
-    refresh()
+    viewModelScope.launch(io) {
+      log.clear()
+      _entries.value = log.entries()
+    }
   }
 }
 

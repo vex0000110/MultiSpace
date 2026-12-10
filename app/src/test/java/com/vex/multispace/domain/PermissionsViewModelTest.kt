@@ -7,9 +7,15 @@ import com.vex.multispace.domain.model.PermissionState
 import com.vex.multispace.domain.repository.PermissionsRepository
 import com.vex.multispace.fake.FakePermissionGateway
 import com.vex.multispace.ui.screens.PermissionsViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 /** The console's behaviour: what it shows, what a denial does, and what a tap on Settings does. */
@@ -17,7 +23,18 @@ class PermissionsViewModelTest {
   private val gateway = FakePermissionGateway()
   private val repository = PermissionsRepository(gateway)
 
-  private fun viewModel() = PermissionsViewModel(repository)
+  @Before
+  fun setUp() {
+    Dispatchers.setMain(StandardTestDispatcher())
+  }
+
+  @After
+  fun tearDown() {
+    Dispatchers.resetMain()
+  }
+
+  /** Unconfined so the read this test triggers has already landed when the next line runs. */
+  private fun viewModel() = PermissionsViewModel(repository, Dispatchers.Unconfined)
 
   private val notifications = "android.permission.POST_NOTIFICATIONS"
   private val contacts = "android.permission.READ_CONTACTS"

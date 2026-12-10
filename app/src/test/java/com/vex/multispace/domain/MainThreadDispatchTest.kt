@@ -1,14 +1,23 @@
 package com.vex.multispace.domain
 
+import com.vex.multispace.data.DiagnosticLog
 import com.vex.multispace.domain.model.SpaceApp
 import com.vex.multispace.domain.model.SpaceItem
 import com.vex.multispace.domain.model.SpaceType
+import com.vex.multispace.domain.repository.PermissionsRepository
+import com.vex.multispace.domain.repository.SetupRepository
 import com.vex.multispace.domain.repository.SpaceRepository
 import com.vex.multispace.fake.FakePackageGateway
+import com.vex.multispace.fake.FakePermissionGateway
 import com.vex.multispace.fake.FakeProfileBridge
+import com.vex.multispace.fake.FakeSetupGateway
 import com.vex.multispace.fake.FakeSpaceGateway
+import com.vex.multispace.ui.screens.LogsViewModel
+import com.vex.multispace.ui.screens.PermissionsViewModel
+import com.vex.multispace.ui.screens.SetupViewModel
 import com.vex.multispace.ui.screens.SpaceDetailViewModel
 import com.vex.multispace.ui.screens.SpacesViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -17,6 +26,8 @@ import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.File
+import kotlin.coroutines.CoroutineContext
 
 /**
  * Proves the data layer is reached off the main thread.
@@ -74,5 +85,57 @@ class MainThreadDispatchTest {
     SpaceDetailViewModel(managed, repository, bridge, packages)
     val thread = awaitThreadName { packages.lastThreadName }
     assertTrue(thread, thread.startsWith("DefaultDispatcher-worker"))
+  }
+
+  @Test
+  fun `reading the device for the setup screen runs off the main thread`() {
+    val setupGateway = FakeSetupGateway()
+    SetupViewModel(SetupRepository(setupGateway))
+    val thread = awaitThreadName { setupGateway.lastThreadName }
+    assertTrue(thread, thread.startsWith("DefaultDispatcher-worker"))
+  }
+
+  @Test
+  fun `reading the permission console runs off the main thread`() {
+    val permissionGateway = FakePermissionGateway()
+    PermissionsViewModel(PermissionsRepository(permissionGateway))
+    val thread = awaitThreadName { permissionGateway.lastThreadName }
+    assertTrue(thread, thread.startsWith("DefaultDispatcher-worker"))
+  }
+
+  @Test
+  fun `reading the log runs off the main thread`() {
+    val file = File.createTempFile("multispace-diagnostics", ".log")
+    try {
+      val log = DiagnosticLog(file)
+      log.record("TEST", "written before the screen opened")
+      val recorder = RecordingDispatcher(Dispatchers.IO)
+      LogsViewModel(log, recorder)
+      val thread = awaitThreadName { recorder.threadName }
+      assertTrue(thread, thread.startsWith("DefaultDispatcher-worker"))
+    } finally {
+      file.delete()
+    }
+  }
+
+  /** Records the thread a dispatcher really ran the work on. */
+  private class RecordingDispatcher(
+    private val delegate: CoroutineDispatcher,
+  ) : CoroutineDispatcher() {
+    @Volatile
+    var threadName: String? = null
+
+    override fun dispatch(
+      context: CoroutineContext,
+      block: Runnable,
+    ) {
+      delegate.dispatch(
+        context,
+        Runnable {
+          threadName = Thread.currentThread().name
+          block.run()
+        },
+      )
+    }
   }
 }

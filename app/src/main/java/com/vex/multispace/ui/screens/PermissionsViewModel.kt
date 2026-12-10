@@ -1,18 +1,23 @@
 package com.vex.multispace.ui.screens
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.vex.multispace.domain.model.DomainError
 import com.vex.multispace.domain.model.PermissionRow
 import com.vex.multispace.domain.model.PermissionSpec
 import com.vex.multispace.domain.model.PermissionState
 import com.vex.multispace.domain.repository.PermissionsRepository
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /** What the console shows, and the only place a permission state changes. */
 class PermissionsViewModel(
   private val repository: PermissionsRepository,
+  private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
   private val _rows = MutableStateFlow<List<PermissionRow>>(emptyList())
   val rows: StateFlow<List<PermissionRow>> = _rows.asStateFlow()
@@ -29,7 +34,10 @@ class PermissionsViewModel(
   }
 
   fun refresh() {
-    _rows.value = repository.load()
+    // Each row asks the system about one permission: app ops, settings and package manager calls.
+    viewModelScope.launch(io) {
+      _rows.value = repository.load()
+    }
   }
 
   /** Called with the system's answer. The ask is recorded either way, so a denial is remembered. */
