@@ -21,8 +21,8 @@ import androidx.annotation.RequiresApi
 import androidx.core.net.toUri
 import com.vex.multispace.admin.ProfilePostProvisioner
 import com.vex.multispace.domain.model.CrossProfileAccess
-import com.vex.multispace.domain.model.IsolationControl
 import com.vex.multispace.domain.model.CrossProfileAccessPolicy
+import com.vex.multispace.domain.model.IsolationControl
 
 /**
  * Lives inside the managed profile. It is disabled in the primary profile by the manifest,
