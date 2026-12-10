@@ -1,9 +1,9 @@
 package com.vex.multispace
 
-import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * Every string the app shows in English has to exist in Arabic too. Without this, a phone set to
