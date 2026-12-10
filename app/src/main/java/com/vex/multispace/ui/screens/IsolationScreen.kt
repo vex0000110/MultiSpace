@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -24,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.vex.multispace.R
 import com.vex.multispace.domain.model.DomainError
@@ -84,7 +86,29 @@ fun IsolationScreen(
         HorizontalDivider()
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
           Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier =
+              Modifier
+                .fillMaxWidth()
+                // The whole row is the control, so TalkBack reads one switch and a tap anywhere
+                // on the line works, instead of a switch a thumb has to find.
+                .then(
+                  if (state == IsolationSupport.AVAILABLE) {
+                    Modifier.toggleable(
+                      value = control in applied,
+                      role = Role.Switch,
+                      onValueChange = { checked ->
+                        when (control) {
+                          IsolationControl.SPACE_HOME -> if (checked) onUseSpaceHome()
+                          IsolationControl.SPACE_TIMEZONE -> if (checked) onApplyTimeZone()
+                          IsolationControl.SUSPEND_PERSONAL_APPS -> onSuspendPersonal(checked)
+                          else -> onToggle(control, checked)
+                        }
+                      },
+                    )
+                  } else {
+                    Modifier
+                  },
+                ),
             verticalAlignment = Alignment.CenterVertically,
           ) {
             Text(
@@ -94,17 +118,8 @@ fun IsolationScreen(
             )
             when (state) {
               IsolationSupport.AVAILABLE ->
-                Switch(
-                  checked = control in applied,
-                  onCheckedChange = { checked ->
-                    when (control) {
-                      IsolationControl.SPACE_HOME -> if (checked) onUseSpaceHome()
-                      IsolationControl.SPACE_TIMEZONE -> if (checked) onApplyTimeZone()
-                      IsolationControl.SUSPEND_PERSONAL_APPS -> onSuspendPersonal(checked)
-                      else -> onToggle(control, checked)
-                    }
-                  },
-                )
+                // Decorative: the row above carries the click and the semantics.
+                Switch(checked = control in applied, onCheckedChange = null)
               else ->
                 Text(
                   text = supportLabel(state),
