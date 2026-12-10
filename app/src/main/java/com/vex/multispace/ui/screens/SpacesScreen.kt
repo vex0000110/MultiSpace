@@ -52,7 +52,7 @@ import com.vex.multispace.ui.components.PrimaryAction
 import com.vex.multispace.ui.components.SecondaryAction
 import com.vex.multispace.ui.components.domainErrorText
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SpacesScreen(
   state: UiState<List<SpaceItem>>,
@@ -206,7 +206,6 @@ fun SpacesScreen(
   }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SpaceCard(
   space: SpaceItem,
@@ -273,25 +272,43 @@ private fun SpaceCard(
         )
       }
     }
-    FlowRow(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-      horizontalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
-      if (space.type == SpaceType.MANAGED_PROFILE) {
-        TextButton(onClick = { onPauseToggle(!space.isPaused) }) {
-          Text(
-            stringResource(
-              if (space.isPaused) R.string.action_resume else R.string.action_pause,
-            ),
-          )
-        }
-      } else {
-        TextButton(onClick = onSwitchTo) {
-          Text(stringResource(R.string.action_switch))
-        }
+    SpaceCardActions(
+      space = space,
+      onPauseToggle = onPauseToggle,
+      onSwitchTo = onSwitchTo,
+      onOpen = onOpen,
+      onDelete = onDelete,
+    )
+  }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SpaceCardActions(
+  space: SpaceItem,
+  onPauseToggle: (Boolean) -> Unit,
+  onSwitchTo: () -> Unit,
+  onOpen: () -> Unit,
+  onDelete: () -> Unit,
+) {
+  FlowRow(
+    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+    horizontalArrangement = Arrangement.spacedBy(0.dp),
+  ) {
+    if (space.type == SpaceType.MANAGED_PROFILE) {
+      TextButton(onClick = { onPauseToggle(!space.isPaused) }) {
+        Text(
+          stringResource(
+            if (space.isPaused) R.string.action_resume else R.string.action_pause,
+          ),
+        )
       }
-      TextButton(onClick = onOpen) { Text(stringResource(R.string.action_open)) }
-      TextButton(onClick = onDelete) { Text(stringResource(R.string.action_delete)) }
+    } else {
+      TextButton(onClick = onSwitchTo) {
+        Text(stringResource(R.string.action_switch))
+      }
     }
+    TextButton(onClick = onOpen) { Text(stringResource(R.string.action_open)) }
+    TextButton(onClick = onDelete) { Text(stringResource(R.string.action_delete)) }
   }
 }
