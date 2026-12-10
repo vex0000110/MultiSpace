@@ -39,7 +39,7 @@ jobs:
         run: ./gradlew :app:lintDebug --no-daemon --stacktrace
       - name: Keep the test and lint reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: reports
           path: |
@@ -64,7 +64,7 @@ jobs:
         run: ./scripts/static-analysis.sh
       - name: Keep the detekt report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: detekt-report
           path: build/reports/detekt
@@ -108,7 +108,7 @@ jobs:
           echo "R8 mapping file:"
           ls -l app/build/outputs/mapping/release/mapping.txt
       - name: Keep the release APK and mapping
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-apk
           path: |
@@ -168,7 +168,7 @@ jobs:
             bash scripts/emulator-extra.sh "${{ matrix.api }}"
       - name: Keep the screenshots and test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: emulator-screenshots-api${{ matrix.api }}
           path: |
@@ -224,7 +224,7 @@ jobs:
             adb pull /sdcard/Download/api35-real-home-2.png real-frames || true
       - name: Keep the Android 15 screenshots and test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: emulator-screenshots-api35
           path: |
@@ -276,7 +276,7 @@ jobs:
             ls -l screenshots-ar
       - name: Keep the Arabic screenshots and test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: emulator-screenshots-ar
           path: |
