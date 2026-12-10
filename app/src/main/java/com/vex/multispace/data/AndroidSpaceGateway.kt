@@ -1,5 +1,6 @@
 package com.vex.multispace.data
 
+import android.annotation.SuppressLint
 import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.content.Intent
@@ -194,6 +195,9 @@ class AndroidSpaceGateway(
     return Result.success(items)
   }
 
+  // The user-management flags are inlined integers, so reading them on an older release is
+  // harmless; the call that uses them only runs where extra spaces exist at all, which is 28+.
+  @SuppressLint("InlinedApi")
   override suspend fun createExtraUser(name: String): Result<SpaceItem> {
     val policy = dpm ?: return Result.failure(DomainException(DomainError.Unexpected("NO_DEVICE_POLICY")))
     val manager = userManager ?: return Result.failure(DomainException(DomainError.Unexpected("NO_USER_MANAGER")))
