@@ -347,6 +347,7 @@
     <string name="space_console_home_off">المساحة دي بتستخدم شاشة الموبايل نفسها.</string>
     <string name="space_console_apps_title">تطبيقات المساحة دي</string>
     <plurals name="space_console_apps_value">
+        <item quantity="zero">%1$d تطبيق</item>
         <item quantity="one">%1$d تطبيق</item>
         <item quantity="two">%1$d تطبيقان</item>
         <item quantity="few">%1$d تطبيقات</item>
