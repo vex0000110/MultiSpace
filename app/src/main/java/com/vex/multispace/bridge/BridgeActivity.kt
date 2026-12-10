@@ -375,7 +375,7 @@ class BridgeActivity : Activity() {
     if (policy.getBluetoothContactSharingDisabled(admin)) {
       applied.add(IsolationControl.BLUETOOTH_CONTACTS.name)
     }
-    if (profileLockIsOn(policy)) applied.add(IsolationControl.PROFILE_LOCK.name)
+    if (profileLockIsOn(policy, admin)) applied.add(IsolationControl.PROFILE_LOCK.name)
     val restrictions = policy.getUserRestrictions(admin)
     if (restrictions.getBoolean(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)) {
       applied.add(IsolationControl.UNKNOWN_SOURCES_INSTALLS.name)
@@ -408,11 +408,14 @@ class BridgeActivity : Activity() {
     }
 
   @Suppress("DEPRECATION")
-  private fun profileLockIsOn(policy: DevicePolicyManager): Boolean =
+  private fun profileLockIsOn(
+    policy: DevicePolicyManager,
+    admin: ComponentName,
+  ): Boolean =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
       policy.requiredPasswordComplexity != DevicePolicyManager.PASSWORD_COMPLEXITY_NONE
     } else {
-      policy.passwordQuality != DevicePolicyManager.PASSWORD_QUALITY_UNSPECIFIED
+      policy.getPasswordQuality(admin) != DevicePolicyManager.PASSWORD_QUALITY_UNSPECIFIED
     }
 
   @Suppress("DEPRECATION")
