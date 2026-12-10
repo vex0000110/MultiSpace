@@ -18,7 +18,7 @@ class IsolationReadbackTest {
 
   @Test
   fun `a name this build does not know is ignored`() {
-    val reported = setOf(IsolationControl.SCREEN_CAPTURE.name, `FUTURE_CONTROL`)
+    val reported = setOf(IsolationControl.SCREEN_CAPTURE.name, "FUTURE_CONTROL")
     assertEquals(
       setOf(IsolationControl.SCREEN_CAPTURE),
       IsolationReadback.controlsFrom(reported),
