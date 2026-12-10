@@ -258,21 +258,6 @@ class AndroidSpaceGateway(
     return DomainError.Unexpected("CREATE_USER")
   }
 
-  /** The result code the phone gave, turned into a reason. */
-  private fun mapUserOperationResult(result: Int): DomainError =
-    when (result) {
-      UserManager.USER_OPERATION_ERROR_MAX_USERS -> DomainError.MaxUsersReached
-      // The phone says only "unknown", so multi-user being switched off is claimed only when
-      // the phone itself says that. Everywhere else the real code is reported as it came.
-      UserManager.USER_OPERATION_ERROR_UNKNOWN ->
-        if (UserManager.supportsMultipleUsers()) {
-          DomainError.Unexpected("USER_OPERATION_UNKNOWN")
-        } else {
-          DomainError.MultiUserDisabled
-        }
-      else -> DomainError.Unexpected("USER_OPERATION_$result")
-    }
-
   override suspend fun switchToExtraUser(userSerial: Long): Result<Unit> {
     val policy = dpm ?: return Result.failure(DomainException(DomainError.Unexpected("NO_DEVICE_POLICY")))
     if (!isDeviceOwner()) {
@@ -478,3 +463,20 @@ class AndroidSpaceGateway(
     const val QUIET_MODE_POLL_MS = 100L
   }
 }
+
+/**
+ * The result code a user operation failed with, turned into the reason it actually gives.
+ * The phone says only "unknown" for most refusals, so multi-user being switched off is claimed
+ * only when the phone itself reports that; everywhere else the real code is passed through.
+ */
+private fun mapUserOperationResult(result: Int): DomainError =
+  when (result) {
+    UserManager.USER_OPERATION_ERROR_MAX_USERS -> DomainError.MaxUsersReached
+    UserManager.USER_OPERATION_ERROR_UNKNOWN ->
+      if (UserManager.supportsMultipleUsers()) {
+        DomainError.Unexpected("USER_OPERATION_UNKNOWN")
+      } else {
+        DomainError.MultiUserDisabled
+      }
+    else -> DomainError.Unexpected("USER_OPERATION_$result")
+  }
