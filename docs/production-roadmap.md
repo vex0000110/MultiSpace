@@ -1,0 +1,140 @@
+# From audited to production: Android 7 to 16, and what to build next
+
+Written against `main` at `6d72747`. This is a behaviour document: every item below is either
+something the phone does differently than the app assumes, or something a mature app in this
+category ships that this one does not.
+
+## How this was researched
+
+- Version behaviour: the enterprise pages for each release
+  (`developer.android.com/work/versions/android-8.0` through `android-16`), the per-release
+  behaviour-change pages, and the API diffs that date each method (`sdk/api_diff/28` for
+  `UserManager.requestQuietModeEnabled`).
+- The space APIs: `DevicePolicyManager.createAndManageUser`, `installExistingPackage`,
+  `getSecondaryUsers`, `setProfileName`, and `CrossProfileApps`, as documented on the Android 9
+  enterprise page and in the AOSP javadoc.
+- The category: Shelter (`f-droid.org/packages/net.typeblog.shelter`), Island
+  (`island.oasisfeng.com`, its Play listing and its shortcut docs), Samsung Secure Folder
+  (Samsung support pages).
+- This app: read as code, file by file.
+
+What is **not** in here: anything that needs a real phone to settle. Those items are marked
+*verify on hardware*, and they are the reason stage 3 exists.
+
+## 1. What Android actually gives a space-making app, release by release
+
+| Release | What changed that touches spaces | What the app does today |
+| --- | --- | --- |
+| 7.0-7.1 (24-25) | Managed profile provisioning exists; there is no way to list, switch or remove secondary users, and quiet mode does not exist (`UserManager.requestQuietModeEnabled` arrives in API 28). | Correct: extra spaces are refused below 28, quiet mode is refused below 28. |
+| 8.0-8.1 (26-27) | Background execution limits; implicit-broadcast limits for manifest receivers. | Nothing to break yet: the app has no services and no receivers except the admin and the bridge. |
+| 9 (28) | Quiet mode plus `ACTION_MANAGED_PROFILE_AVAILABLE` / `_UNAVAILABLE`; `createAndManageUser`, `getSecondaryUsers`, `installExistingPackage` (with the affiliation condition), package caching via `setKeepUninstalledPackages`, `CrossProfileApps`, `UserOperationException`, `stopUser` / `startUserInBackground` / `logoutUser`, lock task for secondary users. | Uses create/remove/switch/getSecondaryUsers and maps `UserOperationException`. Does not use the availability broadcasts, the affiliation check, package caching, `CrossProfileApps`, or background start. |
+| 10 (29) | SMS and call-log permissions restricted to the default handler; silent profile wipe; background activity launches restricted; work-profile provisioning gained the mode step. | Handles the restricted permissions per version. Background launch restriction matters only if the app ever starts a space's activity from the background; it does not today. |
+| 11 (30) | Package visibility: `queryIntentActivities` and `getPackageInfo` return a filtered list. | `<queries>` covers the store, Google services and launcher apps, which is all it reads. |
+| 12 (31) | Foreground services cannot be started from the background; `PendingIntent` mutability; every component with an intent filter must declare `android:exported`; stricter cross-profile privacy. | No services, no `PendingIntent`s, all components declare `exported`. |
+| 13 (33) | `POST_NOTIFICATIONS`; offline provisioning needs `EXTRA_PROVISIONING_ALLOW_OFFLINE`; `PROVISIONING_LOGO_URI` deprecated; security-log additions. | The notification permission is offered from 13 only. |
+| 14 (34) | Foreground services require a type; runtime-registered receivers must state their export behaviour; implicit-intent and `PendingIntent` restrictions; cross-profile contacts and caller-ID become explicit policy (`setManagedProfileContactsAccessPolicy`, `setManagedProfileCallerIdAccessPolicy`). | Registers no receivers at runtime yet. The isolation screen still uses the deprecated cross-profile contacts/caller-ID switches, which stop being the real policy on 14. |
+| 15 (35) | Edge-to-edge enforced for targetSdk 35; `dataSync` foreground services time out after 6 h; background activity launches tightened; **Private Space** (`UserManager.USER_TYPE_PROFILE_PRIVATE`, `DISALLOW_ADD_PRIVATE_PROFILE`), which a third-party app can neither create nor manage, only be blocked on a corporate-owned device. | Edge-to-edge handled. Private Space is not mentioned anywhere in the app, so a phone that has one shows a space the app never explains. |
+| 16 (36) | Edge-to-edge opt-out removed; predictive back required; adaptive layouts ignore orientation and resizability on large screens; safer intents; `setAutoTimePolicy` / `setAutoTimeZonePolicy`; enterprise setup education screens become redundant. | targetSdk is 35, so none of these apply yet. |
+
+Three consequences worth stating plainly:
+
+1. **A space's name is a device-policy fact, not an app preference.** `setProfileName` renames the
+   caller's own profile or managed user, so only a copy running inside that space can rename it.
+   The managed profile gets this right (`ProfilePostProvisioner`, `BridgeActivity`), but the app
+   then reads its label back from its own `SharedPreferences`, and an extra space is renamed in
+   those preferences only, because the device owner cannot rename a user it is not running in.
+   So the list can disagree with the system, and a reinstall loses every name.
+2. **A profile owner can install existing packages only into an affiliated user** (Android 9
+   documentation of `installExistingPackage`). The app never checks `isAffiliatedUser()`, so on a
+   phone where the profile is not affiliated the clone fails with a generic error.
+3. **State changes arrive as broadcasts, not as polls.** Quiet mode toggled from the system
+   launcher or Settings is invisible to this app until a screen is reopened.
+
+## 2. What the mature apps in this category ship
+
+- **Shelter** (work profile, open source): install or clone apps into the isolated space, freeze
+  apps, and a file shuttle between the two sides.
+- **Island**: isolate, clone, freeze, hide, per-side VPN, launcher shortcuts that start an app in
+  the profile from the personal launcher, and "Managed Mainland" (device-owner mode that manages
+  the whole personal side).
+- **Samsung Secure Folder**: a copy of an installed app with its own data and its own accounts,
+  opened from the personal launcher, with its own lock.
+
+Against that, MultiSpace today has: a list of spaces, a managed profile that can take clones, an
+extra user that cannot, per-space pause, and a diagnostics console. The gap that a user feels is
+narrow and specific:
+
+- an extra space is created empty and can never be given an app;
+- nothing launches a space's app from the personal side except opening the space first;
+- there is no way to freeze a single app, only the whole space;
+- no shortcut, tile or search that reaches into a space.
+
+## 3. Findings, ranked by what would make it fail or feel untrustworthy on his phone
+
+**P0, fix first**
+
+1. **Extra spaces can never contain an app.** `createExtraUser` already passes our own admin
+   receiver as the profile owner of the new user, so the capability to install into that space
+   exists; nothing inside the space uses it. Every extra space the user creates is an empty
+   Android user with no store. *Cost: the structural change in stage 2.*
+2. **The app offers itself as the phone's home screen.** `SpaceHomeActivity` is declared with
+   `CATEGORY_HOME` and is enabled in every copy, including the personal one, so the system can
+   offer MultiSpace as the default launcher and a user can end up with a phone whose home screen
+   is a space list. It should be disabled unless the copy is inside a space. *Cost: small.*
+3. **Names live in preferences, not in the system.** The managed profile is renamed properly and
+   then read back from preferences; an extra space is renamed only in preferences. See
+   consequence 1. *Cost: small.*
+4. **A clone can fail with "unexpected" when the profile is not affiliated.** *Cost: small.*
+5. **The space list is stale after any change made outside the app.** *Cost: small.*
+6. **A crash on his phone records one line with no stack trace.** *Cost: tiny.*
+7. **Nothing has run on hardware.** The diagnostics screen reports state (device owner,
+   provisioning allowed, every permission) but runs no operation, so nothing in the app proves
+   that creating a space, cloning an app, pausing or deleting actually works on his phone.
+   *Cost: medium (stage 3).*
+
+**P1, production quality**
+
+8. Long operations (create a user, provision a profile, clone an app) keep their state in a view
+   model; leaving the screen loses the outcome.
+9. Android 14 deprecates the cross-profile contacts and caller-ID switches the isolation screen
+   still uses.
+10. Private Space on Android 15 is never mentioned, so a phone that has one shows a user the app
+    does not explain.
+11. No accessibility pass: content descriptions, touch targets, TalkBack reading order.
+12. Arabic and English string parity is not checked by anything.
+13. targetSdk 35 while Android 16 is current: predictive back, adaptive layouts and the
+    auto-time policy APIs are all untouched.
+
+**P2, reach**
+
+14. Launcher shortcut to an app inside a space (Island does this).
+15. A quick-settings tile for pause/resume.
+16. Freeze a single app rather than the whole space.
+17. Share a file between spaces.
+
+## 4. Stages
+
+**Stage 1, behaviour truth (no structural change).** Items 2 to 6. Small, verifiable, and each one
+is something the user would otherwise hit himself.
+
+**Stage 2, extra spaces become real spaces (the structural change).** Item 1. Give every space a
+copy of this app that is its profile owner, and let that copy: enable the system Play Store in the
+space, install an app that exists on the phone into the space (`installExistingPackage`), apply the
+space's name with `setProfileName`, and serve the space's own home screen. Consequence: the space
+becomes a phone you can use, and "add an app to this space" stops being a feature only the managed
+profile has. Cost: a new provisioning path plus bridge direction, roughly the size of the current
+bridge, and it needs a real phone to settle whether the platform installs the DPC package into a
+user created with `createAndManageUser` (verify on hardware).
+
+**Stage 3, an instrument he can trust.** Items 7, 8 and the diagnostics export: a self-check screen
+that actually creates a space, clones one app, pauses and resumes, and prints a pass/fail line per
+step with the real error text; long operations moved off the view model; the log exportable as a
+file.
+
+**Stage 4, reach.** Items 14 to 17.
+
+**Stage 5, current-Android work.** Items 9 to 13, ending with another strict audit round on the
+result.
+
+Each stage lands as its own commits, green on the existing gates, with the per-version emulator
+matrix as the floor and the user's phone as the final word.
