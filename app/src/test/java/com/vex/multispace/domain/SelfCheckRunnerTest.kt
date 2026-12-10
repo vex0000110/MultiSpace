@@ -71,60 +71,66 @@ class SelfCheckRunnerTest {
   private suspend fun run(phone: FakePhone): SelfCheckReport = SelfCheckRunner(phone).run()
 
   @Test
-  fun `a phone that behaves passes every step`() = runTest {
-    val phone = FakePhone()
-    val report = run(phone)
-    assertTrue(report.lines.all { it.status == SelfCheckStatus.PASSED })
-    assertEquals(listOf(serial), phone.removed)
-    assertEquals(emptyList<Long>(), phone.listed)
-  }
+  fun `a phone that behaves passes every step`() =
+    runTest {
+      val phone = FakePhone()
+      val report = run(phone)
+      assertTrue(report.lines.all { it.status == SelfCheckStatus.PASSED })
+      assertEquals(listOf(serial), phone.removed)
+      assertEquals(emptyList<Long>(), phone.listed)
+    }
 
   @Test
-  fun `without the device owner role the rest is skipped`() = runTest {
-    val phone = FakePhone()
-    phone.deviceOwner = false
-    val report = run(phone)
-    assertEquals(SelfCheckStatus.FAILED, statusOf(report, SelfCheckId.DEVICE_OWNER))
-    assertEquals(SelfCheckStatus.SKIPPED, statusOf(report, SelfCheckId.CREATE_SPACE))
-    assertEquals(SelfCheckStatus.SKIPPED, statusOf(report, SelfCheckId.NO_LEFTOVERS))
-    assertEquals(emptyList<Long>(), phone.removed)
-  }
+  fun `without the device owner role the rest is skipped`() =
+    runTest {
+      val phone = FakePhone()
+      phone.deviceOwner = false
+      val report = run(phone)
+      assertEquals(SelfCheckStatus.FAILED, statusOf(report, SelfCheckId.DEVICE_OWNER))
+      assertEquals(SelfCheckStatus.SKIPPED, statusOf(report, SelfCheckId.CREATE_SPACE))
+      assertEquals(SelfCheckStatus.SKIPPED, statusOf(report, SelfCheckId.NO_LEFTOVERS))
+      assertEquals(emptyList<Long>(), phone.removed)
+    }
 
   @Test
-  fun `a create that fails removes nothing because nothing was created`() = runTest {
-    val phone = FakePhone()
-    phone.createFails = true
-    val report = run(phone)
-    assertEquals(SelfCheckStatus.FAILED, statusOf(report, SelfCheckId.CREATE_SPACE))
-    assertEquals(SelfCheckStatus.SKIPPED, statusOf(report, SelfCheckId.SPACE_LISTED))
-    assertEquals(emptyList<Long>(), phone.removed)
-  }
+  fun `a create that fails removes nothing because nothing was created`() =
+    runTest {
+      val phone = FakePhone()
+      phone.createFails = true
+      val report = run(phone)
+      assertEquals(SelfCheckStatus.FAILED, statusOf(report, SelfCheckId.CREATE_SPACE))
+      assertEquals(SelfCheckStatus.SKIPPED, statusOf(report, SelfCheckId.SPACE_LISTED))
+      assertEquals(emptyList<Long>(), phone.removed)
+    }
 
   @Test
-  fun `a removal that fails is reported and the space is still listed`() = runTest {
-    val phone = FakePhone()
-    phone.removeFails = true
-    val report = run(phone)
-    assertEquals(SelfCheckStatus.FAILED, statusOf(report, SelfCheckId.REMOVE_SPACE))
-    assertEquals(SelfCheckStatus.FAILED, statusOf(report, SelfCheckId.SPACE_GONE))
-    assertEquals(SelfCheckStatus.FAILED, statusOf(report, SelfCheckId.NO_LEFTOVERS))
-    assertTrue(report.failed)
-  }
+  fun `a removal that fails is reported and the space is still listed`() =
+    runTest {
+      val phone = FakePhone()
+      phone.removeFails = true
+      val report = run(phone)
+      assertEquals(SelfCheckStatus.FAILED, statusOf(report, SelfCheckId.REMOVE_SPACE))
+      assertEquals(SelfCheckStatus.FAILED, statusOf(report, SelfCheckId.SPACE_GONE))
+      assertEquals(SelfCheckStatus.FAILED, statusOf(report, SelfCheckId.NO_LEFTOVERS))
+      assertTrue(report.failed)
+    }
 
   @Test
-  fun `a phone without a managed profile skips the profile step`() = runTest {
-    val phone = FakePhone()
-    phone.hasProfile = false
-    val report = run(phone)
-    assertEquals(SelfCheckStatus.SKIPPED, statusOf(report, SelfCheckId.PROFILE_ANSWER))
-    assertEquals(SelfCheckStatus.PASSED, statusOf(report, SelfCheckId.NO_LEFTOVERS))
-  }
+  fun `a phone without a managed profile skips the profile step`() =
+    runTest {
+      val phone = FakePhone()
+      phone.hasProfile = false
+      val report = run(phone)
+      assertEquals(SelfCheckStatus.SKIPPED, statusOf(report, SelfCheckId.PROFILE_ANSWER))
+      assertEquals(SelfCheckStatus.PASSED, statusOf(report, SelfCheckId.NO_LEFTOVERS))
+    }
 
   @Test
-  fun `the progress callback sees each step as it lands`() = runTest {
-    val seen = mutableListOf<List<SelfCheckLine>>()
-    SelfCheckRunner(FakePhone()).run { seen += it }
-    assertTrue(seen.size >= 6)
-    assertEquals(SelfCheckId.DEVICE_OWNER, seen.first().first().id)
-  }
+  fun `the progress callback sees each step as it lands`() =
+    runTest {
+      val seen = mutableListOf<List<SelfCheckLine>>()
+      SelfCheckRunner(FakePhone()).run { seen += it }
+      assertTrue(seen.size >= 6)
+      assertEquals(SelfCheckId.DEVICE_OWNER, seen.first().first().id)
+    }
 }
