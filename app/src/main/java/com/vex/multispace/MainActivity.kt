@@ -22,6 +22,7 @@ import com.vex.multispace.admin.ProfilePostProvisioner
 import com.vex.multispace.admin.ProvisioningIntents
 import com.vex.multispace.di.AppContainer
 import com.vex.multispace.domain.model.DomainError
+import com.vex.multispace.domain.model.SpaceItem
 import com.vex.multispace.domain.model.UiState
 import com.vex.multispace.ui.VmFactory
 import com.vex.multispace.ui.screens.CreateSpaceScreen
@@ -39,6 +40,8 @@ import com.vex.multispace.ui.screens.SpaceDetailViewModel
 import com.vex.multispace.ui.screens.SpacesScreen
 import com.vex.multispace.ui.screens.SpacesViewModel
 import com.vex.multispace.ui.theme.MultiSpaceTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
   private lateinit var container: AppContainer
@@ -268,18 +271,7 @@ private fun MultiSpaceApp(container: AppContainer) {
     ROUTE_ISOLATION -> {
       val space = selectedSpace
       if (space != null) {
-        val factory =
-          remember(space.id) {
-            VmFactory {
-              SpaceDetailViewModel(
-                initialSpace = space,
-                repository = container.spaceRepository,
-                bridge = container.bridge,
-                packageGateway = container.packageGateway,
-              )
-            }
-          }
-        val detailVm: SpaceDetailViewModel = viewModel(key = "detail-${space.id}", factory = factory)
+        val detailVm = rememberDetailViewModel(container, space)
         val applied by detailVm.isolation.collectAsStateWithLifecycle()
         val isolationError by detailVm.isolationError.collectAsStateWithLifecycle()
         RecordError(container.diagnosticLog, isolationError)
@@ -316,18 +308,7 @@ private fun MultiSpaceApp(container: AppContainer) {
     ROUTE_DETAIL -> {
       val space = selectedSpace
       if (space != null) {
-        val factory =
-          remember(space.id) {
-            VmFactory {
-              SpaceDetailViewModel(
-                initialSpace = space,
-                repository = container.spaceRepository,
-                bridge = container.bridge,
-                packageGateway = container.packageGateway,
-              )
-            }
-          }
-        val detailVm: SpaceDetailViewModel = viewModel(key = "detail-${space.id}", factory = factory)
+        val detailVm = rememberDetailViewModel(container, space)
         val currentSpace by detailVm.space.collectAsStateWithLifecycle()
         val apps by detailVm.apps.collectAsStateWithLifecycle()
         val primaryApps by detailVm.primaryApps.collectAsStateWithLifecycle()
@@ -413,6 +394,29 @@ private fun RecordError(
   error: DomainError?,
 ) {
   LaunchedEffect(error) {
-    if (error != null) log.record("error", error.toString())
+    if (error != null) {
+      // The log is a file: writing it happens off the main thread so a banner never costs a frame.
+      withContext(Dispatchers.IO) { log.record("error", error.toString()) }
+    }
   }
+}
+
+/** One detail view model per space, shared by the detail and isolation screens that open it. */
+@Composable
+private fun rememberDetailViewModel(
+  container: AppContainer,
+  space: SpaceItem,
+): SpaceDetailViewModel {
+  val factory =
+    remember(space.id) {
+      VmFactory {
+        SpaceDetailViewModel(
+          initialSpace = space,
+          repository = container.spaceRepository,
+          bridge = container.bridge,
+          packageGateway = container.packageGateway,
+        )
+      }
+    }
+  return viewModel(key = "detail-${space.id}", factory = factory)
 }

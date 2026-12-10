@@ -24,6 +24,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -58,6 +59,32 @@ class SpaceDetailViewModelTest {
 
   private fun TestScope.viewModel() =
     SpaceDetailViewModel(managed, repository, bridge, packages, StandardTestDispatcher(testScheduler))
+
+  @Test
+  fun `an app that is already in the space drops its install chip`() =
+    runVmTest {
+      val vm = viewModel()
+      advanceUntilIdle()
+      vm.addApp(mail)
+      advanceUntilIdle()
+
+      // The app is in the space now, so a leftover "waiting" chip would be a lie.
+      packages.managedApps = listOf(mail)
+      vm.loadApps()
+      advanceUntilIdle()
+      assertNull(vm.install.value[mail.packageName])
+    }
+
+  @Test
+  fun `leaving the screen clears the chip nobody is watching`() =
+    runVmTest {
+      val vm = viewModel()
+      advanceUntilIdle()
+      vm.addApp(mail)
+      vm.stopWatching()
+      advanceUntilIdle()
+      assertNull(vm.install.value[mail.packageName])
+    }
 
   @Test
   fun `pausing with nothing to pause is reported instead of shown as on`() =

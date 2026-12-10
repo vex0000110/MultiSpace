@@ -46,13 +46,14 @@ class PermissionsViewModel(
     granted: Boolean,
   ) {
     repository.markAsked(permission)
-    refresh()
-    _lastAnswer.value =
-      PermissionAnswer(
-        permission = permission,
-        granted = granted,
-        blocked = repository.stateOf(permission) == PermissionState.BLOCKED,
-      )
+    // One read of the phone for both the rows and the answer, and never on the main thread.
+    viewModelScope.launch(io) {
+      val rows = repository.load()
+      _rows.value = rows
+      val blocked =
+        rows.firstOrNull { it.spec.permission == permission }?.state == PermissionState.BLOCKED
+      _lastAnswer.value = PermissionAnswer(permission = permission, granted = granted, blocked = blocked)
+    }
   }
 
   fun openSpecial(spec: PermissionSpec) {

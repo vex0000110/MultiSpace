@@ -62,6 +62,9 @@ class SpaceDetailViewModel(
 
   private var installJob: Job? = null
 
+  /** The app whose install this screen is waiting for, so its chip can be cleared again. */
+  private var watching: String? = null
+
   private val _deleted = MutableStateFlow(false)
   val deleted: StateFlow<Boolean> = _deleted.asStateFlow()
 
@@ -78,7 +81,10 @@ class SpaceDetailViewModel(
       }
       _apps.value = UiState.Loading
       repository.loadManagedApps().fold(
-        onSuccess = { _apps.value = UiState.Success(it) },
+        onSuccess = { apps ->
+          _apps.value = UiState.Success(apps)
+          dropInstalledChips(apps)
+        },
         onFailure = { _apps.value = UiState.Failure(it.domainError()) },
       )
     }
@@ -101,6 +107,7 @@ class SpaceDetailViewModel(
 
   fun addApp(app: SpaceApp) {
     installJob?.cancel()
+    watching = app.packageName
     installJob =
       viewModelScope.launch(io) {
         updateInstall(app.packageName, AppInstallState.Requested)
@@ -324,6 +331,9 @@ class SpaceDetailViewModel(
   fun stopWatching() {
     installJob?.cancel()
     installJob = null
+    // Nobody is watching any more, so the chip must not keep claiming a wait.
+    watching?.let { packageName -> _install.value = _install.value - packageName }
+    watching = null
   }
 
   fun consumeDeleted() {
@@ -335,6 +345,14 @@ class SpaceDetailViewModel(
     state: AppInstallState,
   ) {
     _install.value = _install.value + (packageName to state)
+  }
+
+  /** A chip that still says "waiting" for an app that is now in the space would be a lie. */
+  private fun dropInstalledChips(apps: List<SpaceApp>) {
+    if (_install.value.isEmpty()) return
+    val present = apps.mapTo(HashSet()) { it.packageName }
+    val arrived = _install.value.keys.filter { it in present }
+    if (arrived.isNotEmpty()) _install.value = _install.value - arrived.toSet()
   }
 
   private companion object {
