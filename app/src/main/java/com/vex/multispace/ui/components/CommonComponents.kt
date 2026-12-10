@@ -24,6 +24,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
@@ -81,7 +83,8 @@ fun SectionTitle(
     text = text,
     style = MaterialTheme.typography.titleSmall,
     color = MaterialTheme.colorScheme.primary,
-    modifier = modifier.padding(top = 8.dp, bottom = 4.dp),
+    // A section title is a heading, so a screen reader can jump between sections.
+    modifier = modifier.padding(top = 8.dp, bottom = 4.dp).semantics { heading() },
   )
 }
 

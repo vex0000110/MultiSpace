@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The screens draw their own dark theme from the system setting, but the window behind them
+         is drawn by the system before the first frame. With a light window theme that first frame,
+         the status bar and the system bars flash white on a phone set to dark. -->
+    <style name="Theme.MultiSpace" parent="android:Theme.DeviceDefault.NoActionBar" />
+
+    <style name="Theme.MultiSpace.Transparent" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+</resources>

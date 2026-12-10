@@ -153,7 +153,7 @@ private fun Section(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
       Text(
-        text = stringResource(R.string.perms_state) + ": " + stateLabel(row.state),
+        text = stringResource(R.string.perms_state_line, stateLabel(row.state)),
         style = MaterialTheme.typography.labelMedium,
         color =
           when (row.state) {

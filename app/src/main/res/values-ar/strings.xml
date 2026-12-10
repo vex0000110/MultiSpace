@@ -237,7 +237,7 @@
     <string name="perms_open_app_settings">افتح إعدادات التطبيق</string>
     <string name="perms_copy">انسخ الأمر</string>
     <string name="perms_copied">اتنسخ</string>
-    <string name="perms_state">الحالة</string>
+    <string name="perms_state_line">الحالة: %1$s</string>
     <string name="perms_state_granted">ممنوحة</string>
     <string name="perms_state_denied">مرفوضة</string>
     <string name="perms_state_never_asked">لسه ماتطلبتش</string>

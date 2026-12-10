@@ -233,7 +233,7 @@
     <string name="perms_open_app_settings">Open app settings</string>
     <string name="perms_copy">Copy command</string>
     <string name="perms_copied">Copied</string>
-    <string name="perms_state">State</string>
+    <string name="perms_state_line">State: %1$s</string>
     <string name="perms_state_granted">Granted</string>
     <string name="perms_state_denied">Denied</string>
     <string name="perms_state_never_asked">Not asked yet</string>
