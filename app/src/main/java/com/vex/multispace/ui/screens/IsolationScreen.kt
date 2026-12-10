@@ -83,6 +83,10 @@ fun IsolationScreen(
 
       for (control in IsolationControl.entries) {
         val state = support(control)
+        // Two controls are one-shot actions rather than state: Android gives no way to read them
+        // back, so a switch would sit at off forever and claim the space is unprotected.
+        val isAction = control in ACTION_CONTROLS
+        val isSwitch = state == IsolationSupport.AVAILABLE && !isAction
         HorizontalDivider()
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
           Row(
@@ -92,16 +96,15 @@ fun IsolationScreen(
                 // The whole row is the control, so TalkBack reads one switch and a tap anywhere
                 // on the line works, instead of a switch a thumb has to find.
                 .then(
-                  if (state == IsolationSupport.AVAILABLE) {
+                  if (isSwitch) {
                     Modifier.toggleable(
                       value = control in applied,
                       role = Role.Switch,
                       onValueChange = { checked ->
-                        when (control) {
-                          IsolationControl.SPACE_HOME -> if (checked) onUseSpaceHome()
-                          IsolationControl.SPACE_TIMEZONE -> if (checked) onApplyTimeZone()
-                          IsolationControl.SUSPEND_PERSONAL_APPS -> onSuspendPersonal(checked)
-                          else -> onToggle(control, checked)
+                        if (control == IsolationControl.SUSPEND_PERSONAL_APPS) {
+                          onSuspendPersonal(checked)
+                        } else {
+                          onToggle(control, checked)
                         }
                       },
                     )
@@ -116,16 +119,22 @@ fun IsolationScreen(
               style = MaterialTheme.typography.bodyLarge,
               modifier = Modifier.weight(1f),
             )
-            when (state) {
-              IsolationSupport.AVAILABLE ->
-                // Decorative: the row above carries the click and the semantics.
-                Switch(checked = control in applied, onCheckedChange = null)
-              else ->
+            when {
+              state != IsolationSupport.AVAILABLE ->
                 Text(
                   text = supportLabel(state),
                   style = MaterialTheme.typography.bodySmall,
                   color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+              isAction ->
+                TextButton(
+                  onClick = {
+                    if (control == IsolationControl.SPACE_TIMEZONE) onApplyTimeZone() else onUseSpaceHome()
+                  },
+                ) { Text(actionLabel(control)) }
+              else ->
+                // Decorative: the row above carries the click and the semantics.
+                Switch(checked = control in applied, onCheckedChange = null)
             }
           }
           Text(
@@ -133,11 +142,30 @@ fun IsolationScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
+          if (isAction && control in applied) {
+            Text(
+              text = stringResource(R.string.iso_action_done),
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.primary,
+            )
+          }
         }
       }
     }
   }
 }
+
+/** The controls that are an action rather than a state this screen can read back. */
+private val ACTION_CONTROLS = setOf(IsolationControl.SPACE_HOME, IsolationControl.SPACE_TIMEZONE)
+
+@Composable
+private fun actionLabel(control: IsolationControl): String =
+  stringResource(
+    when (control) {
+      IsolationControl.SPACE_TIMEZONE -> R.string.iso_action_set_timezone
+      else -> R.string.iso_action_set_home
+    },
+  )
 
 @Composable
 private fun controlLabel(control: IsolationControl): String =

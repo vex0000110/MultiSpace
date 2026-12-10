@@ -144,6 +144,9 @@
     <string name="iso_clipboard_body">أندرويد ليس فيه API عام لهذا. التطبيق لا يستطيع إيقاف النسخ واللصق بين الجانب الشخصي والمساحة.</string>
     <string name="iso_profile_lock">قفل منفصل للمساحة</string>
     <string name="iso_profile_lock_body">المساحة تطلب رقمًا سريًا خاصًا بها، ففتح الهاتف لا يفتحها.</string>
+    <string name="iso_action_set_home">اضبط الشاشة الرئيسية للمساحة</string>
+    <string name="iso_action_set_timezone">طبّق المنطقة الزمنية للهاتف</string>
+    <string name="iso_action_done">تم</string>
     <string name="iso_space_home">شاشة رئيسية خاصة بالمساحة</string>
     <string name="iso_space_home_body">المساحة تفتح على شاشتها الرئيسية ومعها تطبيقاتها فقط.</string>
     <string name="iso_unknown_sources">التثبيت من متجر Play فقط</string>
