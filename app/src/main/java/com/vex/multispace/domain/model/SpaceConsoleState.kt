@@ -5,6 +5,8 @@ package com.vex.multispace.domain.model
  * read from that space's own user, so it is true for that space and nothing else.
  */
 data class SpaceConsoleState(
+  /** The name the personal side gave this space. */
+  val name: String,
   /** The space has a store it can open. */
   val storeInstalled: Boolean,
   /** MultiSpace is this space's home screen, so the space reads as its own phone. */

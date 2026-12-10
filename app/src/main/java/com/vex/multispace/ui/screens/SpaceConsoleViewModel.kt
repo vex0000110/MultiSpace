@@ -69,6 +69,7 @@ class SpaceConsoleViewModel(
   private suspend fun load() {
     _state.value =
       SpaceConsoleState(
+        name = gateway.spaceName(),
         storeInstalled = gateway.isStoreInstalled(),
         isSpaceHome = gateway.isSpaceHome(),
         appCount = gateway.appCount(),

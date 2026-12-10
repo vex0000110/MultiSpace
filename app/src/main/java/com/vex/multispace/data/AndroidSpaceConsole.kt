@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Process
 import androidx.core.content.edit
+import com.vex.multispace.R
 import com.vex.multispace.SpaceHomeActivity
 import com.vex.multispace.admin.ProfilePostProvisioner
 import com.vex.multispace.bridge.BridgeContract
@@ -29,7 +30,13 @@ class AndroidSpaceConsole(
   private val context: Context,
 ) : SpaceConsoleGateway {
   private val policy: DevicePolicyManager? = context.getSystemService(DevicePolicyManager::class.java)
-  private val prefs = context.getSharedPreferences("multispace_console", Context.MODE_PRIVATE)
+  private val prefs = context.getSharedPreferences(ProfilePostProvisioner.PREFS, Context.MODE_PRIVATE)
+
+  override fun spaceName(): String =
+    prefs
+      .getString(ProfilePostProvisioner.KEY_SPACE_NAME, null)
+      ?.takeIf { it.isNotBlank() }
+      ?: context.getString(R.string.space_console_title)
 
   override fun isStoreInstalled(): Boolean = isInstalled(BridgeContract.PLAY_STORE)
 

@@ -71,6 +71,9 @@ interface ProfileBridge {
  * own user, which is exactly why this exists on the inside.
  */
 interface SpaceConsoleGateway {
+  /** The name the personal side gave this space when it created it. */
+  fun spaceName(): String
+
   /** Whether a store exists in this space right now. */
   fun isStoreInstalled(): Boolean
 

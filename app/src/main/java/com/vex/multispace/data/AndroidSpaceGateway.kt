@@ -10,6 +10,7 @@ import android.os.UserHandle
 import android.os.UserManager
 import androidx.core.content.edit
 import com.vex.multispace.R
+import com.vex.multispace.admin.AdminExtras
 import com.vex.multispace.admin.ProfilePostProvisioner
 import com.vex.multispace.bridge.BridgeContract
 import com.vex.multispace.domain.gateway.BridgeResult
@@ -206,8 +207,16 @@ class AndroidSpaceGateway(
           admin,
           name,
           admin,
-          null,
-          DevicePolicyManager.SKIP_SETUP_WIZARD,
+          // The only moment the personal side can tell the new space anything: the affiliation id
+          // (without which Android refuses to install existing packages into it) and its name.
+          AdminExtras.build(affiliationId = ensureAffiliationId(policy, admin), spaceName = name),
+          // LEAVE_ALL_SYSTEM_APPS_ENABLED matters more than it looks: without it Android gives
+          // the new user only the minimum it needs to run (dialer, contacts, messages, a file
+          // browser), so a space created without it starts with almost nothing in it and no
+          // store. SKIP_SETUP_WIZARD still skips the first-run wizard, which would ask for an
+          // account and a screen lock before the user ever sees the space.
+          DevicePolicyManager.SKIP_SETUP_WIZARD or
+            DevicePolicyManager.LEAVE_ALL_SYSTEM_APPS_ENABLED,
         ) ?: return Result.failure(DomainException(DomainError.Unexpected("NULL_USER")))
 
       val serial = serialOf(manager, user)
@@ -242,6 +251,32 @@ class AndroidSpaceGateway(
       Result.failure(DomainException(DomainError.DeviceOwnerRequired))
     } catch (e: RuntimeException) {
       Result.failure(DomainException(mapUserOperation(e)))
+    }
+  }
+
+  /**
+   * The affiliation id shared with the spaces this app creates. A space that is not affiliated
+   * may not receive a package that already exists on the phone, so the id is created once on the
+   * personal side and handed to every space at creation.
+   */
+  private fun ensureAffiliationId(
+    policy: DevicePolicyManager,
+    admin: android.content.ComponentName,
+  ): String {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return ""
+    return try {
+      val existing = policy.getAffiliationIds(admin).firstOrNull()
+      if (!existing.isNullOrBlank()) {
+        existing
+      } else {
+        val created = java.util.UUID.randomUUID().toString()
+        policy.setAffiliationIds(admin, setOf(created))
+        created
+      }
+    } catch (_: SecurityException) {
+      ""
+    } catch (_: RuntimeException) {
+      ""
     }
   }
 

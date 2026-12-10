@@ -262,11 +262,16 @@ private fun SpaceCard(
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        val appCount = space.appCount
         Text(
           text =
-            space.appCount?.let { count ->
-              pluralStringResource(R.plurals.spaces_apps_count, count, count)
-            } ?: stringResource(R.string.spaces_apps_unknown),
+            when {
+              // An extra space is another Android user: its apps can only be read from inside it,
+              // so the card says what to do there instead of claiming the count is unknown.
+              space.type == SpaceType.EXTRA_USER -> stringResource(R.string.spaces_extra_hint)
+              appCount != null -> pluralStringResource(R.plurals.spaces_apps_count, appCount, appCount)
+              else -> stringResource(R.string.spaces_apps_unknown)
+            },
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

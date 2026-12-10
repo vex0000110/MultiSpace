@@ -41,9 +41,9 @@ import com.vex.multispace.ui.screens.PermissionsScreen
 import com.vex.multispace.ui.screens.PermissionsViewModel
 import com.vex.multispace.ui.screens.SetupScreen
 import com.vex.multispace.ui.screens.SetupViewModel
-import com.vex.multispace.ui.screens.SpaceDetailScreen
 import com.vex.multispace.ui.screens.SpaceConsoleScreen
 import com.vex.multispace.ui.screens.SpaceConsoleViewModel
+import com.vex.multispace.ui.screens.SpaceDetailScreen
 import com.vex.multispace.ui.screens.SpaceDetailViewModel
 import com.vex.multispace.ui.screens.SpacesScreen
 import com.vex.multispace.ui.screens.SpacesViewModel

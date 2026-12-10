@@ -6,12 +6,17 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import androidx.core.content.edit
 import com.vex.multispace.R
 import com.vex.multispace.SpaceHomeActivity
 import com.vex.multispace.bridge.BridgeActivity
 import com.vex.multispace.bridge.BridgeContract
 
 object ProfilePostProvisioner {
+  /** Where a copy inside a space remembers what the personal side called it. */
+  const val PREFS = "multispace_console"
+  const val KEY_SPACE_NAME = "space_name"
+
   fun adminComponent(context: Context): ComponentName = ComponentName(context, MultiSpaceAdminReceiver::class.java)
 
   /**
@@ -97,6 +102,10 @@ object ProfilePostProvisioner {
     } catch (_: SecurityException) {
     } catch (_: RuntimeException) {
     }
+
+    // The console inside the space shows this name. It is stored here because after creation the
+    // two users cannot read each other's storage, and the extras of the creation are gone.
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString(KEY_SPACE_NAME, name) }
 
     try {
       val filter =

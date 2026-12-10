@@ -48,7 +48,7 @@ fun SpaceConsoleScreen(
           .padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      SectionTitle(text = stringResource(R.string.space_console_title))
+      SectionTitle(text = state?.name ?: stringResource(R.string.space_console_title))
       Text(
         text = stringResource(R.string.space_console_intro),
         style = MaterialTheme.typography.bodyMedium,

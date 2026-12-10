@@ -21,6 +21,7 @@
         <item quantity="many">%1$d تطبيقًا</item>
         <item quantity="other">%1$d تطبيق</item>
     </plurals>
+    <string name="spaces_extra_hint">تطبيقاتها ومتجرها بيتظبطوا من جواها: بدّل إلى المساحة وافتح MultiSpace هناك مرة واحدة.</string>
     <string name="spaces_apps_unknown">عدد التطبيقات غير معروف</string>
 
     <string name="badge_profile">ملف شخصي مُدار</string>
@@ -83,7 +84,7 @@
     <string name="clone_waiting">جارٍ النسخ إلى المساحة…</string>
     <string name="clone_installed">تم النسخ. النسخة موجودة في هذه المساحة الآن.</string>
     <string name="clone_unsupported">أندرويد لن ينسخ هذا التطبيق هنا. استخدم متجر Play بالأسفل بدلًا من ذلك.</string>
-    <string name="detail_user_no_clone">الاستنساخ إلى مساحة إضافية لازم يتم من داخلها: بدّل إلى المساحة وثبّت من متجر Play هناك. أندرويد لا يوفّر طريقة للتثبيت في مستخدم آخر من خارجه.</string>
+    <string name="detail_user_no_clone">الاستنساخ إلى مساحة إضافية لازم يتم من داخلها: بدّل إلى المساحة، وافتح MultiSpace هناك مرة واحدة، وهيجيب المتجر وشاشته الرئيسية. أندرويد لا يوفّر طريقة للتثبيت في مستخدم آخر من خارجه.</string>
     <string name="detail_add_app">إضافة من هذا الهاتف</string>
     <string name="detail_add_action">إضافة</string>
     <string name="detail_no_apps_supported">لا توجد تطبيقات أخرى يمكن إضافتها.</string>

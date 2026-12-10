@@ -56,10 +56,12 @@ class ErrorCopyTest {
   fun everyErrorReadsDifferently() {
     val titles = all.map { errorCopyOf(it).titleRes }.distinct()
     val bodies = all.map { errorCopyOf(it).bodyRes }.distinct()
-    // CloneUnsupported and CloneTimedOut share a title on purpose, so compare the pairs instead.
+    // The three clone failures share a title on purpose: the heading says the copy did not finish
+    // and the body says which of the three things happened. So compare the pairs, and let the
+    // titles repeat within that one family only.
     val pairs = all.map { errorCopyOf(it).let { c -> c.titleRes to c.bodyRes } }.distinct()
     assertEquals(pairs.size, all.size)
-    assertTrue(titles.size >= all.size - 1)
+    assertTrue(titles.size >= all.size - 2)
     assertEquals(all.size, bodies.size)
   }
 

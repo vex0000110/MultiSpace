@@ -17,6 +17,7 @@
         <item quantity="one">%1$d app</item>
         <item quantity="other">%1$d apps</item>
     </plurals>
+    <string name="spaces_extra_hint">Its apps and store are set up inside it: switch to the space and open MultiSpace there once.</string>
     <string name="spaces_apps_unknown">App count unknown</string>
 
     <string name="badge_profile">Managed profile</string>
@@ -79,7 +80,7 @@
     <string name="clone_waiting">Copying into the space…</string>
     <string name="clone_installed">Cloned. The copy is in this space now.</string>
     <string name="clone_unsupported">Android will not copy this app here. Use the Play Store below instead.</string>
-    <string name="detail_user_no_clone">Cloning into an extra space has to happen inside it: switch to the space and install from the Play Store there. Android has no way to install into another user from outside it.</string>
+    <string name="detail_user_no_clone">Cloning into an extra space has to happen inside it: switch to the space, open MultiSpace there once, and it brings the store and its own home screen. Android has no way to install into another user from outside it.</string>
     <string name="detail_add_app">Add from this phone</string>
     <string name="detail_add_action">Add</string>
     <string name="detail_no_apps_supported">No other apps to add.</string>
