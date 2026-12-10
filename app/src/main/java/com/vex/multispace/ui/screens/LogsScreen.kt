@@ -144,7 +144,6 @@ fun LogsScreen(
         },
       )
       LogEntryList(entries)
-      }
     }
   }
 
