@@ -7,8 +7,11 @@ import com.vex.multispace.bridge.MessengerProfileBridge
 import com.vex.multispace.data.AndroidPackageGateway
 import com.vex.multispace.data.AndroidPermissionGateway
 import com.vex.multispace.data.AndroidSetupInspector
+import com.vex.multispace.data.AndroidSpaceConsole
 import com.vex.multispace.data.AndroidSpaceGateway
 import com.vex.multispace.data.DiagnosticLog
+import com.vex.multispace.domain.model.SpaceRole
+import com.vex.multispace.domain.model.SpaceRolePolicy
 import com.vex.multispace.domain.repository.PermissionsRepository
 import com.vex.multispace.domain.repository.SetupRepository
 import com.vex.multispace.domain.repository.SpaceCreationRepository
@@ -25,6 +28,8 @@ class AppContainer(
   val bridge = MessengerProfileBridge(appContext, activityHost)
 
   val diagnosticLog = DiagnosticLog(appContext)
+
+  val spaceConsole = AndroidSpaceConsole(appContext)
 
   val permissionGateway = AndroidPermissionGateway(appContext, activityHost)
   val permissionsRepository = PermissionsRepository(permissionGateway)
@@ -47,5 +52,13 @@ class AppContainer(
         false
       }
     }
+  }
+
+  /**
+   * Which copy this is. A profile owner that is not the device owner is a copy inside a space, and
+   * it shows that space's console instead of the personal list of spaces.
+   */
+  val spaceRole: SpaceRole by lazy {
+    SpaceRolePolicy.of(isDeviceOwner = spaceGateway.isDeviceOwner(), isProfileOwner = isProfileOwnerCopy)
   }
 }

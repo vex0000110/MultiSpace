@@ -65,6 +65,28 @@ interface ProfileBridge {
   suspend fun setSpaceHome(): BridgeResult<Unit>
 }
 
+/**
+ * What only a copy running inside a space can do, and only for the space it is in. The personal
+ * side has no way to call any of this for another user: device policy calls act on the caller's
+ * own user, which is exactly why this exists on the inside.
+ */
+interface SpaceConsoleGateway {
+  /** Whether a store exists in this space right now. */
+  fun isStoreInstalled(): Boolean
+
+  /** Switches on the system store and the Google services it needs, for this space only. */
+  suspend fun enableStore(): Result<Boolean>
+
+  /** Whether MultiSpace is this space's home screen. */
+  fun isSpaceHome(): Boolean
+
+  /** Makes MultiSpace this space's home screen. */
+  suspend fun useSpaceHome(): Result<Unit>
+
+  /** Apps in this space, not counting this one. Null when the launcher could not be read. */
+  suspend fun appCount(): Int?
+}
+
 /** Reads permission state and opens the Settings screen for a special permission. */
 interface PermissionGateway {
   val appPackage: String

@@ -333,6 +333,20 @@
     <string name="log_clear_title">مسح السجل؟</string>
     <string name="log_clear_body">كل سطور السجل هتتشال. انسخه الأول لو ممكن تحتاجه.</string>
     <string name="log_refresh">اقرأ تاني</string>
+    <string name="space_console_title">المساحة دي</string>
+    <string name="space_console_intro">دي النسخة من MultiSpace اللي شغالة جوه المساحة. كل اللي هنا يخص المساحة دي بس: تطبيقاتها ومتجرها وشاشتها الرئيسية. الجانب الشخصي مش قادر يشوف اللي جوه.</string>
+    <string name="space_console_loading">بيقرأ المساحة</string>
+    <string name="space_console_store_title">متجر Play</string>
+    <string name="space_console_store_ready">المتجر متاح جوه المساحة دي. سجّل بحساب مختلف هنا وهيفضل منفصل عن الجانب الشخصي.</string>
+    <string name="space_console_store_missing">الموبايل ده مفيش فيه متجر يقدر يفعّله للمساحة دي. لو الموبايل جاي من غير متجر، التطبيقات لازم تتحمّل هنا بطريقة تانية.</string>
+    <string name="space_console_home_title">الشاشة الرئيسية</string>
+    <string name="space_console_home_on">MultiSpace هي الشاشة الرئيسية للمساحة دي.</string>
+    <string name="space_console_home_off">المساحة دي بتستخدم شاشة الموبايل نفسها.</string>
+    <string name="space_console_apps_title">تطبيقات المساحة دي</string>
+    <string name="space_console_apps_value">%1$d تطبيق</string>
+    <string name="space_console_apps_unknown">مقدرناش نقرأ قائمة التطبيقات.</string>
+    <string name="space_console_action_home">خلّي MultiSpace شاشة المساحة دي</string>
+    <string name="space_console_action_refresh">اقرأ تاني</string>
     <string name="log_share">ابعت السجل</string>
     <string name="log_share_subject">سجل نشاط MultiSpace</string>
 </resources>

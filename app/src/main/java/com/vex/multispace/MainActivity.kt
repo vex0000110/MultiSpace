@@ -28,6 +28,7 @@ import com.vex.multispace.admin.ProvisioningIntents
 import com.vex.multispace.di.AppContainer
 import com.vex.multispace.domain.model.DomainError
 import com.vex.multispace.domain.model.SpaceItem
+import com.vex.multispace.domain.model.SpaceRole
 import com.vex.multispace.domain.model.UiState
 import com.vex.multispace.ui.VmFactory
 import com.vex.multispace.ui.screens.CreateSpaceScreen
@@ -41,6 +42,8 @@ import com.vex.multispace.ui.screens.PermissionsViewModel
 import com.vex.multispace.ui.screens.SetupScreen
 import com.vex.multispace.ui.screens.SetupViewModel
 import com.vex.multispace.ui.screens.SpaceDetailScreen
+import com.vex.multispace.ui.screens.SpaceConsoleScreen
+import com.vex.multispace.ui.screens.SpaceConsoleViewModel
 import com.vex.multispace.ui.screens.SpaceDetailViewModel
 import com.vex.multispace.ui.screens.SpacesScreen
 import com.vex.multispace.ui.screens.SpacesViewModel
@@ -66,7 +69,13 @@ class MainActivity : ComponentActivity() {
 
     setContent {
       MultiSpaceTheme {
-        MultiSpaceApp(container)
+        // The same APK runs twice on a phone with a space. Inside a space it is the profile owner
+        // of that space and shows that space's console; on the personal side it manages spaces.
+        if (container.spaceRole == SpaceRole.SPACE) {
+          SpaceConsole(container)
+        } else {
+          MultiSpaceApp(container)
+        }
       }
     }
   }
@@ -77,10 +86,11 @@ class MainActivity : ComponentActivity() {
     Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
       // The stack trace, not just the message: "IllegalStateException: no message" on its own says
       // nothing about where it happened, and this is the only evidence a crash on his phone leaves.
-      val trace = android.util.Log.getStackTraceString(throwable).take(MAX_CRASH_CHARS)
+      val trace = android.util.Log.getStackTraceString(throwable)
+      val bounded = trace.take(MAX_CRASH_CHARS)
       container.diagnosticLog.record(
         "CRASH",
-        "${throwable.javaClass.simpleName}: ${throwable.message ?: "no message"} $trace",
+        "${throwable.javaClass.simpleName}: ${throwable.message ?: "no message"} $bounded",
       )
       previous?.uncaughtException(thread, throwable)
     }
@@ -94,6 +104,29 @@ class MainActivity : ComponentActivity() {
 
 /** A crash handler writes to disk before the process dies; it must not write without a bound. */
 private const val MAX_CRASH_CHARS = 4000
+
+/**
+ * The screen the copy inside a space shows. It reports that space's own state and offers the two
+ * steps only the inside can take: bring the store in, and become the space's home screen.
+ */
+@Composable
+private fun SpaceConsole(container: AppContainer) {
+  val factory = remember(container) { VmFactory { SpaceConsoleViewModel(container.spaceConsole) } }
+  val consoleVm: SpaceConsoleViewModel = viewModel(key = "space_console", factory = factory)
+  val consoleState by consoleVm.state.collectAsStateWithLifecycle()
+  val consoleBusy by consoleVm.busy.collectAsStateWithLifecycle()
+  val consoleError by consoleVm.error.collectAsStateWithLifecycle()
+  RecordError(container.diagnosticLog, consoleError)
+
+  SpaceConsoleScreen(
+    state = consoleState,
+    busy = consoleBusy,
+    error = consoleError,
+    onUseSpaceHome = { consoleVm.useSpaceHome() },
+    onRefresh = { consoleVm.refresh() },
+    onDismissError = { consoleVm.clearError() },
+  )
+}
 
 private const val ROUTE_SPACES = "spaces"
 private const val ROUTE_CREATE = "create"
@@ -123,10 +156,12 @@ private fun MultiSpaceApp(container: AppContainer) {
   val spacesError by spacesVm.error.collectAsStateWithLifecycle()
   RecordError(container.diagnosticLog, spacesError)
 
-  // The phone changes spaces without this app: quiet mode from the system launcher, a space
-  // removed from Settings, a profile provisioned somewhere else. Those arrive as broadcasts, so
-  // the list follows the phone instead of waiting for the next screen to be opened.
-  DisposableEffect(context, spacesVm) {
+  // The phone changes spaces without this app: quiet mode switched from the system launcher, a
+  // space removed from Settings, a profile provisioned somewhere else. The profile ones arrive as
+  // protected system broadcasts, and anything else is picked up when the app comes back to the
+  // front, so the list follows the phone instead of waiting for the next screen to be opened.
+  val spacesLifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+  DisposableEffect(context, spacesVm, spacesLifecycleOwner) {
     val receiver =
       object : BroadcastReceiver() {
         override fun onReceive(
@@ -142,12 +177,18 @@ private fun MultiSpaceApp(container: AppContainer) {
         addAction(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
         addAction(Intent.ACTION_MANAGED_PROFILE_ADDED)
         addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED)
-        addAction(Intent.ACTION_USER_ADDED)
-        addAction(Intent.ACTION_USER_REMOVED)
       }
     // Every one of these is a protected system broadcast, so nothing but the system can send it.
     ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
-    onDispose { context.unregisterReceiver(receiver) }
+    val observer =
+      androidx.lifecycle.LifecycleEventObserver { _, event ->
+        if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) spacesVm.refresh()
+      }
+    spacesLifecycleOwner.lifecycle.addObserver(observer)
+    onDispose {
+      context.unregisterReceiver(receiver)
+      spacesLifecycleOwner.lifecycle.removeObserver(observer)
+    }
   }
 
   var route by rememberSaveable { mutableStateOf(ROUTE_SPACES) }

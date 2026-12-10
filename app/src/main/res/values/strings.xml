@@ -330,6 +330,20 @@
     <string name="log_clear_title">Clear the log?</string>
     <string name="log_clear_body">Every line in the log is removed. Copy it first if you may need it.</string>
     <string name="log_refresh">Read again</string>
+    <string name="space_console_title">This space</string>
+    <string name="space_console_intro">This is the copy of MultiSpace that runs inside the space. What you see here is this space only: its apps, its store and its own home screen. The personal side cannot look in.</string>
+    <string name="space_console_loading">Reading this space</string>
+    <string name="space_console_store_title">Play Store</string>
+    <string name="space_console_store_ready">The store is available in this space. Sign in with a different account here and it stays separate from the personal side.</string>
+    <string name="space_console_store_missing">This phone has no store it can switch on for this space. If the phone came without one, apps have to be installed here another way.</string>
+    <string name="space_console_home_title">Home screen</string>
+    <string name="space_console_home_on">MultiSpace is the home screen of this space.</string>
+    <string name="space_console_home_off">This space uses the home screen of the phone itself.</string>
+    <string name="space_console_apps_title">Apps in this space</string>
+    <string name="space_console_apps_value">%1$d apps</string>
+    <string name="space_console_apps_unknown">The app list could not be read.</string>
+    <string name="space_console_action_home">Make MultiSpace the home screen of this space</string>
+    <string name="space_console_action_refresh">Read again</string>
     <string name="log_share">Send the log</string>
     <string name="log_share_subject">MultiSpace activity log</string>
 </resources>
