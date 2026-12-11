@@ -18,6 +18,9 @@ object FileShuttle {
   /** A file bigger than this is refused instead of quietly filling the space's storage. */
   const val MAX_BYTES = 64 * 1024 * 1024
 
+  /** Where a space keeps what arrived. One name, so the receiver and the console agree. */
+  const val FOLDER = "received"
+
   /** How many pieces a file of this size travels in. Zero for nothing at all. */
   fun pieceCount(sizeBytes: Int): Int {
     if (sizeBytes <= 0) return 0

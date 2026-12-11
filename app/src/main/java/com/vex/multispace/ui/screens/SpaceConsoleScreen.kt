@@ -103,6 +103,8 @@ fun SpaceConsoleScreen(
 
         AppsSection(apps = loaded.apps, busy = busy, onSetFrozen = onSetFrozen)
 
+        ReceivedSection(received = loaded.received)
+
         if (!loaded.isSpaceHome) {
           PrimaryAction(
             text = stringResource(R.string.space_console_action_home),
@@ -191,5 +193,27 @@ private fun AppsSection(
         )
       },
     )
+  }
+}
+
+/** What has arrived from the phone. The files live in this space's own storage, not a shared one. */
+@Composable
+private fun ReceivedSection(received: List<String>) {
+  SectionTitle(text = stringResource(R.string.space_console_received_title))
+  Text(
+    text = stringResource(R.string.space_console_received_body),
+    style = MaterialTheme.typography.bodyMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+  )
+  if (received.isEmpty()) {
+    Text(
+      text = stringResource(R.string.space_console_received_empty),
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    return
+  }
+  received.forEach { name ->
+    InfoCard(title = name, body = stringResource(R.string.space_console_received_where))
   }
 }

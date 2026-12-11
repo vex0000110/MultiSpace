@@ -84,6 +84,7 @@ class SpaceConsoleViewModel(
         appCount = gateway.appCount(),
         phoneApps = gateway.phoneAppsToBring(),
         apps = gateway.apps(),
+        received = gateway.receivedFiles(),
       )
   }
 }

@@ -135,6 +135,9 @@ interface SpaceConsoleGateway {
     packageName: String,
     frozen: Boolean,
   ): Result<Unit>
+
+  /** The files that have arrived in this space, newest first. */
+  suspend fun receivedFiles(): List<String>
 }
 
 /** The real operations a self-check needs. Every one of them reaches the phone. */

@@ -20,6 +20,7 @@ import android.os.UserManager
 import androidx.annotation.RequiresApi
 import androidx.core.net.toUri
 import com.vex.multispace.admin.ProfilePostProvisioner
+import com.vex.multispace.domain.FileShuttle
 import com.vex.multispace.domain.ShuttleOutcome
 import com.vex.multispace.domain.ShuttleRefusal
 import com.vex.multispace.domain.ShuttleSink
@@ -693,11 +694,8 @@ private object ShuttleInbox {
   fun sink(context: Activity): ShuttleSink {
     val existing = sink
     if (existing != null) return existing
-    val created = ShuttleSink(File(context.filesDir, FOLDER))
+    val created = ShuttleSink(File(context.filesDir, FileShuttle.FOLDER))
     sink = created
     return created
   }
-
-  /** What arrives lands in the space's own storage, not anywhere shared. */
-  private const val FOLDER = "received"
 }

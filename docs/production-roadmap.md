@@ -195,5 +195,6 @@ matrix as the floor and the user's phone as the final word.
   the sending end is written the same way: announce, send every piece in order, and only then ask
   the space to write, stopping at the first refusal so nothing half-sent is left waiting. Both ends
   have unit tests, including the exact order of the bridge calls and that a refused piece stops the
-  transfer before the write. Still to build: the picker on the personal side and the space's
-  console listing what arrived.
+  transfer before the write. The personal side has a picker on the space's own screen, and the
+  space's console lists what arrived, newest first, so a file that crossed the boundary is visible
+  where it landed instead of being invisible until someone browses storage.

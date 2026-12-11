@@ -421,6 +421,10 @@ class FakeSpaceConsoleGateway : SpaceConsoleGateway {
 
   override suspend fun apps(): List<SpaceAppEntry> = apps
 
+  var received: List<String> = emptyList()
+
+  override suspend fun receivedFiles(): List<String> = received
+
   override suspend fun setFrozen(
     packageName: String,
     frozen: Boolean,

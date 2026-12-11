@@ -97,4 +97,14 @@ class SpaceConsoleViewModelTest {
       assertEquals(2, apps.size)
       assertEquals(1, apps.count { it.frozen })
     }
+
+  @Test
+  fun theConsoleListsWhatArrivedNewestFirstAsThePhoneReportedIt() =
+    runVmTest {
+      console.received = listOf("photo.jpg", "notes.txt")
+      val vm = viewModel()
+      advanceUntilIdle()
+
+      assertEquals(listOf("photo.jpg", "notes.txt"), vm.state.value?.received)
+    }
 }

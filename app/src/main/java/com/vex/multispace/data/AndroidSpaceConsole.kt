@@ -14,11 +14,13 @@ import com.vex.multispace.R
 import com.vex.multispace.SpaceHomeActivity
 import com.vex.multispace.admin.ProfilePostProvisioner
 import com.vex.multispace.bridge.BridgeContract
+import com.vex.multispace.domain.FileShuttle
 import com.vex.multispace.domain.gateway.SpaceConsoleGateway
 import com.vex.multispace.domain.model.DomainError
 import com.vex.multispace.domain.model.DomainException
 import com.vex.multispace.domain.model.PhoneApp
 import com.vex.multispace.domain.model.SpaceAppEntry
+import java.io.File
 
 /**
  * The space side of the app: everything here runs inside a space, as the profile owner of that
@@ -242,6 +244,20 @@ class AndroidSpaceConsole(
       Result.failure(DomainException(DomainError.Unexpected("UNKNOWN_PACKAGE")))
     } catch (_: RuntimeException) {
       Result.failure(DomainException(DomainError.Unexpected("FREEZE_APP")))
+    }
+  }
+
+  override suspend fun receivedFiles(): List<String> {
+    val folder = File(context.filesDir, FileShuttle.FOLDER)
+    return try {
+      folder
+        .listFiles()
+        .orEmpty()
+        .filter { it.isFile }
+        .sortedByDescending { it.lastModified() }
+        .map { it.name }
+    } catch (_: RuntimeException) {
+      emptyList()
     }
   }
 

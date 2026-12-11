@@ -36,4 +36,6 @@ data class SpaceConsoleState(
   val phoneApps: List<PhoneApp> = emptyList(),
   /** Apps in this space, frozen ones first. Empty when the launcher could not be read. */
   val apps: List<SpaceAppEntry> = emptyList(),
+  /** Files that have arrived in this space, newest first. */
+  val received: List<String> = emptyList(),
 )

@@ -369,6 +369,10 @@
     <string name="shuttle_action_send">اختار ملف</string>
     <string name="shuttle_sent">الملف بقى جوه المساحة: %1$s</string>
     <string name="shortcut_open_in_space">افتح %1$s في المساحة</string>
+    <string name="space_console_received_title">ملفات وصلت</string>
+    <string name="space_console_received_body">اتبعتت من الموبايل جوه المساحة دي، الأحدث الأول.</string>
+    <string name="space_console_received_empty">لسه مفيش حاجة وصلت.</string>
+    <string name="space_console_received_where">في مساحة التخزين الخاصة بالمساحة دي.</string>
     <string name="space_console_freeze_title">تجميد تطبيق</string>
     <string name="space_console_freeze_body">التطبيق المجمّد مش بيشتغل ومش بيبعت إشعارات جوه المساحة دي. مفيش حاجة بتتشال وبياناته بتفضل زي ما هي، والسطر بيفضل هنا عشان تقدر تفك التجميد في أي وقت.</string>
     <string name="space_console_freeze_empty">لا توجد تطبيقات في هذه المساحة بعد.</string>
