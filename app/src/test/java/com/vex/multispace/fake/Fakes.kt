@@ -102,6 +102,36 @@ class FakeProfileBridge : ProfileBridge {
     opened.add(packageName)
     return openAppResult
   }
+
+  /** Every shuttle step in the order the sender made it, so a test can prove the sequence. */
+  val shuttleSteps = mutableListOf<String>()
+
+  var shuttlePieceFailureAt: Int? = null
+  var shuttlePath: String = "/data/received/file"
+
+  override suspend fun shuttleStart(
+    name: String,
+    sizeBytes: Int,
+  ): BridgeResult<Unit> {
+    shuttleSteps.add("start:$name:$sizeBytes")
+    return if (answers) BridgeResult.Success(Unit) else BridgeResult.Unreachable
+  }
+
+  override suspend fun shuttlePiece(
+    index: Int,
+    bytes: ByteArray,
+  ): BridgeResult<Unit> {
+    shuttleSteps.add("piece:$index:${bytes.size}")
+    if (shuttlePieceFailureAt == index) {
+      return BridgeResult.Error(DomainError.Unexpected("PIECE_REFUSED"))
+    }
+    return if (answers) BridgeResult.Success(Unit) else BridgeResult.Unreachable
+  }
+
+  override suspend fun shuttleFinish(): BridgeResult<String> {
+    shuttleSteps.add("finish")
+    return if (answers) BridgeResult.Success(shuttlePath) else BridgeResult.Unreachable
+  }
 }
 
 class FakePackageGateway : PackageGateway {

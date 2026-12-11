@@ -74,6 +74,21 @@ interface ProfileBridge {
    * the personal side asks rather than launching it itself.
    */
   suspend fun openApp(packageName: String): BridgeResult<Unit>
+
+  /** Announces a file the space is about to receive: its name and its exact size. */
+  suspend fun shuttleStart(
+    name: String,
+    sizeBytes: Int,
+  ): BridgeResult<Unit>
+
+  /** One piece of that file, by position. */
+  suspend fun shuttlePiece(
+    index: Int,
+    bytes: ByteArray,
+  ): BridgeResult<Unit>
+
+  /** Asks the space to write the file it now holds, and answers where it went. */
+  suspend fun shuttleFinish(): BridgeResult<String>
 }
 
 /**

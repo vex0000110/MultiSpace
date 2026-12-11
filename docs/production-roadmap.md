@@ -191,6 +191,9 @@ matrix as the floor and the user's phone as the final word.
   128 KiB pieces because one bridge message cannot carry more, and the receiving side refuses an
   empty file, an oversized one, a piece that arrives twice, a piece outside the file, and a name
   that could leave the space's own folder, then checks the pieces add up to the announced size
-  before anything is written. That part is pure Kotlin with unit tests. Still to build: the bridge
-  commands that carry the pieces, the picker on the personal side, and the space's folder for what
-  arrives.
+  before anything is written. The bridge now carries the three steps (announce, piece, write) and
+  the sending end is written the same way: announce, send every piece in order, and only then ask
+  the space to write, stopping at the first refusal so nothing half-sent is left waiting. Both ends
+  have unit tests, including the exact order of the bridge calls and that a refused piece stops the
+  transfer before the write. Still to build: the picker on the personal side and the space's
+  console listing what arrived.

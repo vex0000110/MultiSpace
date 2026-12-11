@@ -121,6 +121,35 @@ class MessengerProfileBridge(
     return send(BridgeContract.Command.OPEN_APP, { putExtra(BridgeContract.EXTRA_PACKAGE_NAME, packageName) }) { }
   }
 
+  override suspend fun shuttleStart(
+    name: String,
+    sizeBytes: Int,
+  ): BridgeResult<Unit> =
+    send(
+      BridgeContract.Command.SHUTTLE_START,
+      {
+        putExtra(BridgeContract.EXTRA_FILE_NAME, name)
+        putExtra(BridgeContract.EXTRA_FILE_SIZE, sizeBytes)
+      },
+    ) { }
+
+  override suspend fun shuttlePiece(
+    index: Int,
+    bytes: ByteArray,
+  ): BridgeResult<Unit> =
+    send(
+      BridgeContract.Command.SHUTTLE_PIECE,
+      {
+        putExtra(BridgeContract.EXTRA_PIECE_INDEX, index)
+        putExtra(BridgeContract.EXTRA_PIECE_BYTES, bytes)
+      },
+    ) { }
+
+  override suspend fun shuttleFinish(): BridgeResult<String> =
+    send(BridgeContract.Command.SHUTTLE_FINISH) { bundle ->
+      bundle.getString(BridgeContract.REPLY_PATH).orEmpty()
+    }
+
   override suspend fun readIsolation(): BridgeResult<Set<String>> =
     send(BridgeContract.Command.READ_ISOLATION) { bundle ->
       bundle.getStringArrayList(BridgeContract.REPLY_CONTROLS)?.toSet().orEmpty()
