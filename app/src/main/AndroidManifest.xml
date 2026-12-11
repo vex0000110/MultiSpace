@@ -155,6 +155,21 @@
             </intent-filter>
         </activity>
 
+        <!-- Pause and resume from the quick settings shade. Declared off: the personal copy turns
+             it on only when it is the device owner, so a plain install adds nothing to the shade,
+             and the copy inside a space turns it off because a profile cannot pause itself. -->
+        <service
+            android:name="com.vex.multispace.tile.SpaceTileService"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher"
+            android:label="@string/tile_label_running"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
     </application>
 
 </manifest>

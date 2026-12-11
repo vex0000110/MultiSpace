@@ -159,3 +159,16 @@ matrix as the floor and the user's phone as the final word.
 - **13, targetSdk 36.** The manifest already opts into predictive back and declares no orientation
   or resizability locks, and the app is edge-to-edge, so the bump is a build-config change the
   emulator matrix has to confirm rather than a rewrite.
+
+## 6. Where stage 4 stands
+
+- **15, quick-settings tile.** Done. The tile shows the profile state the phone reports (running,
+  paused, no space, needs Android 9), a tap asks for the opposite and re-reads the phone instead of
+  showing what was asked for, and a tap when there is nothing to pause opens the app. The component
+  is declared off and only the personal copy switches it on, and only when it really is the device
+  owner; the copy inside a space switches it off, because a profile cannot pause itself. On Android
+  13 and newer the setup screen can ask the system to add the tile, and says what the system
+  answered; older versions are told where the tile is added by hand.
+- **14, launcher shortcut into a space.** Next.
+- **16, freeze a single app.** After that.
+- **17, file shuttle.** Last: it needs both directions of the bridge and the storage picker.

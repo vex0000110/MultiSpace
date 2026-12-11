@@ -388,4 +388,20 @@
     <string name="self_check_step_space_gone">المساحة اختفت من القائمة</string>
     <string name="self_check_step_profile_answer">النسخة داخل الملف المُدار تستجيب</string>
     <string name="self_check_step_no_leftovers">لم يتبقَّ شيء</string>
+    <string name="tile_label_running">المساحة تعمل</string>
+    <string name="tile_label_paused">المساحة متوقفة</string>
+    <string name="tile_label_no_space">لا توجد مساحة بعد</string>
+    <string name="tile_label_unsupported">المساحة تحتاج أندرويد 9</string>
+    <string name="tile_subtitle_running">اضغط للإيقاف المؤقت</string>
+    <string name="tile_subtitle_paused">اضغط للتشغيل</string>
+    <string name="tile_subtitle_no_space">اضغط لإنشاء مساحة</string>
+    <string name="tile_subtitle_unsupported">الإيقاف المؤقت يحتاج أندرويد 9 أو أحدث</string>
+    <string name="tile_add_title">الإيقاف من الإعدادات السريعة</string>
+    <string name="tile_add">أضف زر الإيقاف</string>
+    <string name="tile_add_already">الزر موجود بالفعل في الإعدادات السريعة.</string>
+    <string name="tile_add_not_added">لم يُضف. تقدر تضيفه من شاشة تعديل الإعدادات السريعة.</string>
+    <string name="tile_add_failed">النظام لم يضف الزر. تقدر تضيفه من شاشة تعديل الإعدادات السريعة.</string>
+    <string name="tile_add_manual">في إصدار أندرويد هذا، أضف زر الإيقاف من شاشة تعديل الإعدادات السريعة.</string>
 </resources>
+
+

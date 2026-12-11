@@ -12,6 +12,7 @@ import com.vex.multispace.R
 import com.vex.multispace.SpaceHomeActivity
 import com.vex.multispace.bridge.BridgeActivity
 import com.vex.multispace.bridge.BridgeContract
+import com.vex.multispace.tile.SpaceTileService
 
 object ProfilePostProvisioner {
   /** Where a copy inside a space remembers what the personal side called it. */
@@ -34,6 +35,15 @@ object ProfilePostProvisioner {
     if (policy.isProfileOwnerApp(context.packageName)) return
     setBridgeEnabled(context, enabled = false)
     setComponentEnabled(context, SpaceHomeActivity::class.java, enabled = false)
+    // The pause tile belongs to the side that manages spaces, and only where this app really is
+    // the device owner: everywhere else it would be a switch that cannot do anything.
+    val isDeviceOwner =
+      try {
+        policy.isDeviceOwnerApp(context.packageName)
+      } catch (_: RuntimeException) {
+        false
+      }
+    setComponentEnabled(context, SpaceTileService::class.java, enabled = isDeviceOwner)
   }
 
   /** Turns the bridge on or off and answers with the state Android ended up in. */
@@ -117,6 +127,10 @@ object ProfilePostProvisioner {
     // The space's own home screen. Declared disabled so that the personal copy never offers the
     // app as a launcher; switched on here, where a copy is known to run inside a space.
     setComponentEnabled(context, SpaceHomeActivity::class.java, enabled = true)
+
+    // A space cannot pause itself: quiet mode is requested by the parent user. The tile would be a
+    // switch that always fails here, so it is switched off in this copy.
+    setComponentEnabled(context, SpaceTileService::class.java, enabled = false)
 
     try {
       policy.setProfileName(admin, name)

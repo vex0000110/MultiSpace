@@ -1,5 +1,12 @@
 package com.vex.multispace.ui.screens
 
+import android.app.PendingIntent
+import android.content.ComponentName
+import android.content.Intent
+import android.graphics.drawable.Icon
+import android.os.Build
+import android.service.quicksettings.TileService
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,10 +39,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.vex.multispace.MainActivity
 import com.vex.multispace.R
 import com.vex.multispace.domain.model.DeviceSetup
 import com.vex.multispace.domain.model.DiagnosticsPolicy
@@ -45,6 +55,7 @@ import com.vex.multispace.domain.model.Feature
 import com.vex.multispace.domain.model.FeatureStatus
 import com.vex.multispace.domain.model.FeatureVerdict
 import com.vex.multispace.domain.model.SetupOwner
+import com.vex.multispace.tile.SpaceTileService
 import com.vex.multispace.ui.components.ErrorBanner
 import com.vex.multispace.ui.components.QrCode
 import com.vex.multispace.ui.components.SecondaryAction
@@ -114,6 +125,10 @@ fun SetupScreen(
         text = stringResource(R.string.self_check_title),
         onClick = actions.onOpenSelfCheck,
       )
+
+      if (setup?.hasManagedProfile == true) {
+        PauseTileBlock()
+      }
 
       if (setup != null) {
         // The whole picture first: how many capabilities work here, and what the rest are waiting for.
@@ -420,4 +435,65 @@ private fun statusLabel(verdict: FeatureVerdict): String =
     FeatureStatus.NEEDS_MANAGED_PROFILE -> stringResource(R.string.status_needs_profile)
     FeatureStatus.BLOCKED_BY_DEVICE_POLICY -> stringResource(R.string.status_blocked)
     FeatureStatus.NOT_SUPPORTED_BY_DEVICE -> stringResource(R.string.status_unsupported)
+  }
+
+/**
+ * The pause tile lives in the shade, where nothing tells the user it exists. Android 13 and newer
+ * let the app ask the system to add it; older versions can only be told where to find it.
+ */
+@Composable
+private fun PauseTileBlock() {
+  SectionTitle(text = stringResource(R.string.tile_add_title))
+  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+    Text(
+      text = stringResource(R.string.tile_add_manual),
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+  } else {
+    PauseTileRequest()
+  }
+}
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+@Composable
+private fun PauseTileRequest() {
+  val context = LocalContext.current
+  var result by remember { mutableStateOf<Int?>(null) }
+  SecondaryAction(
+    text = stringResource(R.string.tile_add),
+    onClick = {
+      val open =
+        PendingIntent.getActivity(
+          context,
+          0,
+          Intent(context, MainActivity::class.java),
+          PendingIntent.FLAG_IMMUTABLE,
+        )
+      TileService.requestAddTileService(
+        ComponentName(context, SpaceTileService::class.java),
+        context.getString(R.string.tile_label_running),
+        Icon.createWithResource(context, R.drawable.ic_launcher),
+        open,
+        ContextCompat.getMainExecutor(context),
+      ) { outcome -> result = outcome }
+    },
+  )
+  val message = result?.let { tileResultText(it) }
+  if (message != null) {
+    Text(
+      text = stringResource(message),
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+  }
+}
+
+/** What the system answered, said the way the user can act on it. */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun tileResultText(result: Int): Int =
+  when (result) {
+    TileService.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> R.string.tile_add_already
+    TileService.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> R.string.tile_add_not_added
+    else -> R.string.tile_add_failed
   }
