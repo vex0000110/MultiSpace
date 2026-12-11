@@ -1,11 +1,9 @@
 package com.vex.multispace.ui.screens
 
-import android.app.PendingIntent
+import android.app.StatusBarManager
 import android.content.ComponentName
-import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
-import android.service.quicksettings.TileService
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +43,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import com.vex.multispace.MainActivity
 import com.vex.multispace.R
 import com.vex.multispace.domain.model.DeviceSetup
 import com.vex.multispace.domain.model.DiagnosticsPolicy
@@ -463,18 +460,13 @@ private fun PauseTileRequest() {
   SecondaryAction(
     text = stringResource(R.string.tile_add),
     onClick = {
-      val open =
-        PendingIntent.getActivity(
-          context,
-          0,
-          Intent(context, MainActivity::class.java),
-          PendingIntent.FLAG_IMMUTABLE,
-        )
-      TileService.requestAddTileService(
+      // The tile is added through the status bar manager, which asks the user to confirm; the
+      // app only says what the system answered.
+      val statusBar = context.getSystemService(StatusBarManager::class.java)
+      statusBar?.requestAddTileService(
         ComponentName(context, SpaceTileService::class.java),
         context.getString(R.string.tile_label_running),
         Icon.createWithResource(context, R.drawable.ic_launcher),
-        open,
         ContextCompat.getMainExecutor(context),
       ) { outcome -> result = outcome }
     },
@@ -493,7 +485,10 @@ private fun PauseTileRequest() {
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun tileResultText(result: Int): Int =
   when (result) {
-    TileService.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> R.string.tile_add_already
-    TileService.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> R.string.tile_add_not_added
+    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> R.string.tile_add_done
+    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> R.string.tile_add_already
+    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED,
+    StatusBarManager.TILE_ADD_REQUEST_RESULT_DIALOG_DISMISSED,
+    -> R.string.tile_add_not_added
     else -> R.string.tile_add_failed
   }

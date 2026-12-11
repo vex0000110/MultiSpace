@@ -398,6 +398,7 @@
     <string name="tile_subtitle_unsupported">الإيقاف المؤقت يحتاج أندرويد 9 أو أحدث</string>
     <string name="tile_add_title">الإيقاف من الإعدادات السريعة</string>
     <string name="tile_add">أضف زر الإيقاف</string>
+    <string name="tile_add_done">تمت الإضافة. الزر موجود في الإعدادات السريعة الآن.</string>
     <string name="tile_add_already">الزر موجود بالفعل في الإعدادات السريعة.</string>
     <string name="tile_add_not_added">لم يُضف. تقدر تضيفه من شاشة تعديل الإعدادات السريعة.</string>
     <string name="tile_add_failed">النظام لم يضف الزر. تقدر تضيفه من شاشة تعديل الإعدادات السريعة.</string>

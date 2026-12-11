@@ -391,6 +391,7 @@
     <string name="tile_subtitle_unsupported">Pausing needs Android 9 or newer</string>
     <string name="tile_add_title">Pause from quick settings</string>
     <string name="tile_add">Add the pause tile</string>
+    <string name="tile_add_done">Added. It is in your quick settings now.</string>
     <string name="tile_add_already">The tile is already in your quick settings.</string>
     <string name="tile_add_not_added">Not added. You can add it from the shade\'s edit screen.</string>
     <string name="tile_add_failed">The system did not add the tile. You can add it from the shade\'s edit screen.</string>
