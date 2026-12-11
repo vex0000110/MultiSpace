@@ -364,6 +364,13 @@
     <string name="space_console_bring_title">تطبيقات من الموبايل</string>
     <string name="space_console_bring_body">دي كانت على الموبايل وقت ما المساحة دي اتعملت. لما تجيب واحدة بتتنسخ جوه المساحة دي بس، والنسخة اللي على الموبايل مابتتغيرش.</string>
     <string name="space_console_action_bring">هاتها هنا</string>
+    <string name="space_console_freeze_title">تجميد تطبيق</string>
+    <string name="space_console_freeze_body">التطبيق المجمّد مش بيشتغل ومش بيبعت إشعارات جوه المساحة دي. مفيش حاجة بتتشال وبياناته بتفضل زي ما هي، والسطر بيفضل هنا عشان تقدر تفك التجميد في أي وقت.</string>
+    <string name="space_console_freeze_empty">لا توجد تطبيقات في هذه المساحة بعد.</string>
+    <string name="space_console_app_frozen">مجمّد</string>
+    <string name="space_console_app_running">شغّال</string>
+    <string name="space_console_action_freeze">جمّد</string>
+    <string name="space_console_action_unfreeze">فك التجميد</string>
     <string name="log_share">ابعت السجل</string>
     <string name="log_share_subject">سجل نشاط MultiSpace</string>
 

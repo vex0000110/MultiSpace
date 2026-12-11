@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.vex.multispace.R
 import com.vex.multispace.domain.model.DomainError
 import com.vex.multispace.domain.model.PhoneApp
+import com.vex.multispace.domain.model.SpaceAppEntry
 import com.vex.multispace.domain.model.SpaceConsoleState
 import com.vex.multispace.ui.components.ErrorBanner
 import com.vex.multispace.ui.components.InfoCard
@@ -38,6 +39,7 @@ fun SpaceConsoleScreen(
   error: DomainError?,
   onUseSpaceHome: () -> Unit,
   onBringIn: (String) -> Unit,
+  onSetFrozen: (String, Boolean) -> Unit,
   onRefresh: () -> Unit,
   onDismissError: () -> Unit,
 ) {
@@ -99,6 +101,8 @@ fun SpaceConsoleScreen(
 
         PhoneAppsSection(phoneApps = loaded.phoneApps, busy = busy, onBringIn = onBringIn)
 
+        AppsSection(apps = loaded.apps, busy = busy, onSetFrozen = onSetFrozen)
+
         if (!loaded.isSpaceHome) {
           PrimaryAction(
             text = stringResource(R.string.space_console_action_home),
@@ -138,6 +142,51 @@ private fun PhoneAppsSection(
         SecondaryAction(
           text = stringResource(R.string.space_console_action_bring),
           onClick = { onBringIn(app.packageName) },
+          enabled = !busy,
+        )
+      },
+    )
+  }
+}
+
+/**
+ * The apps in this space, each with the one switch that stops it. A frozen app is hidden from this
+ * space's own user, so it cannot run or notify; the row stays here so it can always be unfrozen.
+ */
+@Composable
+private fun AppsSection(
+  apps: List<SpaceAppEntry>,
+  busy: Boolean,
+  onSetFrozen: (String, Boolean) -> Unit,
+) {
+  SectionTitle(text = stringResource(R.string.space_console_freeze_title))
+  Text(
+    text = stringResource(R.string.space_console_freeze_body),
+    style = MaterialTheme.typography.bodyMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+  )
+  if (apps.isEmpty()) {
+    Text(
+      text = stringResource(R.string.space_console_freeze_empty),
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    return
+  }
+  apps.forEach { app ->
+    InfoCard(
+      title = app.label,
+      body =
+        stringResource(
+          if (app.frozen) R.string.space_console_app_frozen else R.string.space_console_app_running,
+        ),
+      action = {
+        SecondaryAction(
+          text =
+            stringResource(
+              if (app.frozen) R.string.space_console_action_unfreeze else R.string.space_console_action_freeze,
+            ),
+          onClick = { onSetFrozen(app.packageName, !app.frozen) },
           enabled = !busy,
         )
       },

@@ -127,6 +127,7 @@ private fun SpaceConsole(container: AppContainer) {
     error = consoleError,
     onUseSpaceHome = { consoleVm.useSpaceHome() },
     onBringIn = consoleVm::bringIn,
+    onSetFrozen = consoleVm::setFrozen,
     onRefresh = { consoleVm.refresh() },
     onDismissError = { consoleVm.clearError() },
   )

@@ -48,6 +48,12 @@ class SpaceConsoleViewModel(
   /** Brings one app from the phone into this space. */
   fun bringIn(packageName: String) = act { gateway.bringIn(packageName) }
 
+  /** Freezes or unfreezes one app in this space. */
+  fun setFrozen(
+    packageName: String,
+    frozen: Boolean,
+  ) = act { gateway.setFrozen(packageName, frozen) }
+
   fun clearError() {
     _error.value = null
   }
@@ -77,6 +83,7 @@ class SpaceConsoleViewModel(
         isSpaceHome = gateway.isSpaceHome(),
         appCount = gateway.appCount(),
         phoneApps = gateway.phoneAppsToBring(),
+        apps = gateway.apps(),
       )
   }
 }

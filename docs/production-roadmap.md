@@ -169,6 +169,14 @@ matrix as the floor and the user's phone as the final word.
   owner; the copy inside a space switches it off, because a profile cannot pause itself. On Android
   13 and newer the setup screen can ask the system to add the tile, and says what the system
   answered; older versions are told where the tile is added by hand.
+- **16, freeze a single app.** Done, in the space's own console: each app in the space gets a
+  freeze switch, freezing hides it from that space's user so it cannot run or notify, nothing is
+  uninstalled and its data stays, and the row stays on screen with an unfreeze so the app can never
+  be lost from here. The console reads the result back from the phone instead of showing what was
+  asked for, and it refuses to freeze itself, which would remove the only way back. A frozen app
+  disappears from the launcher, so the set of frozen packages is written down and checked one
+  package at a time against the phone when the console opens; a package the phone no longer hides
+  is dropped rather than shown as frozen. Freezing from the personal side without switching into
+  the space needs a bridge read-back and is not built yet.
 - **14, launcher shortcut into a space.** Next.
-- **16, freeze a single app.** After that.
 - **17, file shuttle.** Last: it needs both directions of the bridge and the storage picker.

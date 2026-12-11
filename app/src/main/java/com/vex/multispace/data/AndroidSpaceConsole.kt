@@ -18,6 +18,7 @@ import com.vex.multispace.domain.gateway.SpaceConsoleGateway
 import com.vex.multispace.domain.model.DomainError
 import com.vex.multispace.domain.model.DomainException
 import com.vex.multispace.domain.model.PhoneApp
+import com.vex.multispace.domain.model.SpaceAppEntry
 
 /**
  * The space side of the app: everything here runs inside a space, as the profile owner of that
@@ -174,6 +175,114 @@ class AndroidSpaceConsole(
     }
   }
 
+  override suspend fun apps(): List<SpaceAppEntry> {
+    val admin = ProfilePostProvisioner.adminComponent(context)
+    val visible =
+      try {
+        context
+          .getSystemService(LauncherApps::class.java)
+          ?.getActivityList(null, Process.myUserHandle())
+          .orEmpty()
+          .map { activity ->
+            val info = activity.applicationInfo
+            SpaceAppEntry(
+              packageName = info.packageName,
+              label = activity.label?.toString()?.takeIf { it.isNotBlank() } ?: info.packageName,
+              frozen = false,
+            )
+          }.distinctBy { it.packageName }
+      } catch (_: RuntimeException) {
+        emptyList()
+      }
+
+    // A frozen app is hidden from this user, so the launcher no longer lists it and the only way
+    // to offer it again is the set this space wrote down, checked one package at a time against
+    // the phone. A package the phone no longer hides is dropped instead of shown as frozen.
+    val frozen =
+      frozenCandidates().mapNotNull { packageName ->
+        if (isHidden(admin, packageName)) {
+          SpaceAppEntry(
+            packageName = packageName,
+            label = labelOfPackage(packageName),
+            frozen = true,
+          )
+        } else {
+          rememberFrozen(packageName, frozen = false)
+          null
+        }
+      }
+
+    return (frozen + visible.filter { it.packageName != context.packageName })
+      .sortedBy { it.label.lowercase() }
+  }
+
+  override suspend fun setFrozen(
+    packageName: String,
+    frozen: Boolean,
+  ): Result<Unit> {
+    val manager =
+      policy ?: return Result.failure(DomainException(DomainError.Unexpected("NO_DEVICE_POLICY")))
+    // This app is the only way back in here: hiding it would leave the space with no console.
+    if (packageName == context.packageName || !BridgeContract.isValidPackageName(packageName)) {
+      return Result.failure(DomainException(DomainError.Unexpected("REFUSED_PACKAGE")))
+    }
+    val admin = ProfilePostProvisioner.adminComponent(context)
+    return try {
+      manager.setApplicationHidden(admin, packageName, frozen)
+      // What was asked for is not the answer: report what the phone now reports.
+      if (isHidden(admin, packageName) == frozen) {
+        rememberFrozen(packageName, frozen)
+        Result.success(Unit)
+      } else {
+        Result.failure(DomainException(DomainError.Unexpected("HIDE_NOT_APPLIED")))
+      }
+    } catch (_: SecurityException) {
+      Result.failure(DomainException(DomainError.SecurityDenied))
+    } catch (_: IllegalArgumentException) {
+      Result.failure(DomainException(DomainError.Unexpected("UNKNOWN_PACKAGE")))
+    } catch (_: RuntimeException) {
+      Result.failure(DomainException(DomainError.Unexpected("FREEZE_APP")))
+    }
+  }
+
+  private fun isHidden(
+    admin: ComponentName,
+    packageName: String,
+  ): Boolean =
+    try {
+      policy?.isApplicationHidden(admin, packageName) ?: false
+    } catch (_: RuntimeException) {
+      false
+    }
+
+  private fun frozenCandidates(): Set<String> = prefs.getStringSet(KEY_FROZEN_APPS, emptySet()).orEmpty()
+
+  private fun rememberFrozen(
+    packageName: String,
+    frozen: Boolean,
+  ) {
+    val next = frozenCandidates().toMutableSet()
+    if (frozen) next.add(packageName) else next.remove(packageName)
+    prefs.edit { putStringSet(KEY_FROZEN_APPS, next) }
+  }
+
+  /** A hidden app still has a label this space can read, because this app is the one hiding it. */
+  private fun labelOfPackage(packageName: String): String =
+    try {
+      val info =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+          context.packageManager.getApplicationInfo(packageName, PackageManager.ApplicationInfoFlags.of(0L))
+        } else {
+          @Suppress("DEPRECATION")
+          context.packageManager.getApplicationInfo(packageName, 0)
+        }
+      info.loadLabel(context.packageManager).toString().ifBlank { packageName }
+    } catch (_: PackageManager.NameNotFoundException) {
+      packageName
+    } catch (_: RuntimeException) {
+      packageName
+    }
+
   private fun isInstalled(packageName: String): Boolean =
     try {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -194,6 +303,9 @@ class AndroidSpaceConsole(
 
   private companion object {
     const val KEY_SPACE_HOME = "space_home"
+
+    /** Packages this space has frozen, used only as candidates: the phone decides if they are. */
+    const val KEY_FROZEN_APPS = "frozen_apps"
 
     /** The store, and the services it cannot run without. */
     val GOOGLE_PACKAGES =

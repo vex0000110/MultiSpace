@@ -6,6 +6,7 @@ import com.vex.multispace.domain.model.PermissionProbe
 import com.vex.multispace.domain.model.PermissionSpec
 import com.vex.multispace.domain.model.PhoneApp
 import com.vex.multispace.domain.model.SpaceApp
+import com.vex.multispace.domain.model.SpaceAppEntry
 import com.vex.multispace.domain.model.SpaceEnvironment
 import com.vex.multispace.domain.model.SpaceItem
 
@@ -101,6 +102,18 @@ interface SpaceConsoleGateway {
 
   /** Copies one of those apps into this space, leaving the copy on the phone alone. */
   suspend fun bringIn(packageName: String): Result<Unit>
+
+  /** The apps in this space, each marked with whether this space has frozen it. */
+  suspend fun apps(): List<SpaceAppEntry>
+
+  /**
+   * Freezes or unfreezes one app in this space. Freezing hides it from this user, so it cannot run
+   * or notify; nothing is uninstalled and its data stays. Refused for this app itself.
+   */
+  suspend fun setFrozen(
+    packageName: String,
+    frozen: Boolean,
+  ): Result<Unit>
 }
 
 /** The real operations a self-check needs. Every one of them reaches the phone. */

@@ -357,6 +357,13 @@
     <string name="space_console_bring_title">Apps from your phone</string>
     <string name="space_console_bring_body">These were on your phone when this space was made. Bringing one in copies it into this space only; the copy on your phone is not touched.</string>
     <string name="space_console_action_bring">Bring in</string>
+    <string name="space_console_freeze_title">Freeze an app</string>
+    <string name="space_console_freeze_body">A frozen app cannot run or send notifications in this space. Nothing is uninstalled and its data stays, and the row stays here so you can unfreeze it.</string>
+    <string name="space_console_freeze_empty">No apps in this space yet.</string>
+    <string name="space_console_app_frozen">Frozen</string>
+    <string name="space_console_app_running">Running</string>
+    <string name="space_console_action_freeze">Freeze</string>
+    <string name="space_console_action_unfreeze">Unfreeze</string>
     <string name="log_share">Send the log</string>
     <string name="log_share_subject">MultiSpace activity log</string>
 

@@ -5,6 +5,7 @@ import com.vex.multispace.domain.gateway.PackageGateway
 import com.vex.multispace.domain.gateway.PermissionGateway
 import com.vex.multispace.domain.gateway.ProfileBridge
 import com.vex.multispace.domain.gateway.SetupGateway
+import com.vex.multispace.domain.gateway.SpaceConsoleGateway
 import com.vex.multispace.domain.gateway.SpaceGateway
 import com.vex.multispace.domain.model.DeviceSetup
 import com.vex.multispace.domain.model.DomainError
@@ -12,7 +13,9 @@ import com.vex.multispace.domain.model.DomainException
 import com.vex.multispace.domain.model.PermissionKind
 import com.vex.multispace.domain.model.PermissionProbe
 import com.vex.multispace.domain.model.PermissionSpec
+import com.vex.multispace.domain.model.PhoneApp
 import com.vex.multispace.domain.model.SpaceApp
+import com.vex.multispace.domain.model.SpaceAppEntry
 import com.vex.multispace.domain.model.SpaceEnvironment
 import com.vex.multispace.domain.model.SpaceItem
 import com.vex.multispace.domain.model.SpaceType
@@ -345,5 +348,48 @@ class FakePermissionGateway : PermissionGateway {
     } else {
       Result.success(Unit)
     }
+  }
+}
+
+/** A space console whose apps and freeze results a test can set directly. */
+class FakeSpaceConsoleGateway : SpaceConsoleGateway {
+  var name: String = "Work"
+  var storeInstalled: Boolean = true
+  var spaceHome: Boolean = false
+  var appsInSpace: Int? = 1
+  var phoneApps: List<PhoneApp> = emptyList()
+  var apps: List<SpaceAppEntry> = emptyList()
+  var freezeError: DomainError? = null
+  val freezeCalls = mutableListOf<Pair<String, Boolean>>()
+
+  override fun spaceName(): String = name
+
+  override fun isStoreInstalled(): Boolean = storeInstalled
+
+  override suspend fun enableStore(): Result<Boolean> = Result.success(storeInstalled)
+
+  override fun isSpaceHome(): Boolean = spaceHome
+
+  override suspend fun useSpaceHome(): Result<Unit> {
+    spaceHome = true
+    return Result.success(Unit)
+  }
+
+  override suspend fun appCount(): Int? = appsInSpace
+
+  override suspend fun phoneAppsToBring(): List<PhoneApp> = phoneApps
+
+  override suspend fun bringIn(packageName: String): Result<Unit> = Result.success(Unit)
+
+  override suspend fun apps(): List<SpaceAppEntry> = apps
+
+  override suspend fun setFrozen(
+    packageName: String,
+    frozen: Boolean,
+  ): Result<Unit> {
+    freezeError?.let { return Result.failure(DomainException(it)) }
+    freezeCalls.add(packageName to frozen)
+    apps = apps.map { if (it.packageName == packageName) it.copy(frozen = frozen) else it }
+    return Result.success(Unit)
   }
 }

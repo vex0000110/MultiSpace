@@ -11,6 +11,14 @@ data class PhoneApp(
   val label: String,
 )
 
+/** One app inside a space, and whether this space has frozen it. */
+data class SpaceAppEntry(
+  val packageName: String,
+  val label: String,
+  /** Frozen means the phone hides it from this user: it cannot run or notify until unfrozen. */
+  val frozen: Boolean,
+)
+
 /**
  * What a copy running inside a space can report about the space it lives in. Everything here is
  * read from that space's own user, so it is true for that space and nothing else.
@@ -26,4 +34,6 @@ data class SpaceConsoleState(
   val appCount: Int?,
   /** Apps the phone had that this space does not have yet. */
   val phoneApps: List<PhoneApp> = emptyList(),
+  /** Apps in this space, frozen ones first. Empty when the launcher could not be read. */
+  val apps: List<SpaceAppEntry> = emptyList(),
 )
