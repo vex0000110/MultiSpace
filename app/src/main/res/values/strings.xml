@@ -365,7 +365,7 @@
     <string name="space_console_received_title">Files that arrived</string>
     <string name="space_console_received_body">Sent from the phone into this space, newest first.</string>
     <string name="space_console_received_empty">Nothing has arrived yet.</string>
-    <string name="space_console_received_where">In this space's own storage.</string>
+    <string name="space_console_received_where">In this space\'s own storage.</string>
     <string name="space_console_freeze_title">Freeze an app</string>
     <string name="space_console_freeze_body">A frozen app cannot run or send notifications in this space. Nothing is uninstalled and its data stays, and the row stays here so you can unfreeze it.</string>
     <string name="space_console_freeze_empty">No apps in this space yet.</string>
