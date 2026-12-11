@@ -3,6 +3,7 @@ package com.vex.multispace.data
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.core.net.toUri
 import com.vex.multispace.domain.FileShuttleSender
 import com.vex.multispace.domain.gateway.FileShuttleGateway
 import com.vex.multispace.domain.gateway.ProfileBridge
@@ -25,7 +26,7 @@ class AndroidFileShuttle(
 
   override suspend fun send(uri: String): Result<String> =
     withContext(io) {
-      val parsed = Uri.parse(uri)
+      val parsed = uri.toUri()
       try {
         val name = displayName(parsed) ?: parsed.lastPathSegment ?: DEFAULT_NAME
         val bytes =
