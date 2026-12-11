@@ -64,14 +64,16 @@ class A11ySemanticsTest {
       )
     }
     val spoken = spokenTexts(rule.onNodeWithText(entry.detail))
-    assertTrue("time, tag and message are not in one node: $spoken", spoken.size >= 3)
+    assertTrue("time and message are not in one node: $spoken", spoken.size >= 2)
     assertTrue("the time is not read first: $spoken", spoken[0].contains(entry.time))
     assertTrue("the tag is not read with the time: $spoken", spoken[0].contains(entry.tag))
+    assertTrue("the message is missing from the entry: $spoken", spoken[1].contains(entry.detail))
   }
 
   /** What the screen reader would say for this node, in order. */
   private fun spokenTexts(node: SemanticsNodeInteraction): List<String> {
-    val texts = node.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text)
-    return texts.orEmpty().map { it.text }
+    val config = node.fetchSemanticsNode().config
+    if (!config.contains(SemanticsProperties.Text)) return emptyList()
+    return config[SemanticsProperties.Text].map { it.text }
   }
 }
