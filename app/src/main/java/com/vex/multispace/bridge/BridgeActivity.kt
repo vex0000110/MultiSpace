@@ -20,9 +20,13 @@ import android.os.UserManager
 import androidx.annotation.RequiresApi
 import androidx.core.net.toUri
 import com.vex.multispace.admin.ProfilePostProvisioner
+import com.vex.multispace.domain.ShuttleOutcome
+import com.vex.multispace.domain.ShuttleRefusal
+import com.vex.multispace.domain.ShuttleSink
 import com.vex.multispace.domain.model.CrossProfileAccess
 import com.vex.multispace.domain.model.CrossProfileAccessPolicy
 import com.vex.multispace.domain.model.IsolationControl
+import java.io.File
 
 /**
  * Lives inside the managed profile. It is disabled in the primary profile by the manifest,
@@ -322,6 +326,31 @@ class BridgeActivity : Activity() {
         }
       }
 
+      BridgeContract.Command.SHUTTLE_START -> {
+        val name = intent.getStringExtra(BridgeContract.EXTRA_FILE_NAME)
+        val size = intent.getIntExtra(BridgeContract.EXTRA_FILE_SIZE, 0)
+        val refusal = shuttleSink().start(name.orEmpty(), size)
+        replyShuttle(replyTo, nonce, refusal)
+      }
+
+      BridgeContract.Command.SHUTTLE_PIECE -> {
+        val index = intent.getIntExtra(BridgeContract.EXTRA_PIECE_INDEX, -1)
+        val bytes = intent.getByteArrayExtra(BridgeContract.EXTRA_PIECE_BYTES)
+        if (bytes == null) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_INVALID_ARGS)
+          return
+        }
+        replyShuttle(replyTo, nonce, shuttleSink().piece(index, bytes))
+      }
+
+      BridgeContract.Command.SHUTTLE_FINISH -> {
+        when (val outcome = shuttleSink().finish()) {
+          is ShuttleOutcome.Saved ->
+            reply(replyTo, nonce, agentVerified = true, ok = true, path = outcome.file.absolutePath)
+          is ShuttleOutcome.Refused -> replyShuttle(replyTo, nonce, outcome.refusal)
+        }
+      }
+
       BridgeContract.Command.UNINSTALL_APP -> {
         val target = intent.getStringExtra(BridgeContract.EXTRA_PACKAGE_NAME)
         if (!BridgeContract.isValidPackageName(target)) {
@@ -603,6 +632,21 @@ class BridgeActivity : Activity() {
     }
   }
 
+  /** One transfer at a time, kept across the three calls that carry it. */
+  private fun shuttleSink(): ShuttleSink = ShuttleInbox.sink(this)
+
+  private fun replyShuttle(
+    replyTo: Messenger,
+    nonce: String,
+    refusal: ShuttleRefusal?,
+  ) {
+    if (refusal == null) {
+      reply(replyTo, nonce, agentVerified = true, ok = true)
+    } else {
+      reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = refusal.name)
+    }
+  }
+
   private fun readReplyMessenger(): Messenger? =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
       intent.getParcelableExtra(BridgeContract.EXTRA_REPLY_TO, Messenger::class.java)
@@ -619,6 +663,7 @@ class BridgeActivity : Activity() {
     boolValue: Boolean = false,
     errorCode: String? = null,
     controls: List<String>? = null,
+    path: String? = null,
   ) {
     val data =
       Bundle().apply {
@@ -628,10 +673,31 @@ class BridgeActivity : Activity() {
         putBoolean(BridgeContract.REPLY_BOOL_VALUE, boolValue)
         if (errorCode != null) putString(BridgeContract.REPLY_ERROR_CODE, errorCode)
         if (controls != null) putStringArrayList(BridgeContract.REPLY_CONTROLS, ArrayList(controls))
+        if (path != null) putString(BridgeContract.REPLY_PATH, path)
       }
     try {
       replyTo.send(Message.obtain().apply { this.data = data })
     } catch (_: RemoteException) {
     }
   }
+}
+
+/**
+ * The transfer in progress. The three shuttle commands arrive as three separate activity
+ * instances, so the sink has to live outside them; a second transfer replaces the first, which is
+ * the honest behaviour for a shuttle that moves one file at a time.
+ */
+private object ShuttleInbox {
+  private var sink: ShuttleSink? = null
+
+  fun sink(context: Activity): ShuttleSink {
+    val existing = sink
+    if (existing != null) return existing
+    val created = ShuttleSink(File(context.filesDir, FOLDER))
+    sink = created
+    return created
+  }
+
+  /** What arrives lands in the space's own storage, not anywhere shared. */
+  private const val FOLDER = "received"
 }

@@ -1,5 +1,7 @@
 package com.vex.multispace.domain
 
+import java.io.File
+
 /**
  * Moving one file between the personal side and a space.
  *
@@ -121,5 +123,93 @@ class FileShuttleReceiver(
       at += piece.size
     }
     return ShuttleResult.Ready(joined)
+  }
+}
+
+/** What happened to a finished transfer: the file, or the reason nothing was written. */
+sealed interface ShuttleOutcome {
+  class Saved(
+    val file: File,
+  ) : ShuttleOutcome
+
+  data class Refused(
+    val refusal: ShuttleRefusal,
+  ) : ShuttleOutcome
+}
+
+/**
+ * The receiving end: one transfer at a time, into one folder. A transfer that never finishes is
+ * dropped when the next one starts, and nothing is written until every piece is in.
+ */
+class ShuttleSink(
+  private val folder: File,
+) {
+  private var current: FileShuttleReceiver? = null
+
+  /** Begins a transfer. A previous one that never finished is dropped, not resumed. */
+  fun start(
+    name: String,
+    sizeBytes: Int,
+  ): ShuttleRefusal? {
+    val refusal = refusalForStart(name, sizeBytes)
+    if (refusal != null) {
+      current = null
+      return refusal
+    }
+    current = FileShuttleReceiver(name = FileShuttle.safeName(name)!!, sizeBytes = sizeBytes)
+    return null
+  }
+
+  fun piece(
+    index: Int,
+    bytes: ByteArray,
+  ): ShuttleRefusal? = current?.accept(index, bytes) ?: ShuttleRefusal.PIECE_OUT_OF_RANGE
+
+  /** Writes the file, and only a complete one. */
+  fun finish(): ShuttleOutcome {
+    val receiver = current ?: return ShuttleOutcome.Refused(ShuttleRefusal.PIECE_OUT_OF_RANGE)
+    return when (val result = receiver.assemble()) {
+      is ShuttleResult.Ready -> {
+        current = null
+        ShuttleOutcome.Saved(write(receiver.name, result.bytes))
+      }
+      ShuttleResult.Incomplete -> ShuttleOutcome.Refused(ShuttleRefusal.PIECE_OUT_OF_RANGE)
+      ShuttleResult.WrongSize -> ShuttleOutcome.Refused(ShuttleRefusal.PIECE_TOO_BIG)
+    }
+  }
+
+  private fun write(
+    name: String,
+    bytes: ByteArray,
+  ): File {
+    folder.mkdirs()
+    // A name that already exists is given a suffix instead of being overwritten: the file that is
+    // already in the space is not this transfer's to replace.
+    var target = File(folder, name)
+    var copy = 1
+    while (target.exists() && copy <= MAX_COPIES) {
+      val dot = name.lastIndexOf('.')
+      val stem = if (dot > 0) name.substring(0, dot) else name
+      val suffix = if (dot > 0) name.substring(dot) else ""
+      target = File(folder, "$stem ($copy)$suffix")
+      copy += 1
+    }
+    target.writeBytes(bytes)
+    return target
+  }
+
+  private fun refusalForStart(
+    name: String,
+    sizeBytes: Int,
+  ): ShuttleRefusal? =
+    when {
+      sizeBytes <= 0 -> ShuttleRefusal.EMPTY_FILE
+      sizeBytes > FileShuttle.MAX_BYTES -> ShuttleRefusal.TOO_BIG
+      FileShuttle.safeName(name) == null -> ShuttleRefusal.BAD_NAME
+      else -> null
+    }
+
+  private companion object {
+    const val MAX_COPIES = 100
   }
 }

@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.nio.file.Files
 
 /**
  * A file that arrives with a piece missing, a piece twice, or a piece of the wrong length would be
@@ -92,6 +93,71 @@ class FileShuttleTest {
     assertEquals("photo.jpg", FileShuttle.safeName("photo.jpg"))
     assertEquals("صورة.jpg", FileShuttle.safeName("صورة.jpg"))
     assertEquals("my notes.txt", FileShuttle.safeName("  my notes.txt  "))
+  }
+
+  @Test
+  fun aFinishedTransferIsWrittenOnceAndIsTheSameFile() {
+    val folder = Files.createTempDirectory("shuttle").toFile()
+    val sink = ShuttleSink(folder)
+    val file = bytes(FileShuttle.CHUNK_BYTES + 10)
+    val pieces = FileShuttle.pieces(file)
+
+    assertNull(sink.start("photo.jpg", file.size))
+    assertNull(sink.piece(1, pieces[1]))
+    assertNull(sink.piece(0, pieces[0]))
+
+    val outcome = sink.finish()
+    assertTrue(outcome is ShuttleOutcome.Saved)
+    val saved = (outcome as ShuttleOutcome.Saved).file
+    assertEquals("photo.jpg", saved.name)
+    assertArrayEquals(file, saved.readBytes())
+  }
+
+  @Test
+  fun aTransferThatIsNotFinishedWritesNothing() {
+    val folder = Files.createTempDirectory("shuttle").toFile()
+    val sink = ShuttleSink(folder)
+    assertNull(sink.start("photo.jpg", 100))
+    assertNull(sink.piece(0, bytes(50)))
+
+    val outcome = sink.finish()
+
+    assertTrue(outcome is ShuttleOutcome.Refused)
+    assertEquals(0, folder.listFiles().orEmpty().size)
+  }
+
+  @Test
+  fun aSecondTransferDropsTheOneThatNeverFinished() {
+    val folder = Files.createTempDirectory("shuttle").toFile()
+    val sink = ShuttleSink(folder)
+    assertNull(sink.start("first.txt", 10))
+    assertNull(sink.piece(0, bytes(10)))
+
+    assertNull(sink.start("second.txt", 5))
+    val outcome = sink.finish()
+
+    // The second transfer only ever got its start, so it is incomplete, and the first is gone.
+    assertTrue(outcome is ShuttleOutcome.Refused)
+    assertEquals(0, folder.listFiles().orEmpty().size)
+  }
+
+  @Test
+  fun aNameAlreadyInTheFolderIsNotOverwritten() {
+    val folder = Files.createTempDirectory("shuttle").toFile()
+    val first = ShuttleSink(folder)
+    assertNull(first.start("note.txt", 3))
+    assertNull(first.piece(0, byteArrayOf(1, 2, 3)))
+    val savedFirst = (first.finish() as ShuttleOutcome.Saved).file
+
+    val second = ShuttleSink(folder)
+    assertNull(second.start("note.txt", 3))
+    assertNull(second.piece(0, byteArrayOf(4, 5, 6)))
+    val savedSecond = (second.finish() as ShuttleOutcome.Saved).file
+
+    assertEquals("note.txt", savedFirst.name)
+    assertEquals("note (1).txt", savedSecond.name)
+    assertArrayEquals(byteArrayOf(1, 2, 3), savedFirst.readBytes())
+    assertArrayEquals(byteArrayOf(4, 5, 6), savedSecond.readBytes())
   }
 
   @Test

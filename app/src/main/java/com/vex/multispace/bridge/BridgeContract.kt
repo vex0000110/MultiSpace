@@ -15,6 +15,10 @@ object BridgeContract {
   const val EXTRA_CONTROL = "multispace.extra.CONTROL"
   const val EXTRA_ENABLED = "multispace.extra.ENABLED"
   const val EXTRA_TIMEZONE = "multispace.extra.TIMEZONE"
+  const val EXTRA_FILE_NAME = "multispace.extra.FILE_NAME"
+  const val EXTRA_FILE_SIZE = "multispace.extra.FILE_SIZE"
+  const val EXTRA_PIECE_INDEX = "multispace.extra.PIECE_INDEX"
+  const val EXTRA_PIECE_BYTES = "multispace.extra.PIECE_BYTES"
 
   const val REPLY_NONCE = "multispace.reply.NONCE"
   const val REPLY_AGENT_VERIFIED = "multispace.reply.AGENT_VERIFIED"
@@ -22,6 +26,7 @@ object BridgeContract {
   const val REPLY_BOOL_VALUE = "multispace.reply.BOOL_VALUE"
   const val REPLY_ERROR_CODE = "multispace.reply.ERROR_CODE"
   const val REPLY_CONTROLS = "multispace.reply.CONTROLS"
+  const val REPLY_PATH = "multispace.reply.PATH"
 
   const val ERR_SECURITY = "SECURITY"
   const val ERR_INVALID_ARGS = "INVALID_ARGS"
@@ -61,6 +66,9 @@ object BridgeContract {
     SET_SPACE_TIMEZONE,
     SET_SPACE_HOME,
     OPEN_APP,
+    SHUTTLE_START,
+    SHUTTLE_PIECE,
+    SHUTTLE_FINISH,
   }
 
   private val PACKAGE_REGEX = Regex("^[a-zA-Z0-9_]+(\\.[a-zA-Z0-9_]+)+$")
