@@ -187,4 +187,10 @@ matrix as the floor and the user's phone as the final word.
   than leaving a tap that did nothing. A secondary user is not covered: Android has no public way
   to start an activity in another user from outside it, so a shortcut promising that would be a tap
   that fails.
-- **17, file shuttle.** Last: it needs both directions of the bridge and the storage picker.
+- **17, file shuttle.** Started with the data path, which is where the risk is: a file travels in
+  128 KiB pieces because one bridge message cannot carry more, and the receiving side refuses an
+  empty file, an oversized one, a piece that arrives twice, a piece outside the file, and a name
+  that could leave the space's own folder, then checks the pieces add up to the announced size
+  before anything is written. That part is pure Kotlin with unit tests. Still to build: the bridge
+  commands that carry the pieces, the picker on the personal side, and the space's folder for what
+  arrives.
