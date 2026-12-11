@@ -4,11 +4,14 @@ import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -20,13 +23,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vex.multispace.R
 import com.vex.multispace.domain.model.SelfCheckId
 import com.vex.multispace.domain.model.SelfCheckLine
 import com.vex.multispace.domain.model.SelfCheckReport
 import com.vex.multispace.domain.model.SelfCheckStatus
-import com.vex.multispace.ui.components.InfoCard
 import com.vex.multispace.ui.components.LoadingBlock
 import com.vex.multispace.ui.components.PrimaryAction
 import com.vex.multispace.ui.components.SecondaryAction
@@ -77,16 +80,12 @@ fun SelfCheckScreen(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
 
-      if (lines.isEmpty()) {
-        SectionTitle(text = stringResource(R.string.self_check_heading_steps))
-      } else {
-        SectionTitle(text = stringResource(R.string.self_check_heading_steps))
-        lines.forEach { line ->
-          InfoCard(
-            title = stringResource(stepTitle(line.id)),
-            body = statusText(line),
-          )
-        }
+      SectionTitle(text = stringResource(R.string.self_check_heading_steps))
+      lines.forEach { line ->
+        StepCard(
+          title = stringResource(stepTitle(line.id)),
+          body = statusText(line),
+        )
       }
 
       when {
@@ -106,6 +105,37 @@ fun SelfCheckScreen(
           onClick = { onShare(reportText(context, lines)) },
         )
       }
+    }
+  }
+}
+
+/**
+ * One step and its result as a single screen-reader node, so a step is one swipe and its name is
+ * read before its outcome instead of after.
+ */
+@Composable
+private fun StepCard(
+  title: String,
+  body: String,
+) {
+  Card(
+    modifier = Modifier.fillMaxWidth(),
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+  ) {
+    Column(
+      modifier =
+        Modifier
+          .fillMaxWidth()
+          .semantics(mergeDescendants = true) {}
+          .padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+      Text(text = title, style = MaterialTheme.typography.titleMedium)
+      Text(
+        text = body,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
     }
   }
 }

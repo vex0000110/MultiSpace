@@ -34,6 +34,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -184,7 +187,11 @@ private fun LogsActionsRow(
     horizontalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     TextButton(onClick = onCopy) {
-      Text(if (copied) stringResource(R.string.log_copied) else stringResource(R.string.log_copy))
+      Text(
+        text = if (copied) stringResource(R.string.log_copied) else stringResource(R.string.log_copy),
+        // The label is the only sign that the copy happened, so it has to be spoken when it changes.
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+      )
     }
     TextButton(onClick = onClearRequest) { Text(stringResource(R.string.log_clear)) }
     TextButton(onClick = onShare) { Text(stringResource(R.string.log_share)) }
@@ -209,6 +216,8 @@ private fun LogEntryList(entries: List<LogEntry>) {
           modifier =
             Modifier
               .fillMaxWidth()
+              // Time, tag and message as one node, so an entry is one swipe instead of three.
+              .semantics(mergeDescendants = true) {}
               .padding(vertical = 6.dp),
         ) {
           Text(

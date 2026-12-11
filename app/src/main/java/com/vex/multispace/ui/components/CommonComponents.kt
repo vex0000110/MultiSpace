@@ -96,6 +96,8 @@ fun LoadingBlock(
     modifier =
       modifier
         .fillMaxWidth()
+        // A progress line that appears on its own is announced, instead of waiting to be found.
+        .semantics { liveRegion = LiveRegionMode.Polite }
         .padding(24.dp),
     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
     verticalAlignment = Alignment.CenterVertically,

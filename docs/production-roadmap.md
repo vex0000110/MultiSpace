@@ -147,10 +147,14 @@ matrix as the floor and the user's phone as the final word.
 - **10, Private Space.** Explained in the limits screen in both languages. It is not listed as a
   space: the only public detector is a flagged API and the profile is hidden while locked, so a
   wrong row would be worse than the honest paragraph.
-- **11, accessibility.** Started. The isolation rows are single switch nodes with the whole line
+- **11, accessibility.** Done. The isolation rows are single switch nodes with the whole line
   tappable, and the two one-shot controls (home screen, time zone) are buttons that say what they
   do and confirm when they ran, because Android has no getter that could make a switch there tell
-  the truth. Still to do: content descriptions and reading order on the remaining screens.
+  the truth. The space cards, app rows and space home rows carry the action in the row's own node,
+  the self-check steps are one node each with the step read before its result, the log is one node
+  per entry in time, tag, message order, a copy is announced when it happens, and a progress line
+  is announced when it appears. An instrumented test reads the real semantics tree for the two
+  read-only screens, so a regression fails the emulator matrix rather than being noticed later.
 - **12, string parity.** Done earlier; the parity test fails the build on any missing translation.
 - **13, targetSdk 36.** The manifest already opts into predictive back and declares no orientation
   or resizability locks, and the app is edge-to-edge, so the bump is a build-config change the
