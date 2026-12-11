@@ -4,6 +4,7 @@ import android.app.admin.DevicePolicyManager
 import android.content.Context
 import com.vex.multispace.bridge.ActivityHost
 import com.vex.multispace.bridge.MessengerProfileBridge
+import com.vex.multispace.data.AndroidFileShuttle
 import com.vex.multispace.data.AndroidPackageGateway
 import com.vex.multispace.data.AndroidPermissionGateway
 import com.vex.multispace.data.AndroidSelfCheck
@@ -47,6 +48,8 @@ class AppContainer(
   val spaceCreationRepository = SpaceCreationRepository(spaceGateway, bridge)
 
   val spaceShortcuts = SpaceShortcuts(appContext, packageGateway)
+
+  val fileShuttle = AndroidFileShuttle(appContext, bridge)
 
   /** True when this copy runs inside the managed profile. Resolved once: it cannot change. */
   val isProfileOwnerCopy: Boolean by lazy {

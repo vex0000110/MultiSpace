@@ -364,6 +364,10 @@
     <string name="space_console_bring_title">تطبيقات من الموبايل</string>
     <string name="space_console_bring_body">دي كانت على الموبايل وقت ما المساحة دي اتعملت. لما تجيب واحدة بتتنسخ جوه المساحة دي بس، والنسخة اللي على الموبايل مابتتغيرش.</string>
     <string name="space_console_action_bring">هاتها هنا</string>
+    <string name="shuttle_title">ابعت ملف جوه المساحة دي</string>
+    <string name="shuttle_body">اختار ملف، ويتنسخ جوه المساحة دي على أجزاء، ومش بيتكتب غير لما كل الأجزاء توصل. المساحة بتبقى عندها نسختها، ومفيش حاجة بتتشال من المكان اللي الملف جاي منه.</string>
+    <string name="shuttle_action_send">اختار ملف</string>
+    <string name="shuttle_sent">الملف بقى جوه المساحة: %1$s</string>
     <string name="shortcut_open_in_space">افتح %1$s في المساحة</string>
     <string name="space_console_freeze_title">تجميد تطبيق</string>
     <string name="space_console_freeze_body">التطبيق المجمّد مش بيشتغل ومش بيبعت إشعارات جوه المساحة دي. مفيش حاجة بتتشال وبياناته بتفضل زي ما هي، والسطر بيفضل هنا عشان تقدر تفك التجميد في أي وقت.</string>

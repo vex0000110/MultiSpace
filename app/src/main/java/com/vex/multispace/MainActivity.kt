@@ -50,6 +50,7 @@ import com.vex.multispace.ui.screens.SetupScreen
 import com.vex.multispace.ui.screens.SetupViewModel
 import com.vex.multispace.ui.screens.SpaceConsoleScreen
 import com.vex.multispace.ui.screens.SpaceConsoleViewModel
+import com.vex.multispace.ui.screens.SpaceDetailActions
 import com.vex.multispace.ui.screens.SpaceDetailScreen
 import com.vex.multispace.ui.screens.SpaceDetailViewModel
 import com.vex.multispace.ui.screens.SpacesScreen
@@ -437,6 +438,11 @@ private fun MultiSpaceApp(container: AppContainer) {
         val detailError by detailVm.error.collectAsStateWithLifecycle()
         RecordError(container.diagnosticLog, detailError)
         val deleted by detailVm.deleted.collectAsStateWithLifecycle()
+        LaunchedEffect(Unit) {
+          detailVm.shuttleSent.collect { path ->
+            Toast.makeText(context, context.getString(R.string.shuttle_sent, path), Toast.LENGTH_LONG).show()
+          }
+        }
 
         LaunchedEffect(deleted) {
           if (deleted) {
@@ -459,25 +465,29 @@ private fun MultiSpaceApp(container: AppContainer) {
           clone = clone,
           google = google,
           error = detailError,
-          onLoadPrimaryApps = { detailVm.loadPrimaryApps(context.packageName) },
-          onCheckGoogle = { detailVm.checkGoogle() },
-          onOpenApp = { detailVm.openApp(it) },
-          onAddApp = { detailVm.addApp(it) },
-          onCloneApp = { detailVm.cloneApp(it) },
-          onOpenIsolation = { route = ROUTE_ISOLATION },
-          onSetUpGoogle = { detailVm.setUpGoogle() },
-          onOpenGoogleAccount = { detailVm.openGoogleAccount() },
-          onRename = { detailVm.rename(it) { } },
-          onDelete = { detailVm.delete() },
-          onSwitchTo = { detailVm.switchTo() },
-          onPauseToggle = { detailVm.setPaused(it) },
-          onBack = {
-            detailVm.clearError()
-            selectedId = null
-            route = ROUTE_SPACES
-            spacesVm.refresh()
-          },
-          onDismissError = { detailVm.clearError() },
+          actions =
+            SpaceDetailActions(
+              onLoadPrimaryApps = { detailVm.loadPrimaryApps(context.packageName) },
+              onCheckGoogle = { detailVm.checkGoogle() },
+              onOpenApp = { detailVm.openApp(it) },
+              onAddApp = { detailVm.addApp(it) },
+              onCloneApp = { detailVm.cloneApp(it) },
+              onOpenIsolation = { route = ROUTE_ISOLATION },
+              onSetUpGoogle = { detailVm.setUpGoogle() },
+              onOpenGoogleAccount = { detailVm.openGoogleAccount() },
+              onRename = { detailVm.rename(it) { } },
+              onDelete = { detailVm.delete() },
+              onSwitchTo = { detailVm.switchTo() },
+              onPauseToggle = { detailVm.setPaused(it) },
+              onSendFile = { detailVm.sendFile(it) },
+              onBack = {
+                detailVm.clearError()
+                selectedId = null
+                route = ROUTE_SPACES
+                spacesVm.refresh()
+              },
+              onDismissError = { detailVm.clearError() },
+            ),
         )
       }
     }
@@ -534,6 +544,7 @@ private fun rememberDetailViewModel(
           repository = container.spaceRepository,
           bridge = container.bridge,
           packageGateway = container.packageGateway,
+          fileShuttle = container.fileShuttle,
         )
       }
     }

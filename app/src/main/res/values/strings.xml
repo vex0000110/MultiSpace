@@ -357,6 +357,10 @@
     <string name="space_console_bring_title">Apps from your phone</string>
     <string name="space_console_bring_body">These were on your phone when this space was made. Bringing one in copies it into this space only; the copy on your phone is not touched.</string>
     <string name="space_console_action_bring">Bring in</string>
+    <string name="shuttle_title">Send a file into this space</string>
+    <string name="shuttle_body">Pick a file and it is copied into this space in pieces, and only written when every piece has arrived. The space keeps its own copy; nothing is taken from where the file came from.</string>
+    <string name="shuttle_action_send">Choose a file</string>
+    <string name="shuttle_sent">The file is in the space now: %1$s</string>
     <string name="shortcut_open_in_space">Open %1$s in the space</string>
     <string name="space_console_freeze_title">Freeze an app</string>
     <string name="space_console_freeze_body">A frozen app cannot run or send notifications in this space. Nothing is uninstalled and its data stays, and the row stays here so you can unfreeze it.</string>

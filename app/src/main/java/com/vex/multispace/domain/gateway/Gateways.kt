@@ -155,6 +155,12 @@ interface SelfCheckGateway {
   suspend fun pingProfile(): BridgeResult<Boolean>
 }
 
+/** Moves one file from the personal side into a space. */
+interface FileShuttleGateway {
+  /** Sends the document behind this uri and answers where the space put it. */
+  suspend fun send(uri: String): Result<String>
+}
+
 /** Reads permission state and opens the Settings screen for a special permission. */
 interface PermissionGateway {
   val appPackage: String

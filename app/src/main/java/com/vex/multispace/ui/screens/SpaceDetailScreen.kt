@@ -1,5 +1,7 @@
 package com.vex.multispace.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -65,27 +68,18 @@ fun SpaceDetailScreen(
   clone: CloneState,
   google: GoogleSetup,
   error: DomainError?,
-  onLoadPrimaryApps: () -> Unit,
-  onCheckGoogle: () -> Unit,
-  onOpenApp: (SpaceApp) -> Unit,
-  onAddApp: (SpaceApp) -> Unit,
-  onCloneApp: (SpaceApp) -> Unit,
-  onOpenIsolation: () -> Unit,
-  onSetUpGoogle: () -> Unit,
-  onOpenGoogleAccount: () -> Unit,
-  onRename: (String) -> Unit,
-  onDelete: () -> Unit,
-  onSwitchTo: () -> Unit,
-  onPauseToggle: (Boolean) -> Unit,
-  onBack: () -> Unit,
-  onDismissError: () -> Unit,
+  actions: SpaceDetailActions,
 ) {
+  val pickFile =
+    rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+      if (uri != null) actions.onSendFile(uri.toString())
+    }
   var renaming by remember { mutableStateOf(false) }
   var confirmingDelete by remember { mutableStateOf(false) }
 
   LaunchedEffect(space.id) {
-    onLoadPrimaryApps()
-    onCheckGoogle()
+    actions.onLoadPrimaryApps()
+    actions.onCheckGoogle()
   }
 
   Scaffold(
@@ -95,7 +89,7 @@ fun SpaceDetailScreen(
           Text(text = space.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
         },
         navigationIcon = {
-          IconButton(onClick = onBack) {
+          IconButton(onClick = actions.onBack) {
             Icon(
               Icons.AutoMirrored.Filled.ArrowBack,
               contentDescription = stringResource(R.string.action_back),
@@ -142,7 +136,7 @@ fun SpaceDetailScreen(
               horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
               if (space.type == SpaceType.MANAGED_PROFILE) {
-                TextButton(onClick = { onPauseToggle(!space.isPaused) }) {
+                TextButton(onClick = { actions.onPauseToggle(!space.isPaused) }) {
                   Text(
                     stringResource(
                       if (space.isPaused) R.string.detail_resume_profile else R.string.detail_pause_profile,
@@ -150,7 +144,7 @@ fun SpaceDetailScreen(
                   )
                 }
               } else {
-                TextButton(onClick = onSwitchTo) {
+                TextButton(onClick = actions.onSwitchTo) {
                   Text(stringResource(R.string.detail_switch))
                 }
               }
@@ -158,7 +152,7 @@ fun SpaceDetailScreen(
                 Text(stringResource(R.string.action_rename))
               }
               if (space.type == SpaceType.MANAGED_PROFILE) {
-                TextButton(onClick = onOpenIsolation) {
+                TextButton(onClick = actions.onOpenIsolation) {
                   Text(stringResource(R.string.detail_isolation))
                 }
               }
@@ -175,11 +169,12 @@ fun SpaceDetailScreen(
           ErrorBanner(text = domainErrorText(error))
         }
         item {
-          SecondaryAction(text = stringResource(R.string.action_dismiss), onClick = onDismissError)
+          SecondaryAction(text = stringResource(R.string.action_dismiss), onClick = actions.onDismissError)
         }
       }
 
       if (space.type == SpaceType.MANAGED_PROFILE) {
+        shuttleItems(onPick = { pickFile.launch(arrayOf("*/*")) })
         item { SectionTitle(text = stringResource(R.string.google_section_title)) }
         item {
           Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -189,10 +184,10 @@ fun SpaceDetailScreen(
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-              TextButton(onClick = onSetUpGoogle) {
+              TextButton(onClick = actions.onSetUpGoogle) {
                 Text(stringResource(R.string.google_action_enable))
               }
-              TextButton(onClick = onOpenGoogleAccount) {
+              TextButton(onClick = actions.onOpenGoogleAccount) {
                 Text(stringResource(R.string.google_action_account))
               }
             }
@@ -230,7 +225,7 @@ fun SpaceDetailScreen(
               AppRow(
                 app = app,
                 trailing = stringResource(R.string.detail_open_app),
-                onClick = { onOpenApp(app) },
+                onClick = { actions.onOpenApp(app) },
               )
             }
           }
@@ -249,7 +244,7 @@ fun SpaceDetailScreen(
           AppRow(
             app = app,
             trailing = stringResource(R.string.clone_action),
-            onClick = { onCloneApp(app) },
+            onClick = { actions.onCloneApp(app) },
           )
         }
         item {
@@ -280,7 +275,7 @@ fun SpaceDetailScreen(
           AppRow(
             app = app,
             trailing = stringResource(R.string.detail_add_action),
-            onClick = { onAddApp(app) },
+            onClick = { actions.onAddApp(app) },
           )
         }
 
@@ -335,7 +330,7 @@ fun SpaceDetailScreen(
           )
         }
         item {
-          PrimaryAction(text = stringResource(R.string.detail_switch), onClick = onSwitchTo)
+          PrimaryAction(text = stringResource(R.string.detail_switch), onClick = actions.onSwitchTo)
         }
       }
     }
@@ -358,7 +353,7 @@ fun SpaceDetailScreen(
         TextButton(
           onClick = {
             renaming = false
-            onRename(name)
+            actions.onRename(name)
           },
           enabled = name.isNotBlank(),
         ) { Text(stringResource(R.string.action_save)) }
@@ -388,7 +383,7 @@ fun SpaceDetailScreen(
         TextButton(
           onClick = {
             confirmingDelete = false
-            onDelete()
+            actions.onDelete()
           },
           colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
         ) { Text(stringResource(R.string.action_delete)) }
@@ -479,5 +474,23 @@ private fun AppRow(
         )
       }
     }
+  }
+}
+
+/** The one way a file gets into this space: the user picks it here, and it crosses in pieces. */
+private fun LazyListScope.shuttleItems(onPick: () -> Unit) {
+  item { SectionTitle(text = stringResource(R.string.shuttle_title)) }
+  item {
+    Text(
+      text = stringResource(R.string.shuttle_body),
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+  }
+  item {
+    SecondaryAction(
+      text = stringResource(R.string.shuttle_action_send),
+      onClick = onPick,
+    )
   }
 }

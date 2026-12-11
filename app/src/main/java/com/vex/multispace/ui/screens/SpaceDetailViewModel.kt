@@ -3,6 +3,7 @@ package com.vex.multispace.ui.screens
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vex.multispace.domain.gateway.BridgeResult
+import com.vex.multispace.domain.gateway.FileShuttleGateway
 import com.vex.multispace.domain.gateway.PackageGateway
 import com.vex.multispace.domain.gateway.ProfileBridge
 import com.vex.multispace.domain.model.AppInstallState
@@ -22,8 +23,11 @@ import com.vex.multispace.domain.repository.SpaceRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
@@ -33,6 +37,7 @@ class SpaceDetailViewModel(
   private val bridge: ProfileBridge,
   private val packageGateway: PackageGateway,
   private val io: CoroutineDispatcher = Dispatchers.IO,
+  private val fileShuttle: FileShuttleGateway? = null,
 ) : ViewModel() {
   private val _space = MutableStateFlow(initialSpace)
   val space: StateFlow<SpaceItem> = _space.asStateFlow()
@@ -60,6 +65,10 @@ class SpaceDetailViewModel(
 
   private val _error = MutableStateFlow<DomainError?>(null)
   val error: StateFlow<DomainError?> = _error.asStateFlow()
+
+  /** Where the space put a file that just arrived. One shot: a replay would announce it twice. */
+  private val _shuttleSent = MutableSharedFlow<String>(extraBufferCapacity = 1)
+  val shuttleSent: SharedFlow<String> = _shuttleSent.asSharedFlow()
 
   private var installJob: Job? = null
 
@@ -329,6 +338,20 @@ class SpaceDetailViewModel(
           if (isPaused) _apps.value = UiState.Success(emptyList()) else loadApps()
         },
         onFailure = { _error.value = it.domainError() },
+      )
+    }
+  }
+
+  /** Sends one document into this space, piece by piece. */
+  fun sendFile(uri: String) {
+    val shuttle = fileShuttle ?: return
+    viewModelScope.launch(io) {
+      shuttle.send(uri).fold(
+        onSuccess = { path ->
+          _error.value = null
+          _shuttleSent.tryEmit(path)
+        },
+        onFailure = { throwable -> _error.value = throwable.domainError() },
       )
     }
   }
