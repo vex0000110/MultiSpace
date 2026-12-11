@@ -163,7 +163,12 @@ class ShuttleSink(
   fun piece(
     index: Int,
     bytes: ByteArray,
-  ): ShuttleRefusal? = current?.accept(index, bytes) ?: ShuttleRefusal.PIECE_OUT_OF_RANGE
+  ): ShuttleRefusal? {
+    // Null from accept means the piece was taken, so it cannot be folded into the missing-transfer
+    // case with an elvis: that would report every accepted piece as refused.
+    val receiver = current ?: return ShuttleRefusal.PIECE_OUT_OF_RANGE
+    return receiver.accept(index, bytes)
+  }
 
   /** Writes the file, and only a complete one. */
   fun finish(): ShuttleOutcome {
