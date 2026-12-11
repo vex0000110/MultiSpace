@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -25,12 +26,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vex.multispace.admin.ProfilePostProvisioner
 import com.vex.multispace.admin.ProvisioningIntents
+import com.vex.multispace.data.SpaceShortcuts
 import com.vex.multispace.di.AppContainer
 import com.vex.multispace.domain.model.DomainError
+import com.vex.multispace.domain.model.DomainException
 import com.vex.multispace.domain.model.SpaceItem
 import com.vex.multispace.domain.model.SpaceRole
 import com.vex.multispace.domain.model.UiState
 import com.vex.multispace.ui.VmFactory
+import com.vex.multispace.ui.components.errorCopyOf
 import com.vex.multispace.ui.screens.CreateSpaceScreen
 import com.vex.multispace.ui.screens.CreateSpaceViewModel
 import com.vex.multispace.ui.screens.IsolationScreen
@@ -52,10 +56,16 @@ import com.vex.multispace.ui.screens.SpacesScreen
 import com.vex.multispace.ui.screens.SpacesViewModel
 import com.vex.multispace.ui.theme.MultiSpaceTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
   private lateinit var container: AppContainer
+
+  /** Shortcut work outlives the tap that started it, and dies with the screen that owns it. */
+  private val scope = MainScope()
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -69,6 +79,8 @@ class MainActivity : ComponentActivity() {
     ProfilePostProvisioner.ensurePersonalCopyHasNoSpaceEntryPoints(this)
 
     recordCrashes()
+    openSpaceAppFromShortcut(intent)
+    publishSpaceShortcuts()
 
     setContent {
       MultiSpaceTheme {
@@ -81,6 +93,36 @@ class MainActivity : ComponentActivity() {
         }
       }
     }
+  }
+
+  /** A shortcut started this activity again while it was already open. */
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    openSpaceAppFromShortcut(intent)
+  }
+
+  /**
+   * A launcher shortcut names the app it wants opened inside the space. Only the copy running in
+   * there can start an activity there, so the request goes over the bridge; a refusal is said out
+   * loud and written to the log, instead of leaving a tap that did nothing.
+   */
+  private fun openSpaceAppFromShortcut(intent: Intent?) {
+    val packageName = intent?.getStringExtra(SpaceShortcuts.EXTRA_OPEN_IN_SPACE) ?: return
+    if (container.spaceRole == SpaceRole.SPACE) return
+    scope.launch {
+      container.spaceRepository.openInProfile(packageName).onFailure { throwable ->
+        val error = (throwable as? DomainException)?.error ?: DomainError.Unexpected("OPEN_FROM_SHORTCUT")
+        container.diagnosticLog.record("SHORTCUT", "open $packageName in the space failed: $error")
+        Toast.makeText(this@MainActivity, getString(errorCopyOf(error).bodyRes), Toast.LENGTH_LONG).show()
+      }
+    }
+  }
+
+  /** Keeps the launcher's shortcuts matching what the space holds, so none of them is stale. */
+  private fun publishSpaceShortcuts() {
+    if (container.spaceRole == SpaceRole.SPACE) return
+    scope.launch { container.spaceShortcuts.publish() }
   }
 
   /** A crash is written to the in-app log first, so the user can read and send the reason. */
@@ -101,6 +143,7 @@ class MainActivity : ComponentActivity() {
 
   override fun onDestroy() {
     if (::container.isInitialized) container.activityHost.detach(this)
+    scope.cancel()
     super.onDestroy()
   }
 }

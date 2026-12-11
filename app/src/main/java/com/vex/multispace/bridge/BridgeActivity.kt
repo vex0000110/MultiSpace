@@ -297,6 +297,31 @@ class BridgeActivity : Activity() {
         }
       }
 
+      BridgeContract.Command.OPEN_APP -> {
+        val target = intent.getStringExtra(BridgeContract.EXTRA_PACKAGE_NAME)
+        if (!BridgeContract.isValidPackageName(target)) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_INVALID_ARGS)
+          return
+        }
+        // The app's own launcher entry, resolved inside this space, so what opens is the copy that
+        // lives here and not the one on the phone.
+        val launch = packageManager.getLaunchIntentForPackage(target!!)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (launch == null) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_NO_LAUNCH_INTENT)
+          return
+        }
+        try {
+          startActivity(launch)
+          reply(replyTo, nonce, agentVerified = true, ok = true)
+        } catch (_: ActivityNotFoundException) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_NO_LAUNCH_INTENT)
+        } catch (_: SecurityException) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_SECURITY)
+        } catch (_: RuntimeException) {
+          reply(replyTo, nonce, agentVerified = true, ok = false, errorCode = BridgeContract.ERR_UNEXPECTED)
+        }
+      }
+
       BridgeContract.Command.UNINSTALL_APP -> {
         val target = intent.getStringExtra(BridgeContract.EXTRA_PACKAGE_NAME)
         if (!BridgeContract.isValidPackageName(target)) {

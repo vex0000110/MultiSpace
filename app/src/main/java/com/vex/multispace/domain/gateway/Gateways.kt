@@ -68,6 +68,12 @@ interface ProfileBridge {
 
   /** Reads back which isolation controls the space really has on. */
   suspend fun readIsolation(): BridgeResult<Set<String>>
+
+  /**
+   * Opens one app inside the space. Only a copy running in there can start an activity there, so
+   * the personal side asks rather than launching it itself.
+   */
+  suspend fun openApp(packageName: String): BridgeResult<Unit>
 }
 
 /**

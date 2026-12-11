@@ -94,6 +94,14 @@ class FakeProfileBridge : ProfileBridge {
     addAccountCalls += 1
     return if (answers) addAccountResult else BridgeResult.Unreachable
   }
+
+  var openAppResult: BridgeResult<Unit> = BridgeResult.Success(Unit)
+  val opened = mutableListOf<String>()
+
+  override suspend fun openApp(packageName: String): BridgeResult<Unit> {
+    opened.add(packageName)
+    return openAppResult
+  }
 }
 
 class FakePackageGateway : PackageGateway {

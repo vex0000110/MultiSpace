@@ -13,6 +13,7 @@ class BridgeContractTest {
   fun `only known commands parse`() {
     assertEquals(BridgeContract.Command.PING, BridgeContract.parseCommand("PING"))
     assertEquals(BridgeContract.Command.WIPE_PROFILE, BridgeContract.parseCommand("WIPE_PROFILE"))
+    assertEquals(BridgeContract.Command.OPEN_APP, BridgeContract.parseCommand("OPEN_APP"))
     assertNull(BridgeContract.parseCommand("ping"))
     assertNull(BridgeContract.parseCommand("DROP_PROFILE"))
     assertNull(BridgeContract.parseCommand(""))

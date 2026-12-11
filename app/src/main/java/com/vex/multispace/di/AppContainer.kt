@@ -11,6 +11,7 @@ import com.vex.multispace.data.AndroidSetupInspector
 import com.vex.multispace.data.AndroidSpaceConsole
 import com.vex.multispace.data.AndroidSpaceGateway
 import com.vex.multispace.data.DiagnosticLog
+import com.vex.multispace.data.SpaceShortcuts
 import com.vex.multispace.domain.SelfCheckRunner
 import com.vex.multispace.domain.model.SpaceRole
 import com.vex.multispace.domain.model.SpaceRolePolicy
@@ -44,6 +45,8 @@ class AppContainer(
 
   val spaceRepository = SpaceRepository(spaceGateway, packageGateway, bridge)
   val spaceCreationRepository = SpaceCreationRepository(spaceGateway, bridge)
+
+  val spaceShortcuts = SpaceShortcuts(appContext, packageGateway)
 
   /** True when this copy runs inside the managed profile. Resolved once: it cannot change. */
   val isProfileOwnerCopy: Boolean by lazy {

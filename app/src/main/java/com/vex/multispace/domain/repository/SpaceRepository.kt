@@ -53,6 +53,14 @@ class SpaceRepository(
 
   suspend fun setManagedProfilePaused(paused: Boolean): Result<Boolean> = spaceGateway.setManagedProfilePaused(paused)
 
+  /** Opens one app inside the managed profile, through the copy that runs there. */
+  suspend fun openInProfile(packageName: String): Result<Unit> =
+    when (val result = bridge.openApp(packageName)) {
+      is BridgeResult.Success -> Result.success(Unit)
+      is BridgeResult.Unreachable -> Result.failure(DomainException(DomainError.BridgeUnreachable))
+      is BridgeResult.Error -> Result.failure(DomainException(result.error))
+    }
+
   suspend fun deleteSpace(space: SpaceItem): Result<Unit> =
     when (space.type) {
       SpaceType.MANAGED_PROFILE -> {

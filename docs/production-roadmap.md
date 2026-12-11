@@ -178,5 +178,13 @@ matrix as the floor and the user's phone as the final word.
   package at a time against the phone when the console opens; a package the phone no longer hides
   is dropped rather than shown as frozen. Freezing from the personal side without switching into
   the space needs a bridge read-back and is not built yet.
-- **14, launcher shortcut into a space.** Next.
+- **14, launcher shortcut into a space.** Done, for the managed profile. The personal copy
+  republishes one launcher shortcut per app in the space every time it opens, sorted by name and
+  capped at what the launcher will keep, and each one starts this app with the package it wants
+  opened. The open itself goes over the existing signed-permission bridge: the copy inside the
+  space resolves the app's own launcher entry there, so what opens is the copy that lives in the
+  space and not the one on the phone, and a refusal is said out loud and written to the log rather
+  than leaving a tap that did nothing. A secondary user is not covered: Android has no public way
+  to start an activity in another user from outside it, so a shortcut promising that would be a tap
+  that fails.
 - **17, file shuttle.** Last: it needs both directions of the bridge and the storage picker.

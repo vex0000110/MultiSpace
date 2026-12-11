@@ -114,6 +114,13 @@ class MessengerProfileBridge(
 
   override suspend fun setSpaceHome(): BridgeResult<Unit> = send(BridgeContract.Command.SET_SPACE_HOME) { }
 
+  override suspend fun openApp(packageName: String): BridgeResult<Unit> {
+    if (!BridgeContract.isValidPackageName(packageName)) {
+      return BridgeResult.Error(DomainError.InvalidName("packageName"))
+    }
+    return send(BridgeContract.Command.OPEN_APP, { putExtra(BridgeContract.EXTRA_PACKAGE_NAME, packageName) }) { }
+  }
+
   override suspend fun readIsolation(): BridgeResult<Set<String>> =
     send(BridgeContract.Command.READ_ISOLATION) { bundle ->
       bundle.getStringArrayList(BridgeContract.REPLY_CONTROLS)?.toSet().orEmpty()

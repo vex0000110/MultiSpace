@@ -33,6 +33,9 @@ object BridgeContract {
   const val ERR_NO_ACCOUNT_SCREEN = "NO_ACCOUNT_SCREEN"
   const val ERR_UNSUPPORTED_CONTROL = "UNSUPPORTED_CONTROL"
 
+  /** The package is installed in this space but has nothing the launcher could start. */
+  const val ERR_NO_LAUNCH_INTENT = "NO_LAUNCH_INTENT"
+
   const val GOOGLE_ACCOUNT_TYPE = "com.google"
   const val PLAY_STORE = "com.android.vending"
   const val PLAY_SERVICES = "com.google.android.gms"
@@ -57,6 +60,7 @@ object BridgeContract {
     READ_ISOLATION,
     SET_SPACE_TIMEZONE,
     SET_SPACE_HOME,
+    OPEN_APP,
   }
 
   private val PACKAGE_REGEX = Regex("^[a-zA-Z0-9_]+(\\.[a-zA-Z0-9_]+)+$")
