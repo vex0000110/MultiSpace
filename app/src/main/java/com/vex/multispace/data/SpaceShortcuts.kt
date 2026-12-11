@@ -39,7 +39,8 @@ class SpaceShortcuts(
           .build()
       }
     try {
-      ShortcutManagerCompat.pushDynamicShortcuts(context, shortcuts)
+      // Replaces the whole set, so a shortcut for an app that left the space does not linger.
+      ShortcutManagerCompat.setDynamicShortcuts(context, shortcuts)
     } catch (_: RuntimeException) {
       // A launcher that refuses dynamic shortcuts is not a failure of anything this app did.
     }
