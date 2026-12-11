@@ -487,8 +487,6 @@ private fun tileResultText(result: Int): Int =
   when (result) {
     StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> R.string.tile_add_done
     StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> R.string.tile_add_already
-    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED,
-    StatusBarManager.TILE_ADD_REQUEST_RESULT_DIALOG_DISMISSED,
-    -> R.string.tile_add_not_added
+    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> R.string.tile_add_not_added
     else -> R.string.tile_add_failed
   }
