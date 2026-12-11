@@ -75,13 +75,15 @@ class SpaceTileService : TileService() {
     tile.updateTile()
   }
 
+  // Below Android 14 the only way to open the app from the tile takes an Intent, and lint wants
+  // the newer call everywhere; the version branch is what makes the old one correct here.
+  @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
   private fun openApp() {
     val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
       val pending = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)
       startActivityAndCollapse(pending)
     } else {
-      @Suppress("DEPRECATION")
       startActivityAndCollapse(intent)
     }
   }
