@@ -21,6 +21,13 @@ object FileShuttle {
   /** Where a space keeps what arrived. One name, so the receiver and the console agree. */
   const val FOLDER = "received"
 
+  /**
+   * How many pieces travel in one bridge call. Each call starts the space's bridge activity again,
+   * so batching cuts hundreds of activity starts down to dozens, while 4 x 128 KiB stays well
+   * inside what one message may carry.
+   */
+  const val PIECES_PER_CALL = 4
+
   /** How many pieces a file of this size travels in. Zero for nothing at all. */
   fun pieceCount(sizeBytes: Int): Int {
     if (sizeBytes <= 0) return 0
@@ -35,6 +42,17 @@ object FileShuttle {
       val start = index * CHUNK_BYTES
       bytes.copyOfRange(start, minOf(start + CHUNK_BYTES, bytes.size))
     }
+  }
+
+  /** Several pieces as one payload, which is what a batched call carries. */
+  fun join(pieces: List<ByteArray>): ByteArray {
+    val joined = ByteArray(pieces.sumOf { it.size })
+    var at = 0
+    for (piece in pieces) {
+      piece.copyInto(joined, at)
+      at += piece.size
+    }
+    return joined
   }
 
   /**
@@ -163,14 +181,28 @@ class ShuttleSink(
     return null
   }
 
+  /**
+   * One bridge call's worth of pieces, starting at [startIndex]. A payload longer than one piece is
+   * split the same way the sender split it, so the two ends cannot disagree about the boundaries.
+   */
   fun piece(
-    index: Int,
-    bytes: ByteArray,
+    startIndex: Int,
+    payload: ByteArray,
   ): ShuttleRefusal? {
     // Null from accept means the piece was taken, so it cannot be folded into the missing-transfer
     // case with an elvis: that would report every accepted piece as refused.
     val receiver = current ?: return ShuttleRefusal.PIECE_OUT_OF_RANGE
-    return receiver.accept(index, bytes)
+    if (payload.isEmpty()) return ShuttleRefusal.PIECE_TOO_BIG
+    var at = 0
+    var index = startIndex
+    while (at < payload.size) {
+      val end = minOf(at + FileShuttle.CHUNK_BYTES, payload.size)
+      val refusal = receiver.accept(index, payload.copyOfRange(at, end))
+      if (refusal != null) return refusal
+      at = end
+      index += 1
+    }
+    return null
   }
 
   /** Writes the file, and only a complete one. */

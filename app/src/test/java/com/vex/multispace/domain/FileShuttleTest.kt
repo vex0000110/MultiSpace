@@ -166,3 +166,37 @@ class FileShuttleTest {
     assertEquals(ShuttleRefusal.BAD_NAME, receiver.accept(0, bytes(10)))
   }
 }
+
+class FileShuttleBatchTest {
+  private fun bytes(count: Int): ByteArray = ByteArray(count) { (it % 97).toByte() }
+
+  @Test
+  fun aBatchedPayloadLandsAsTheSameFileAsOnePieceAtATime() {
+    val folder = Files.createTempDirectory("shuttle-batch").toFile()
+    val sink = ShuttleSink(folder)
+    val file = bytes(FileShuttle.CHUNK_BYTES * 3 + 7)
+    val pieces = FileShuttle.pieces(file)
+
+    assertNull(sink.start("photo.jpg", file.size))
+    // Two calls of two pieces, the way the sender batches them.
+    assertNull(sink.piece(0, FileShuttle.join(pieces.subList(0, 2))))
+    assertNull(sink.piece(2, FileShuttle.join(pieces.subList(2, 4))))
+
+    val outcome = sink.finish()
+    assertTrue(outcome is ShuttleOutcome.Saved)
+    assertArrayEquals(file, (outcome as ShuttleOutcome.Saved).file.readBytes())
+  }
+
+  @Test
+  fun aBatchedPayloadThatRepeatsAPieceIsRefused() {
+    val folder = Files.createTempDirectory("shuttle-batch").toFile()
+    val sink = ShuttleSink(folder)
+    val file = bytes(FileShuttle.CHUNK_BYTES * 2)
+    val pieces = FileShuttle.pieces(file)
+
+    assertNull(sink.start("photo.jpg", file.size))
+    assertNull(sink.piece(0, FileShuttle.join(pieces)))
+    // The same two pieces again: the first is already there, so the whole call is refused.
+    assertEquals(ShuttleRefusal.PIECE_DUPLICATE, sink.piece(0, FileShuttle.join(pieces)))
+  }
+}

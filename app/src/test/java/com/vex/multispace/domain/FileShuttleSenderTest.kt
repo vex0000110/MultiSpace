@@ -27,11 +27,11 @@ class FileShuttleSenderTest {
 
       assertTrue(result.isSuccess)
       assertEquals("/data/received/file", result.getOrNull())
+      // Two pieces fit in one call, so the space's bridge activity is started once, not twice.
       assertEquals(
         listOf(
           "start:photo.jpg:${file.size}",
-          "piece:0:${FileShuttle.CHUNK_BYTES}",
-          "piece:1:5",
+          "piece:0:${file.size}",
           "finish",
         ),
         bridge.shuttleSteps,
@@ -41,7 +41,7 @@ class FileShuttleSenderTest {
   @Test
   fun aRefusedPieceStopsTheTransferBeforeAnythingIsWritten() =
     runTest {
-      bridge.shuttlePieceFailureAt = 1
+      bridge.shuttlePieceFailureAt = 0
 
       val result = sender.send("photo.jpg", bytes(FileShuttle.CHUNK_BYTES + 5))
 
@@ -69,5 +69,25 @@ class FileShuttleSenderTest {
       assertTrue(sender.send("photo.jpg", ByteArray(FileShuttle.MAX_BYTES + 1)).isFailure)
       // None of those reached the bridge at all.
       assertTrue(bridge.shuttleSteps.isEmpty())
+    }
+
+  @Test
+  fun aFileBiggerThanOneCallTravelsInAsManyCallsAsItNeeds() =
+    runTest {
+      // Five pieces with four to a call is two calls, the second carrying one piece.
+      val file = bytes(FileShuttle.CHUNK_BYTES * 4 + 10)
+
+      val result = sender.send("video.mp4", file)
+
+      assertTrue(result.isSuccess)
+      assertEquals(
+        listOf(
+          "start:video.mp4:${file.size}",
+          "piece:0:${FileShuttle.CHUNK_BYTES * FileShuttle.PIECES_PER_CALL}",
+          "piece:${FileShuttle.PIECES_PER_CALL}:10",
+          "finish",
+        ),
+        bridge.shuttleSteps,
+      )
     }
 }

@@ -215,6 +215,12 @@ Read for behaviour that is wrong on the versions in the matrix, not for style. F
    soon as the shade closes, which is exactly while the pause call is still waiting for the phone to
    apply quiet mode. The coroutine is no longer cancelled on destroy: the request is one bounded
    call that finishes on its own, and the tile re-reads the phone the next time it is shown.
-4. **A string resource with an unescaped apostrophe reached CI.** It fails in Android's resource
+4. **The shuttle started the space's bridge activity once per 128 KiB piece.** A 64 MB file would
+   have been 512 activity starts, and Android restricts background activity starts, so a long
+   transfer could be cut short by something the user did not do. Pieces now travel four to a call,
+   which is 512 KiB and still inside what one message may carry; the receiving end splits a payload
+   by the same rule the sender uses, so the two ends cannot disagree about boundaries. The failure
+   mode is unchanged and honest: a refused call stops the transfer and nothing partial is written.
+5. **A string resource with an unescaped apostrophe reached CI.** It fails in Android's resource
    compiler, not in Kotlin or ktlint, so it cost a whole round. `StringEscapingTest` now reads both
    strings files and fails on an unescaped apostrophe or quote.

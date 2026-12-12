@@ -30,8 +30,12 @@ class FileShuttleSender(
     refusalOf(bridge.shuttleStart(safeName, bytes.size))?.let { return it }
 
     val pieces = FileShuttle.pieces(bytes)
-    for (index in pieces.indices) {
-      refusalOf(bridge.shuttlePiece(index, pieces[index]))?.let { return it }
+    var index = 0
+    while (index < pieces.size) {
+      val end = minOf(index + FileShuttle.PIECES_PER_CALL, pieces.size)
+      val payload = FileShuttle.join(pieces.subList(index, end))
+      refusalOf(bridge.shuttlePiece(index, payload))?.let { return it }
+      index = end
     }
 
     return when (val done = bridge.shuttleFinish()) {
