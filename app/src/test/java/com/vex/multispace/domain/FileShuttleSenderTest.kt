@@ -96,12 +96,14 @@ class FileShuttleSenderTest {
     runTest {
       val file = bytes(FileShuttle.CHUNK_BYTES * 5 + 3)
       val all = FileShuttle.pieces(file)
-      var reads = 0
+      var offset = 0
 
       val result =
         sender.sendStreaming("video.mp4", file.size) { count ->
-          reads += 1
-          all.drop((reads - 1) * count).take(count)
+          // The sender asks for the next pieces in order, so the reader keeps its own position.
+          val batch = all.drop(offset).take(count)
+          offset += batch.size
+          batch
         }
 
       assertTrue(result.isSuccess)
