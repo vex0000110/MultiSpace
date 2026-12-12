@@ -245,10 +245,10 @@ only the phone, or a device like it, can answer.
 - **Whether a file survives the crossing** on his storage, and what happens if the phone is locked
   halfway: a background activity start can be refused, and the transfer then stops with an error
   rather than half-writing.
-- **Low memory.** A picked file is held in memory up to the 64 MB cap while it is cut into pieces,
-  so the peak is about twice the file size. On a device with little RAM a very large pick can fail
-  with an out-of-memory error instead of a clean refusal. Streaming the pieces from the file
-  instead of reading it whole is the next improvement, not a fix that has been made.
+- **Low memory.** Addressed where it can be: when the provider states the file's size, the picked
+  document is now streamed a call's worth of pieces at a time and never held whole, so the peak is
+  one batch rather than the file. A provider that reports no size still falls back to a bounded
+  whole read, which is the remaining low-memory case.
 - **Accessibility beyond the two read-only screens.** The self-check and the log have an
   instrumented test that reads the real semantics tree. The other screens are single nodes by
   construction, which is a claim about the code, not a test result.

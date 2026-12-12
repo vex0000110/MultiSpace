@@ -45,6 +45,46 @@ class FileShuttleSender(
     }
   }
 
+  /**
+   * The same transfer, with the pieces produced as they are needed, so a large file is never held
+   * whole in memory. The reader is asked for one call's worth at a time and must return the pieces
+   * in order; a short read stops the transfer instead of sending a file that is not what was
+   * announced.
+   */
+  suspend fun sendStreaming(
+    name: String,
+    sizeBytes: Int,
+    readPieces: suspend (count: Int) -> List<ByteArray>,
+  ): Result<String> {
+    val safeName =
+      FileShuttle.safeName(name)
+        ?: return Result.failure(DomainException(DomainError.Unexpected("BAD_NAME")))
+    if (sizeBytes !in 1..FileShuttle.MAX_BYTES) {
+      val code = if (sizeBytes <= 0) "EMPTY_FILE" else "FILE_TOO_BIG"
+      return Result.failure(DomainException(DomainError.Unexpected(code)))
+    }
+
+    refusalOf(bridge.shuttleStart(safeName, sizeBytes))?.let { return it }
+
+    val total = FileShuttle.pieceCount(sizeBytes)
+    var index = 0
+    while (index < total) {
+      val wanted = minOf(FileShuttle.PIECES_PER_CALL, total - index)
+      val pieces = readPieces(wanted)
+      if (pieces.size != wanted) {
+        return Result.failure(DomainException(DomainError.Unexpected("SHORT_READ")))
+      }
+      refusalOf(bridge.shuttlePiece(index, FileShuttle.join(pieces)))?.let { return it }
+      index += wanted
+    }
+
+    return when (val done = bridge.shuttleFinish()) {
+      is BridgeResult.Success -> Result.success(done.value)
+      is BridgeResult.Unreachable -> Result.failure(DomainException(DomainError.BridgeUnreachable))
+      is BridgeResult.Error -> Result.failure(DomainException(done.error))
+    }
+  }
+
   /** A bridge answer as a failure this app can show, or null when the step was accepted. */
   private fun refusalOf(result: BridgeResult<*>): Result<String>? =
     when (result) {

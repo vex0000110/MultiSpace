@@ -90,4 +90,39 @@ class FileShuttleSenderTest {
         bridge.shuttleSteps,
       )
     }
+
+  @Test
+  fun aStreamedFileIsSentInCallsOfFourPiecesAndNeverHeldWhole() =
+    runTest {
+      val file = bytes(FileShuttle.CHUNK_BYTES * 5 + 3)
+      val all = FileShuttle.pieces(file)
+      var reads = 0
+
+      val result =
+        sender.sendStreaming("video.mp4", file.size) { count ->
+          reads += 1
+          all.drop((reads - 1) * count).take(count)
+        }
+
+      assertTrue(result.isSuccess)
+      assertEquals(
+        listOf(
+          "start:video.mp4:${file.size}",
+          "piece:0:${FileShuttle.CHUNK_BYTES * FileShuttle.PIECES_PER_CALL}",
+          "piece:${FileShuttle.PIECES_PER_CALL}:${FileShuttle.CHUNK_BYTES + 3}",
+          "finish",
+        ),
+        bridge.shuttleSteps,
+      )
+    }
+
+  @Test
+  fun aStreamThatEndsEarlyStopsBeforeTheSpaceWritesAnything() =
+    runTest {
+      val result = sender.sendStreaming("video.mp4", FileShuttle.CHUNK_BYTES * 2) { emptyList() }
+
+      assertTrue(result.isFailure)
+      assertEquals(DomainError.Unexpected("SHORT_READ"), (result.exceptionOrNull() as DomainException).error)
+      assertTrue(bridge.shuttleSteps.none { it == "finish" })
+    }
 }

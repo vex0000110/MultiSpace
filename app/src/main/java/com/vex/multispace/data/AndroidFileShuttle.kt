@@ -30,7 +30,13 @@ class AndroidFileShuttle(
     withContext(io) {
       val parsed = uri.toUri()
       try {
-        val name = displayName(parsed) ?: parsed.lastPathSegment ?: DEFAULT_NAME
+        val meta = metadata(parsed)
+        val name = meta.name ?: parsed.lastPathSegment ?: DEFAULT_NAME
+        // A provider that states the size lets the file be read one call's worth at a time, so a
+        // large pick never sits in memory whole. An unknown size falls back to the bounded read.
+        if (meta.size in 1..FileShuttle.MAX_BYTES) {
+          return@withContext readInPieces(parsed, name, meta.size)
+        }
         val bytes =
           readBounded(parsed)
             ?: return@withContext Result.failure(DomainException(DomainError.Unexpected("READ_FILE")))
@@ -46,6 +52,44 @@ class AndroidFileShuttle(
         Result.failure(DomainException(DomainError.Unexpected("READ_FILE")))
       }
     }
+
+  /** Streams the document to the space, one call's worth of pieces at a time. */
+  private suspend fun readInPieces(
+    uri: Uri,
+    name: String,
+    sizeBytes: Int,
+  ): Result<String> {
+    val input =
+      context.contentResolver.openInputStream(uri)
+        ?: return Result.failure(DomainException(DomainError.Unexpected("NO_STREAM")))
+    return input.use { stream ->
+      sender.sendStreaming(name, sizeBytes) { count -> readPieces(stream, count) }
+    }
+  }
+
+  /** Reads exactly [count] pieces, or fewer when the stream ends early. */
+  private fun readPieces(
+    input: java.io.InputStream,
+    count: Int,
+  ): List<ByteArray> {
+    val pieces = mutableListOf<ByteArray>()
+    repeat(count) {
+      val piece = readPiece(input)
+      if (piece != null) pieces.add(piece)
+    }
+    return pieces
+  }
+
+  private fun readPiece(input: java.io.InputStream): ByteArray? {
+    val buffer = ByteArray(FileShuttle.CHUNK_BYTES)
+    var filled = 0
+    while (filled < buffer.size) {
+      val read = input.read(buffer, filled, buffer.size - filled)
+      if (read <= 0) break
+      filled += read
+    }
+    return if (filled == 0) null else buffer.copyOfRange(0, filled)
+  }
 
   /**
    * Reads at most one byte more than the limit, so the caller can tell "too big" from "empty"
@@ -64,20 +108,32 @@ class AndroidFileShuttle(
       out.toByteArray()
     }
 
-  /** The name the file has where it came from, which is the name the space should keep. */
-  private fun displayName(uri: Uri): String? =
+  /** The name the file has where it came from, and its size when the provider states one. */
+  private fun metadata(uri: Uri): Metadata =
     try {
       context.contentResolver
-        .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
         ?.use { cursor ->
-          if (cursor.moveToFirst() && cursor.columnCount > 0) cursor.getString(0) else null
-        }
+          if (!cursor.moveToFirst()) return Metadata(null, UNKNOWN_SIZE)
+          Metadata(
+            name = cursor.getString(0),
+            size = if (cursor.columnCount > 1 && !cursor.isNull(1)) cursor.getLong(1) else UNKNOWN_SIZE,
+          )
+        } ?: Metadata(null, UNKNOWN_SIZE)
     } catch (_: RuntimeException) {
-      null
+      Metadata(null, UNKNOWN_SIZE)
     }
+
+  private data class Metadata(
+    val name: String?,
+    val size: Long,
+  )
 
   private companion object {
     const val DEFAULT_NAME = "file"
     const val READ_CHUNK = 64 * 1024
+
+    /** What a provider reports when it cannot say how big the file is. */
+    const val UNKNOWN_SIZE = -1L
   }
 }
