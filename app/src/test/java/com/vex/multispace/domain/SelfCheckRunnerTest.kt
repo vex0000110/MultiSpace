@@ -48,7 +48,12 @@ class SelfCheckRunnerTest {
       )
     }
 
-    override suspend fun extraSpaceSerials(): Result<List<Long>> = Result.success(listed.toList())
+    override suspend fun extraSpaceSerials(): Result<List<Long>> =
+      if (listFails) {
+        Result.failure(DomainException(DomainError.SecurityDenied))
+      } else {
+        Result.success(listed.toList())
+      }
 
     override suspend fun removeSpace(userSerial: Long): Result<Unit> {
       if (removeFails) return Result.failure(DomainException(DomainError.SecurityDenied))
@@ -57,7 +62,12 @@ class SelfCheckRunnerTest {
       return Result.success(Unit)
     }
 
+    var listFails = false
+    var appInSpace: Result<Boolean> = Result.success(true)
+
     override fun hasManagedProfile(): Boolean = hasProfile
+
+    override suspend fun ourAppInSpace(userSerial: Long): Result<Boolean> = appInSpace
 
     override suspend fun pingProfile(): BridgeResult<Boolean> =
       if (profileAnswers) BridgeResult.Success(true) else BridgeResult.Unreachable
@@ -75,7 +85,10 @@ class SelfCheckRunnerTest {
     runTest {
       val phone = FakePhone()
       val report = run(phone)
-      assertTrue(report.lines.all { it.status == SelfCheckStatus.PASSED })
+      // Every step passes except the one that cannot be done from this side of the boundary.
+      val passed = report.lines.filter { it.id != SelfCheckId.BRING_APP }
+      assertTrue(passed.all { it.status == SelfCheckStatus.PASSED })
+      assertEquals(SelfCheckStatus.SKIPPED, statusOf(report, SelfCheckId.BRING_APP))
       assertEquals(listOf(serial), phone.removed)
       assertEquals(emptyList<Long>(), phone.listed)
     }
@@ -132,5 +145,53 @@ class SelfCheckRunnerTest {
       SelfCheckRunner(FakePhone()).run { seen += it }
       assertTrue(seen.size >= 6)
       assertEquals(SelfCheckId.DEVICE_OWNER, seen.first().first().id)
+    }
+
+  @Test
+  fun `a read that failed is a failure, not an absence`() =
+    runTest {
+      val phone = FakePhone()
+      phone.listFails = true
+      val report = run(phone)
+
+      // The phone never answered whether the space is gone, so nothing may claim it is.
+      assertEquals(SelfCheckStatus.FAILED, statusOf(report, SelfCheckId.SPACE_GONE))
+      assertEquals(SelfCheckStatus.FAILED, statusOf(report, SelfCheckId.NO_LEFTOVERS))
+      assertTrue(report.failed)
+    }
+
+  @Test
+  fun `a space without a copy of this app fails the step that stage two hangs on`() =
+    runTest {
+      val phone = FakePhone()
+      phone.appInSpace = Result.success(false)
+      val report = run(phone)
+
+      assertEquals(SelfCheckStatus.FAILED, statusOf(report, SelfCheckId.SPACE_COPY))
+      val line = report.lines.first { it.id == SelfCheckId.SPACE_COPY }
+      assertTrue(line.detail.orEmpty().contains("no copy of this app"))
+    }
+
+  @Test
+  fun `a refused read inside the space is skipped with the reason, not called a failure`() =
+    runTest {
+      val phone = FakePhone()
+      phone.appInSpace = Result.failure(DomainException(DomainError.SecurityDenied))
+      val report = run(phone)
+
+      assertEquals(SelfCheckStatus.SKIPPED, statusOf(report, SelfCheckId.SPACE_COPY))
+      val line = report.lines.first { it.id == SelfCheckId.SPACE_COPY }
+      assertTrue(line.detail.orEmpty().contains("would not let"))
+    }
+
+  @Test
+  fun `bringing an app in says why it cannot be done from here`() =
+    runTest {
+      val phone = FakePhone()
+      val report = run(phone)
+
+      val line = report.lines.first { it.id == SelfCheckId.BRING_APP }
+      assertEquals(SelfCheckStatus.SKIPPED, line.status)
+      assertTrue(line.detail.orEmpty().contains("copy inside a space"))
     }
 }

@@ -41,7 +41,7 @@ class AppContainer(
   val setupInspector = AndroidSetupInspector(appContext, spaceGateway)
   val setupRepository = SetupRepository(setupInspector)
 
-  val selfCheckGateway = AndroidSelfCheck(spaceGateway, packageGateway, bridge)
+  val selfCheckGateway = AndroidSelfCheck(appContext, spaceGateway, packageGateway, bridge)
   val selfCheckRunner = SelfCheckRunner(selfCheckGateway)
 
   val spaceRepository = SpaceRepository(spaceGateway, packageGateway, bridge)

@@ -153,6 +153,8 @@ private fun stepTitle(id: SelfCheckId): Int =
     SelfCheckId.MULTI_USER -> R.string.self_check_step_multi_user
     SelfCheckId.CREATE_SPACE -> R.string.self_check_step_create_space
     SelfCheckId.SPACE_LISTED -> R.string.self_check_step_space_listed
+    SelfCheckId.SPACE_COPY -> R.string.self_check_step_space_copy
+    SelfCheckId.BRING_APP -> R.string.self_check_step_bring_app
     SelfCheckId.REMOVE_SPACE -> R.string.self_check_step_remove_space
     SelfCheckId.SPACE_GONE -> R.string.self_check_step_space_gone
     SelfCheckId.PROFILE_ANSWER -> R.string.self_check_step_profile_answer

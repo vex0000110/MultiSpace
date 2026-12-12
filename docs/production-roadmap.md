@@ -252,3 +252,30 @@ only the phone, or a device like it, can answer.
 - **Accessibility beyond the two read-only screens.** The self-check and the log have an
   instrumented test that reads the real semantics tree. The other screens are single nodes by
   construction, which is a claim about the code, not a test result.
+
+## 9. What the self-check proves, step by step
+
+The check runs real operations and reports what the phone answered, never what was asked for.
+
+1. **This app is the device owner.** A plain query. Without it every later step is skipped.
+2. **The phone allows more than one user.** A platform capability query.
+3. **A test space is created.** Creates one extra user and reports the phone's own error if it
+   refuses. It touches no personal app.
+4. **The phone lists the new space.** Reads the user list back; a read that failed is a failure.
+5. **The space holds a copy of this app.** The question stage 2 hangs on. Android will not let the
+   personal side read the admin state inside another user, so the step answers the part that is
+   answerable, whether the package is installed there: passed when it is, failed when the phone
+   says it is not, and skipped with the phone's refusal when it will not say.
+6. **An app can be brought into that space.** Reported as skipped, with the reason on screen: only
+   the copy inside a space can install into it, and a space that was just created has not run
+   anything yet. There is no public call from the personal side that installs into another user,
+   and pretending otherwise would mean a call that acted on the wrong user.
+7. **The test space is removed.** Reports the phone's own error if the removal is refused.
+8. **The space is gone from the list.** A read that failed is a failure, not an absence.
+9. **The copy inside the managed profile answers.** Skipped with the reason when there is no
+   managed profile.
+10. **Nothing was left behind.** Again a read that failed is a failure.
+
+What it still cannot prove: whether the admin is enabled inside a space (no public getter from
+outside), whether an app can be installed into an extra space (no public call from outside), and
+anything about the managed profile beyond the fact that its copy answers.

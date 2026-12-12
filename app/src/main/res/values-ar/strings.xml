@@ -400,6 +400,8 @@
     <string name="self_check_step_multi_user">الهاتف يسمح بأكثر من مستخدم</string>
     <string name="self_check_step_create_space">إنشاء مساحة تجريبية</string>
     <string name="self_check_step_space_listed">الهاتف يعرض المساحة الجديدة</string>
+    <string name="self_check_step_space_copy">المساحة فيها نسخة من التطبيق ده</string>
+    <string name="self_check_step_bring_app">ينفع تطبيق يتنقل جوه المساحة دي</string>
     <string name="self_check_step_remove_space">حذف المساحة التجريبية</string>
     <string name="self_check_step_space_gone">المساحة اختفت من القائمة</string>
     <string name="self_check_step_profile_answer">النسخة داخل الملف المُدار تستجيب</string>

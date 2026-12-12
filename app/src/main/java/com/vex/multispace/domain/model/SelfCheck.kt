@@ -9,6 +9,12 @@ enum class SelfCheckId {
   MULTI_USER,
   CREATE_SPACE,
   SPACE_LISTED,
+
+  /** Whether this app is installed inside the space that was just created: what stage 2 hangs on. */
+  SPACE_COPY,
+
+  /** Bringing an app into that space. Reported as skipped with the reason when it cannot be done. */
+  BRING_APP,
   REMOVE_SPACE,
   SPACE_GONE,
   PROFILE_ANSWER,

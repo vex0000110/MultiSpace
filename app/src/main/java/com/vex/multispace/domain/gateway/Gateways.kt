@@ -153,6 +153,12 @@ interface SelfCheckGateway {
 
   suspend fun removeSpace(userSerial: Long): Result<Unit>
 
+  /**
+   * Whether this app's package is installed in that space, as the phone reports it. False means the
+   * phone answered that it is not there; a failure means the phone would not answer at all.
+   */
+  suspend fun ourAppInSpace(userSerial: Long): Result<Boolean>
+
   fun hasManagedProfile(): Boolean
 
   suspend fun pingProfile(): BridgeResult<Boolean>

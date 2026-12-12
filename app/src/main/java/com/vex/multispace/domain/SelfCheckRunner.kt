@@ -32,6 +32,8 @@ class SelfCheckRunner(
     val serial = createTestSpace(lines, ::publish) ?: return SelfCheckReport(snapshot(lines))
     try {
       checkListed(lines, serial, ::publish)
+      checkSpaceCopy(lines, serial, ::publish)
+      checkBringApp(lines, ::publish)
     } finally {
       removeTestSpace(lines, serial, ::publish)
     }
@@ -96,6 +98,57 @@ class SelfCheckRunner(
     publish()
   }
 
+  /**
+   * The question stage 2 hangs on: does the space that was just created hold a copy of this app?
+   * Without one, nothing inside the space can manage it. Android will not let the personal side
+   * read the admin state inside another user, so the package's presence is what can be answered,
+   * and the step says which of the two it answered.
+   */
+  private suspend fun checkSpaceCopy(
+    lines: MutableMap<SelfCheckId, SelfCheckLine>,
+    serial: Long,
+    publish: () -> Unit,
+  ) {
+    val present = gateway.ourAppInSpace(serial)
+    val answer = present.getOrNull()
+    mark(
+      lines,
+      SelfCheckId.SPACE_COPY,
+      when (answer) {
+        true -> SelfCheckStatus.PASSED
+        false -> SelfCheckStatus.FAILED
+        null -> SelfCheckStatus.SKIPPED
+      },
+      when {
+        answer == true -> "installed in the space"
+        answer == false -> "the space has no copy of this app, so nothing in it can manage it"
+        else ->
+          "the phone would not let the personal side read inside that space: " +
+            present.exceptionOrNull()?.let(::reasonOf)
+      },
+    )
+    publish()
+  }
+
+  /**
+   * Bringing an app into a space is done by the copy running inside it, and a space that was just
+   * created has not run anything yet. There is no public call from the personal side that installs
+   * into another user, so this is reported as skipped with that reason instead of being tried with
+   * a call that would act on the wrong user.
+   */
+  private fun checkBringApp(
+    lines: MutableMap<SelfCheckId, SelfCheckLine>,
+    publish: () -> Unit,
+  ) {
+    mark(
+      lines,
+      SelfCheckId.BRING_APP,
+      SelfCheckStatus.SKIPPED,
+      "only the copy inside a space can install into it, and a new space has not run anything yet",
+    )
+    publish()
+  }
+
   private suspend fun removeTestSpace(
     lines: MutableMap<SelfCheckId, SelfCheckLine>,
     serial: Long,
@@ -117,12 +170,19 @@ class SelfCheckRunner(
     publish: () -> Unit,
   ) {
     val remaining = gateway.extraSpaceSerials()
-    val stillThere = remaining.getOrNull()?.contains(serial) == true
+    // A read that failed is not an absence: reporting PASS here would claim the space is gone on
+    // the strength of a question the phone never answered.
+    val stillThere = remaining.getOrNull()?.contains(serial)
     mark(
       lines,
       SelfCheckId.SPACE_GONE,
-      if (stillThere) SelfCheckStatus.FAILED else SelfCheckStatus.PASSED,
-      remaining.exceptionOrNull()?.let(::reasonOf),
+      when (stillThere) {
+        true -> SelfCheckStatus.FAILED
+        false -> SelfCheckStatus.PASSED
+        null -> SelfCheckStatus.FAILED
+      },
+      remaining.exceptionOrNull()?.let(::reasonOf)
+        ?: if (stillThere == true) "the space is still listed" else null,
     )
     publish()
   }
@@ -156,13 +216,18 @@ class SelfCheckRunner(
     serial: Long,
     publish: () -> Unit,
   ) {
-    val remaining = gateway.extraSpaceSerials().getOrNull().orEmpty()
-    val clean = !remaining.contains(serial)
+    val remaining = gateway.extraSpaceSerials()
+    val list = remaining.getOrNull()
     mark(
       lines,
       SelfCheckId.NO_LEFTOVERS,
-      if (clean) SelfCheckStatus.PASSED else SelfCheckStatus.FAILED,
-      if (clean) null else "the test space is still on the phone",
+      when {
+        list == null -> SelfCheckStatus.FAILED
+        list.contains(serial) -> SelfCheckStatus.FAILED
+        else -> SelfCheckStatus.PASSED
+      },
+      remaining.exceptionOrNull()?.let(::reasonOf)
+        ?: if (list?.contains(serial) == true) "the test space is still on the phone" else null,
     )
     publish()
   }

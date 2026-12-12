@@ -393,6 +393,8 @@
     <string name="self_check_step_multi_user">The phone allows more than one user</string>
     <string name="self_check_step_create_space">A test space is created</string>
     <string name="self_check_step_space_listed">The phone lists the new space</string>
+    <string name="self_check_step_space_copy">The space holds a copy of this app</string>
+    <string name="self_check_step_bring_app">An app can be brought into that space</string>
     <string name="self_check_step_remove_space">The test space is removed</string>
     <string name="self_check_step_space_gone">The space is gone from the list</string>
     <string name="self_check_step_profile_answer">The copy inside the managed profile answers</string>
