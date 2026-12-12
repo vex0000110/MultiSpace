@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.os.UserManager
+import com.vex.multispace.admin.ProfilePostProvisioner
 import com.vex.multispace.domain.gateway.BridgeResult
 import com.vex.multispace.domain.gateway.PackageGateway
 import com.vex.multispace.domain.gateway.ProfileBridge
@@ -55,7 +56,9 @@ class AndroidSelfCheck(
     val users = context.getSystemService(UserManager::class.java)
     val target =
       try {
-        policy.getSecondaryUsers().firstOrNull { users?.getSerialNumberForUser(it) == userSerial }
+        policy
+          .getSecondaryUsers(ProfilePostProvisioner.adminComponent(context))
+          .firstOrNull { users?.getSerialNumberForUser(it) == userSerial }
       } catch (_: RuntimeException) {
         null
       } ?: return Result.failure(DomainException(DomainError.Unexpected("USER_NOT_FOUND")))
