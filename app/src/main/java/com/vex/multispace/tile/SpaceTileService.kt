@@ -13,7 +13,6 @@ import com.vex.multispace.domain.model.SpaceTileState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
@@ -25,6 +24,12 @@ import kotlinx.coroutines.launch
  * screen. Only the personal copy enables this component, and only when it is the device owner.
  */
 class SpaceTileService : TileService() {
+  /**
+   * Not cancelled when the service is destroyed: a tile service is torn down as soon as the shade
+   * closes, which is exactly while the pause call is still waiting for the phone to apply quiet
+   * mode. Cancelling would leave the user with a tap that did nothing. The work is one bounded
+   * call that ends on its own.
+   */
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
   private val gateway by lazy { AndroidSpaceGateway(applicationContext) }
@@ -45,11 +50,6 @@ class SpaceTileService : TileService() {
       gateway.setManagedProfilePaused(paused)
       render(currentState())
     }
-  }
-
-  override fun onDestroy() {
-    scope.cancel()
-    super.onDestroy()
   }
 
   private fun currentState(): SpaceTileState =

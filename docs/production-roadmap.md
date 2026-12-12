@@ -211,6 +211,10 @@ Read for behaviour that is wrong on the versions in the matrix, not for style. F
 2. **A picked file was read whole before being checked against the size cap.** A two gigabyte pick
    would have been loaded into memory and only then refused. The read now stops one byte past the
    cap and reports the file as too big without ever holding more than the cap.
-3. **A string resource with an unescaped apostrophe reached CI.** It fails in Android's resource
+3. **The tile's pause could be cancelled by the shade closing.** A tile service is destroyed as
+   soon as the shade closes, which is exactly while the pause call is still waiting for the phone to
+   apply quiet mode. The coroutine is no longer cancelled on destroy: the request is one bounded
+   call that finishes on its own, and the tile re-reads the phone the next time it is shown.
+4. **A string resource with an unescaped apostrophe reached CI.** It fails in Android's resource
    compiler, not in Kotlin or ktlint, so it cost a whole round. `StringEscapingTest` now reads both
    strings files and fails on an unescaped apostrophe or quote.
