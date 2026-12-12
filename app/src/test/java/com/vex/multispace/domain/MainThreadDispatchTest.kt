@@ -18,6 +18,7 @@ import com.vex.multispace.ui.screens.SetupViewModel
 import com.vex.multispace.ui.screens.SpaceDetailViewModel
 import com.vex.multispace.ui.screens.SpacesViewModel
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -82,7 +83,14 @@ class MainThreadDispatchTest {
   @Test
   fun `loading apps runs off the main thread`() {
     packages.managedApps = listOf(SpaceApp("com.example.mail", "Mail", false))
-    SpaceDetailViewModel(managed, repository, bridge, packages)
+    SpaceDetailViewModel(
+      managed,
+      repository,
+      bridge,
+      packages,
+      OperationRunner(CoroutineScope(Dispatchers.IO)),
+      OperationRunner(CoroutineScope(Dispatchers.IO)),
+    )
     val thread = awaitThreadName { packages.lastThreadName }
     assertTrue(thread, thread.startsWith("DefaultDispatcher-worker"))
   }

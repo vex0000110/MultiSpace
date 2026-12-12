@@ -2,6 +2,8 @@ package com.vex.multispace.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vex.multispace.domain.OperationRecord
+import com.vex.multispace.domain.OperationRunner
 import com.vex.multispace.domain.gateway.BridgeResult
 import com.vex.multispace.domain.gateway.FileShuttleGateway
 import com.vex.multispace.domain.gateway.PackageGateway
@@ -22,7 +24,6 @@ import com.vex.multispace.domain.model.UiState
 import com.vex.multispace.domain.repository.SpaceRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -36,6 +37,8 @@ class SpaceDetailViewModel(
   private val repository: SpaceRepository,
   private val bridge: ProfileBridge,
   private val packageGateway: PackageGateway,
+  private val cloneOperations: OperationRunner<CloneState>,
+  private val installOperations: OperationRunner<AppInstallState>,
   private val io: CoroutineDispatcher = Dispatchers.IO,
   private val fileShuttle: FileShuttleGateway? = null,
 ) : ViewModel() {
@@ -70,12 +73,23 @@ class SpaceDetailViewModel(
   private val _shuttleSent = MutableSharedFlow<String>(extraBufferCapacity = 1)
   val shuttleSent: SharedFlow<String> = _shuttleSent.asSharedFlow()
 
-  private var installJob: Job? = null
-
   private val _deleted = MutableStateFlow(false)
   val deleted: StateFlow<Boolean> = _deleted.asStateFlow()
 
   init {
+    // The clone and the store install run in the process's own scope, so a screen that goes away
+    // neither cancels them nor loses the outcome: the next screen reads the same record.
+    viewModelScope.launch {
+      cloneOperations.records.collect { records ->
+        records[SpaceOperationKeys.clone(_space.value.id)]?.let { record ->
+          _clone.value = record.state
+          if (record.error != null) _error.value = record.error
+        }
+      }
+    }
+    viewModelScope.launch {
+      installOperations.records.collect(::showInstalls)
+    }
     loadApps()
     loadIsolation()
   }
@@ -125,31 +139,21 @@ class SpaceDetailViewModel(
   }
 
   fun addApp(app: SpaceApp) {
-    installJob?.cancel()
-    installJob =
-      viewModelScope.launch(io) {
-        updateInstall(app.packageName, AppInstallState.Requested)
-        when (val opened = bridge.openPlayStore(app.packageName)) {
-          is BridgeResult.Success -> Unit
-          is BridgeResult.Unreachable -> {
-            updateInstall(app.packageName, AppInstallState.Failed(DomainError.BridgeUnreachable))
-            return@launch
-          }
-          is BridgeResult.Error -> {
-            updateInstall(app.packageName, AppInstallState.Failed(opened.error))
-            return@launch
-          }
-        }
-        updateInstall(app.packageName, AppInstallState.WaitingForUser)
-        val added = packageGateway.awaitAddedInManagedProfile(app.packageName, INSTALL_TIMEOUT_MS)
-        if (added) {
-          updateInstall(app.packageName, AppInstallState.Verifying)
-          loadApps()
-          updateInstall(app.packageName, AppInstallState.Installed)
-        } else {
-          updateInstall(app.packageName, AppInstallState.TimedOut)
-        }
+    val key = SpaceOperationKeys.install(_space.value.id, app.packageName)
+    installOperations.start(key, AppInstallState.Requested) { publish ->
+      when (val opened = bridge.openPlayStore(app.packageName)) {
+        is BridgeResult.Success -> Unit
+        is BridgeResult.Unreachable ->
+          return@start AppInstallState.Failed(DomainError.BridgeUnreachable)
+        is BridgeResult.Error -> return@start AppInstallState.Failed(opened.error)
       }
+      publish(AppInstallState.WaitingForUser)
+      val added = packageGateway.awaitAddedInManagedProfile(app.packageName, INSTALL_TIMEOUT_MS)
+      if (!added) return@start AppInstallState.TimedOut
+      publish(AppInstallState.Verifying)
+      loadApps()
+      AppInstallState.Installed
+    }
   }
 
   /**
@@ -157,32 +161,26 @@ class SpaceDetailViewModel(
    * success: the app is only reported installed once it is really there.
    */
   fun cloneApp(app: SpaceApp) {
-    installJob?.cancel()
-    installJob =
-      viewModelScope.launch(io) {
-        _clone.value = CloneStateMachine.reduce(_clone.value, CloneEvent.Requested(app.packageName))
-        repository.cloneIntoProfile(_space.value, app.packageName).fold(
-          onSuccess = {
-            _clone.value = CloneStateMachine.reduce(_clone.value, CloneEvent.Accepted(app.packageName))
-            val installed = packageGateway.awaitAddedInManagedProfile(app.packageName, CLONE_TIMEOUT_MS)
-            _clone.value =
-              CloneStateMachine.reduce(
-                _clone.value,
-                CloneEvent.Verified(app.packageName, installed),
-              )
-            if (installed) loadApps()
-          },
-          onFailure = { throwable ->
-            val error = throwable.domainError()
-            _clone.value =
-              if (error == DomainError.CloneUnsupported) {
-                CloneStateMachine.reduce(_clone.value, CloneEvent.Unsupported(app.packageName))
-              } else {
-                CloneStateMachine.reduce(_clone.value, CloneEvent.Failed(app.packageName, error))
-              }
-          },
-        )
-      }
+    val start = CloneStateMachine.reduce(_clone.value, CloneEvent.Requested(app.packageName))
+    cloneOperations.start(SpaceOperationKeys.clone(_space.value.id), start) { publish ->
+      repository.cloneIntoProfile(_space.value, app.packageName).fold(
+        onSuccess = {
+          val accepted = CloneStateMachine.reduce(start, CloneEvent.Accepted(app.packageName))
+          publish(accepted)
+          val installed = packageGateway.awaitAddedInManagedProfile(app.packageName, CLONE_TIMEOUT_MS)
+          if (installed) loadApps()
+          CloneStateMachine.reduce(accepted, CloneEvent.Verified(app.packageName, installed))
+        },
+        onFailure = { throwable ->
+          val error = throwable.domainError()
+          if (error == DomainError.CloneUnsupported) {
+            CloneStateMachine.reduce(start, CloneEvent.Unsupported(app.packageName))
+          } else {
+            CloneStateMachine.reduce(start, CloneEvent.Failed(app.packageName, error))
+          }
+        },
+      )
+    }
   }
 
   /** Reads whether this space already has a Play Store. */
@@ -292,6 +290,7 @@ class SpaceDetailViewModel(
   }
 
   fun resetClone() {
+    cloneOperations.forget(SpaceOperationKeys.clone(_space.value.id))
     _clone.value = CloneState.Idle
   }
 
@@ -360,21 +359,21 @@ class SpaceDetailViewModel(
     _error.value = null
   }
 
-  /** Called when the screen goes away: stop waiting for an install nobody is watching. */
-  fun stopWatching() {
-    installJob?.cancel()
-    installJob = null
-  }
-
   fun consumeDeleted() {
     _deleted.value = false
   }
 
-  private fun updateInstall(
-    packageName: String,
-    state: AppInstallState,
-  ) {
-    _install.value = _install.value + (packageName to state)
+  /**
+   * The installs this space has in flight or just finished. A package the phone refused is shown as
+   * refused, never left at the state it was asked for.
+   */
+  private fun showInstalls(records: Map<String, OperationRecord<AppInstallState>>) {
+    _install.value =
+      records
+        .filterKeys { it.startsWith(SpaceOperationKeys.installPrefix(_space.value.id)) }
+        .mapValues { (_, record) ->
+          if (record.error == null) record.state else AppInstallState.Failed(record.error)
+        }
   }
 
   private companion object {

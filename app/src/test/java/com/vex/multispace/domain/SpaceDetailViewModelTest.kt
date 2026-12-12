@@ -15,6 +15,7 @@ import com.vex.multispace.fake.FakePackageGateway
 import com.vex.multispace.fake.FakeProfileBridge
 import com.vex.multispace.fake.FakeSpaceGateway
 import com.vex.multispace.ui.screens.SpaceDetailViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -56,8 +57,28 @@ class SpaceDetailViewModelTest {
       }
     }
 
-  private fun TestScope.viewModel() =
-    SpaceDetailViewModel(managed, repository, bridge, packages, StandardTestDispatcher(testScheduler))
+  /** The clone and install records live in these, so two screens can share them. */
+  private class Runners(
+    val clone: OperationRunner<CloneState>,
+    val install: OperationRunner<AppInstallState>,
+  )
+
+  private fun TestScope.runners() =
+    Runners(
+      clone = OperationRunner(CoroutineScope(StandardTestDispatcher(testScheduler))),
+      install = OperationRunner(CoroutineScope(StandardTestDispatcher(testScheduler))),
+    )
+
+  private fun TestScope.viewModel(runners: Runners = runners()) =
+    SpaceDetailViewModel(
+      managed,
+      repository,
+      bridge,
+      packages,
+      runners.clone,
+      runners.install,
+      StandardTestDispatcher(testScheduler),
+    )
 
   @Test
   fun `pausing with nothing to pause is reported instead of shown as on`() =
@@ -279,5 +300,56 @@ class SpaceDetailViewModelTest {
       val vm = viewModel()
       advanceUntilIdle()
       assertTrue(vm.isolation.value.isEmpty())
+    }
+
+  @Test
+  fun `an install that lands while the screen is gone is shown when the screen comes back`() =
+    runVmTest {
+      packages.addedInProfile = true
+      packages.managedApps = listOf(mail)
+      val runners = runners()
+      val first = viewModel(runners)
+      advanceUntilIdle()
+
+      first.addApp(mail)
+      advanceUntilIdle()
+
+      // The user left the screen; a new one reads the same record instead of showing nothing.
+      val second = viewModel(runners)
+      advanceUntilIdle()
+      assertEquals(AppInstallState.Installed, second.install.value[mail.packageName])
+    }
+
+  @Test
+  fun `a clone that finished is shown to the next screen that opens`() =
+    runVmTest {
+      packages.addedInProfile = true
+      packages.managedApps = listOf(mail)
+      val runners = runners()
+      val first = viewModel(runners)
+      advanceUntilIdle()
+
+      first.cloneApp(mail)
+      advanceUntilIdle()
+
+      val second = viewModel(runners)
+      advanceUntilIdle()
+      assertEquals(CloneState.Installed(mail.packageName), second.clone.value)
+    }
+
+  @Test
+  fun `forgetting a finished clone clears the row`() =
+    runVmTest {
+      packages.addedInProfile = true
+      packages.managedApps = listOf(mail)
+      val vm = viewModel()
+      advanceUntilIdle()
+
+      vm.cloneApp(mail)
+      advanceUntilIdle()
+      vm.resetClone()
+      advanceUntilIdle()
+
+      assertEquals(CloneState.Idle, vm.clone.value)
     }
 }

@@ -9,6 +9,7 @@ import com.vex.multispace.fake.FakePackageGateway
 import com.vex.multispace.fake.FakeProfileBridge
 import com.vex.multispace.fake.FakeSpaceGateway
 import com.vex.multispace.ui.screens.SpaceDetailViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -50,8 +51,18 @@ class IsolationViewModelTest {
       }
     }
 
-  private fun TestScope.viewModel() =
-    SpaceDetailViewModel(managed, repository, bridge, packages, StandardTestDispatcher(testScheduler))
+  private fun TestScope.viewModel(): SpaceDetailViewModel {
+    val dispatcher = StandardTestDispatcher(testScheduler)
+    return SpaceDetailViewModel(
+      managed,
+      repository,
+      bridge,
+      packages,
+      OperationRunner(CoroutineScope(dispatcher)),
+      OperationRunner(CoroutineScope(dispatcher)),
+      dispatcher,
+    )
+  }
 
   @Test
   fun `a confirmed switch is shown as on`() =

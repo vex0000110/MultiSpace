@@ -240,7 +240,9 @@ private fun MultiSpaceApp(container: AppContainer) {
     ROUTE_CREATE -> {
       val factory =
         remember(container) {
-          VmFactory { CreateSpaceViewModel(container.spaceCreationRepository) }
+          VmFactory {
+            CreateSpaceViewModel(container.spaceCreationRepository, container.createSpaceOperations)
+          }
         }
       val createVm: CreateSpaceViewModel = viewModel(factory = factory)
       val createState by createVm.state.collectAsStateWithLifecycle()
@@ -271,6 +273,7 @@ private fun MultiSpaceApp(container: AppContainer) {
         },
         onBack = {
           createVm.clearError()
+          createVm.acknowledgeOutcome()
           route = ROUTE_SPACES
           spacesVm.refresh()
         },
@@ -457,10 +460,6 @@ private fun MultiSpaceApp(container: AppContainer) {
           }
         }
 
-        DisposableEffect(space.id) {
-          onDispose { detailVm.stopWatching() }
-        }
-
         SpaceDetailScreen(
           space = currentSpace,
           apps = apps,
@@ -548,6 +547,8 @@ private fun rememberDetailViewModel(
           repository = container.spaceRepository,
           bridge = container.bridge,
           packageGateway = container.packageGateway,
+          cloneOperations = container.cloneOperations,
+          installOperations = container.installOperations,
           fileShuttle = container.fileShuttle,
         )
       }

@@ -2,6 +2,8 @@ package com.vex.multispace.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vex.multispace.domain.OperationRecord
+import com.vex.multispace.domain.OperationRunner
 import com.vex.multispace.domain.model.CreationState
 import com.vex.multispace.domain.model.DomainError
 import com.vex.multispace.domain.repository.SpaceCreationRepository
@@ -14,6 +16,7 @@ import kotlinx.coroutines.launch
 
 class CreateSpaceViewModel(
   private val repository: SpaceCreationRepository,
+  private val operations: OperationRunner<CreationState>,
   private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
   private val _state = MutableStateFlow<CreationState>(CreationState.Checking)
@@ -23,35 +26,53 @@ class CreateSpaceViewModel(
   val error: StateFlow<DomainError?> = _error.asStateFlow()
 
   init {
-    check()
+    // A creation started on an earlier visit may still be running, or may have finished while this
+    // screen was gone. The runner keeps that, so the screen shows what the phone did.
+    viewModelScope.launch {
+      operations.records.collect { records -> records[CREATE_KEY]?.let(::show) }
+    }
+    if (operations.record(CREATE_KEY) == null) check()
   }
 
   fun check() {
     viewModelScope.launch(io) {
+      // A creation in flight owns the screen: re-reading the device would only overwrite it.
+      if (operations.record(CREATE_KEY) != null) return@launch
       _error.value = null
       _state.value = CreationState.Checking
-      _state.value = repository.check()
+      val checked = repository.check()
+      if (operations.record(CREATE_KEY) == null) _state.value = checked
     }
   }
 
   fun createExtraUser(name: String) {
-    viewModelScope.launch(io) {
-      _state.value = CreationState.CreatingUser
+    operations.start(CREATE_KEY, CreationState.CreatingUser) { publish ->
+      publish(CreationState.CreatingUser)
       repository.createExtraUser(name).fold(
-        onSuccess = { item ->
-          _error.value = null
-          _state.value = CreationState.UserCreated(item.name)
-        },
-        onFailure = { throwable ->
-          val error = throwable.domainError()
-          _error.value = error
-          _state.value = CreationState.Failed(error)
-        },
+        onSuccess = { item -> CreationState.UserCreated(item.name) },
+        onFailure = { throwable -> CreationState.Failed(throwable.domainError()) },
       )
+    }
+  }
+
+  /** Called once the user has seen the outcome: the next visit checks the device again. */
+  fun acknowledgeOutcome() {
+    val record = operations.record(CREATE_KEY)
+    if (record == null || record.finished) {
+      operations.forget(CREATE_KEY)
+      check()
     }
   }
 
   fun clearError() {
     _error.value = null
+  }
+
+  private fun show(record: OperationRecord<CreationState>) {
+    _state.value = if (record.error == null) record.state else CreationState.Failed(record.error)
+  }
+
+  private companion object {
+    const val CREATE_KEY = "create-space"
   }
 }

@@ -13,13 +13,21 @@ import com.vex.multispace.data.AndroidSpaceConsole
 import com.vex.multispace.data.AndroidSpaceGateway
 import com.vex.multispace.data.DiagnosticLog
 import com.vex.multispace.data.SpaceShortcuts
+import com.vex.multispace.domain.OperationRecord
+import com.vex.multispace.domain.OperationRunner
 import com.vex.multispace.domain.SelfCheckRunner
+import com.vex.multispace.domain.model.AppInstallState
+import com.vex.multispace.domain.model.CloneState
+import com.vex.multispace.domain.model.CreationState
 import com.vex.multispace.domain.model.SpaceRole
 import com.vex.multispace.domain.model.SpaceRolePolicy
 import com.vex.multispace.domain.repository.PermissionsRepository
 import com.vex.multispace.domain.repository.SetupRepository
 import com.vex.multispace.domain.repository.SpaceCreationRepository
 import com.vex.multispace.domain.repository.SpaceRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 class AppContainer(
   context: Context,
@@ -32,6 +40,29 @@ class AppContainer(
   val bridge = MessengerProfileBridge(appContext, activityHost)
 
   val diagnosticLog = DiagnosticLog(appContext)
+
+  /**
+   * Where the operations that outlive a screen run. It belongs to the process, so leaving a screen
+   * does not cancel a creation, a clone or a wait for the store, and the next screen reads the
+   * outcome instead of showing nothing. A process kill still ends the work; the end of every
+   * operation is written to the log so the outcome survives the process.
+   */
+  private val operationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+  val createSpaceOperations =
+    OperationRunner<CreationState>(operationScope) { key, record ->
+      diagnosticLog.record("operation", "$key ${describe(record)}")
+    }
+
+  val cloneOperations =
+    OperationRunner<CloneState>(operationScope) { key, record ->
+      diagnosticLog.record("operation", "$key ${describe(record)}")
+    }
+
+  val installOperations =
+    OperationRunner<AppInstallState>(operationScope) { key, record ->
+      diagnosticLog.record("operation", "$key ${describe(record)}")
+    }
 
   val spaceConsole = AndroidSpaceConsole(appContext)
 
@@ -64,6 +95,9 @@ class AppContainer(
       }
     }
   }
+
+  private fun describe(record: OperationRecord<*>): String =
+    if (record.error == null) record.state.toString() else "${record.state} failed: ${record.error}"
 
   /**
    * Which copy this is. A profile owner that is not the device owner is a copy inside a space, and

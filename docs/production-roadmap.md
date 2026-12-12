@@ -187,6 +187,13 @@ matrix as the floor and the user's phone as the final word.
   than leaving a tap that did nothing. A secondary user is not covered: Android has no public way
   to start an activity in another user from outside it, so a shortcut promising that would be a tap
   that fails.
+- **8, long operations outlive the screen.** Done. Creating a user, cloning an app and waiting for
+  the store to install one now run in a scope that belongs to the process instead of the screen's
+  view model, so leaving the screen neither cancels them nor loses the outcome: the next screen
+  reads the same record and shows what the phone did, including a refusal. The end of every
+  operation is written to the diagnostics log, so the result outlives the app even though the
+  operation does not. One clone at a time per space and one install per package, so a second tap
+  cannot overwrite a running one.
 - **17, file shuttle.** Started with the data path, which is where the risk is: a file travels in
   128 KiB pieces because one bridge message cannot carry more, and the receiving side refuses an
   empty file, an oversized one, a piece that arrives twice, a piece outside the file, and a name
@@ -245,6 +252,10 @@ only the phone, or a device like it, can answer.
 - **Whether a file survives the crossing** on his storage, and what happens if the phone is locked
   halfway: a background activity start can be refused, and the transfer then stops with an error
   rather than half-writing.
+- **A process kill in the middle of a creation, a clone or a store install.** The operation runs in
+  the process, so it dies with the process. What survives is the log line for anything that
+  finished; a half-done creation is left exactly as the phone left it, and the app neither resumes
+  it nor rolls it back.
 - **Low memory.** Addressed where it can be: when the provider states the file's size, the picked
   document is now streamed a call's worth of pieces at a time and never held whole, so the peak is
   one batch rather than the file. A provider that reports no size still falls back to a bounded
