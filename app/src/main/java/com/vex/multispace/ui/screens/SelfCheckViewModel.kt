@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.vex.multispace.domain.SelfCheckRunner
 import com.vex.multispace.domain.model.SelfCheckLine
 import com.vex.multispace.domain.model.SelfCheckReport
+import com.vex.multispace.domain.model.waitingSelfCheckLines
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
