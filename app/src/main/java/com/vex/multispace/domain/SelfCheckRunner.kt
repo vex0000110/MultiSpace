@@ -7,6 +7,7 @@ import com.vex.multispace.domain.model.SelfCheckId
 import com.vex.multispace.domain.model.SelfCheckLine
 import com.vex.multispace.domain.model.SelfCheckReport
 import com.vex.multispace.domain.model.SelfCheckStatus
+import com.vex.multispace.domain.model.waitingSelfCheckLines
 
 /**
  * Runs the operations this app depends on, in the cheapest order, and reports what the phone did.
@@ -20,7 +21,8 @@ class SelfCheckRunner(
   private val testSpaceName: String = "MultiSpace check",
 ) {
   suspend fun run(onProgress: (List<SelfCheckLine>) -> Unit = {}): SelfCheckReport {
-    val lines = SelfCheckId.values().associateWith { SelfCheckLine(it, SelfCheckStatus.WAITING) }.toMutableMap()
+    // The same list the screen shows before the run, so the two cannot drift apart.
+    val lines = waitingSelfCheckLines().associateBy { it.id }.toMutableMap()
 
     fun publish() = onProgress(snapshot(lines))
 
