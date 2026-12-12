@@ -35,7 +35,8 @@ class AndroidFileShuttle(
         // A provider that states the size lets the file be read one call's worth at a time, so a
         // large pick never sits in memory whole. An unknown size falls back to the bounded read.
         if (meta.size in 1..FileShuttle.MAX_BYTES) {
-          return@withContext readInPieces(parsed, name, meta.size)
+          // Inside the range checked above, so this cannot lose anything.
+          return@withContext readInPieces(parsed, name, meta.size.toInt())
         }
         val bytes =
           readBounded(parsed)
