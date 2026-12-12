@@ -224,3 +224,31 @@ Read for behaviour that is wrong on the versions in the matrix, not for style. F
 5. **A string resource with an unescaped apostrophe reached CI.** It fails in Android's resource
    compiler, not in Kotlin or ktlint, so it cost a whole round. `StringEscapingTest` now reads both
    strings files and fails on an unescaped apostrophe or quote.
+
+## 8. What the CI matrix cannot see
+
+Written down so nobody mistakes a green matrix for a verified app. Every line here is something
+only the phone, or a device like it, can answer.
+
+- **Whether a space can be provisioned at all on his phone.** `createAndManageUser` is documented,
+  but whether the platform installs this app into the user it just created, and whether
+  `installExistingPackage` then works, depends on the OEM. Stage 2 exists for exactly this.
+- **Whether the two copies stay apart.** The shortcut and the tile rely on the personal copy
+  starting an activity in the space. Nothing in the matrix proves that what opens is the copy
+  inside the space rather than the personal one, because both have the same package name.
+- **Whether hiding an app actually stops its notifications** on his Android version. The freeze
+  switch reports what the platform reports, which is not the same as what he will notice.
+- **Whether the shade keeps the tile** after the system's add request, and whether a tap while the
+  screen is locked applies quiet mode or is refused.
+- **Whether the launcher keeps four dynamic shortcuts** and whether it shows them at all on his
+  home screen.
+- **Whether a file survives the crossing** on his storage, and what happens if the phone is locked
+  halfway: a background activity start can be refused, and the transfer then stops with an error
+  rather than half-writing.
+- **Low memory.** A picked file is held in memory up to the 64 MB cap while it is cut into pieces,
+  so the peak is about twice the file size. On a device with little RAM a very large pick can fail
+  with an out-of-memory error instead of a clean refusal. Streaming the pieces from the file
+  instead of reading it whole is the next improvement, not a fix that has been made.
+- **Accessibility beyond the two read-only screens.** The self-check and the log have an
+  instrumented test that reads the real semantics tree. The other screens are single nodes by
+  construction, which is a claim about the code, not a test result.
