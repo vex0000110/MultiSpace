@@ -20,7 +20,9 @@ class SelfCheckViewModel(
   private val runner: SelfCheckRunner,
   private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
-  private val _lines = MutableStateFlow<List<SelfCheckLine>>(emptyList())
+  // The steps are on screen before anything runs: the screen says what it will do, not just that it
+  // can do something.
+  private val _lines = MutableStateFlow(waitingSelfCheckLines())
   val lines: StateFlow<List<SelfCheckLine>> = _lines.asStateFlow()
 
   private val _running = MutableStateFlow(false)
@@ -33,7 +35,7 @@ class SelfCheckViewModel(
     if (_running.value) return
     viewModelScope.launch(io) {
       _running.value = true
-      _lines.value = emptyList()
+      _lines.value = waitingSelfCheckLines()
       _report.value = runner.run { progress -> _lines.value = progress }
       _running.value = false
     }

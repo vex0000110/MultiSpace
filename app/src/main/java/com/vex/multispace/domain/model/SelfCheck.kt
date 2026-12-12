@@ -17,6 +17,16 @@ enum class SelfCheckId {
 
 enum class SelfCheckStatus { WAITING, PASSED, FAILED, SKIPPED }
 
+/**
+ * Every step the check takes, waiting, in the order it takes them. The screen shows this before the
+ * first run so the person knows what is about to happen to their phone, and the runner starts from
+ * the same list so the two cannot drift.
+ */
+fun waitingSelfCheckLines(): List<SelfCheckLine> =
+  SelfCheckId.entries.map {
+    SelfCheckLine(it, SelfCheckStatus.WAITING)
+  }
+
 data class SelfCheckLine(
   val id: SelfCheckId,
   val status: SelfCheckStatus,
