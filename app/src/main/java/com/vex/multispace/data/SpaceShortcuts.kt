@@ -10,6 +10,9 @@ import com.vex.multispace.MainActivity
 import com.vex.multispace.R
 import com.vex.multispace.domain.gateway.PackageGateway
 import com.vex.multispace.domain.model.SpaceApp
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Launcher shortcuts that open one app inside the managed profile straight from the phone's own
@@ -21,10 +24,20 @@ import com.vex.multispace.domain.model.SpaceApp
 class SpaceShortcuts(
   private val context: Context,
   private val packages: PackageGateway,
+  private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
-  /** Republishes the shortcuts from what the space holds right now. Safe to call on every open. */
+  /**
+   * Republishes the shortcuts from what the space holds right now. Safe to call on every open.
+   *
+   * Reading the launcher's app list is disk work, and the caller here is an activity starting up,
+   * so the switch to the IO dispatcher lives in this class: a caller cannot get it wrong.
+   */
   suspend fun publish() {
     if (Build.VERSION.SDK_INT < MIN_SDK) return
+    withContext(io) { publishNow() }
+  }
+
+  private suspend fun publishNow() {
     val apps = packages.listManagedApps().getOrNull().orEmpty()
     val limit = ShortcutManagerCompat.getMaxShortcutCountPerActivity(context)
     val chosen = choose(apps, limit)

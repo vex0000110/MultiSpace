@@ -198,3 +198,19 @@ matrix as the floor and the user's phone as the final word.
   transfer before the write. The personal side has a picker on the space's own screen, and the
   space's console lists what arrived, newest first, so a file that crossed the boundary is visible
   where it landed instead of being invisible until someone browses storage.
+
+## 7. Audit round after stages 1 to 5
+
+Read for behaviour that is wrong on the versions in the matrix, not for style. Found and fixed:
+
+1. **Shortcut publishing ran on the main thread.** It reads the launcher's app list, which is disk
+   work, while an activity is starting. The dispatcher switch now lives inside `SpaceShortcuts`, so
+   a caller cannot get it wrong. The shortcut open path moved off the main thread too, and its
+   failure is shown back on the main thread, because a Toast needs a looper and the first version
+   of that fix would have thrown on a background thread.
+2. **A picked file was read whole before being checked against the size cap.** A two gigabyte pick
+   would have been loaded into memory and only then refused. The read now stops one byte past the
+   cap and reports the file as too big without ever holding more than the cap.
+3. **A string resource with an unescaped apostrophe reached CI.** It fails in Android's resource
+   compiler, not in Kotlin or ktlint, so it cost a whole round. `StringEscapingTest` now reads both
+   strings files and fails on an unescaped apostrophe or quote.

@@ -112,7 +112,11 @@ class MainActivity : ComponentActivity() {
     val packageName = intent?.getStringExtra(SpaceShortcuts.EXTRA_OPEN_IN_SPACE) ?: return
     if (container.spaceRole == SpaceRole.SPACE) return
     scope.launch {
-      container.spaceRepository.openInProfile(packageName).onFailure { throwable ->
+      // The bridge answers asynchronously, but the call is made off the main thread anyway: this
+      // runs while the activity is starting, and nothing here belongs on that thread.
+      val outcome = withContext(Dispatchers.IO) { container.spaceRepository.openInProfile(packageName) }
+      // Back on the main thread before anything is shown: a Toast needs a looper.
+      outcome.onFailure { throwable ->
         val error = (throwable as? DomainException)?.error ?: DomainError.Unexpected("OPEN_FROM_SHORTCUT")
         container.diagnosticLog.record("SHORTCUT", "open $packageName in the space failed: $error")
         Toast.makeText(this@MainActivity, getString(errorCopyOf(error).bodyRes), Toast.LENGTH_LONG).show()
