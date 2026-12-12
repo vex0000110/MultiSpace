@@ -303,6 +303,24 @@ class SpaceDetailViewModelTest {
     }
 
   @Test
+  fun `the install record itself carries the end state`() =
+    runVmTest {
+      packages.addedInProfile = true
+      packages.managedApps = listOf(mail)
+      val runners = runners()
+      val vm = viewModel(runners)
+      advanceUntilIdle()
+
+      vm.addApp(mail)
+      advanceUntilIdle()
+
+      // The key the screen files an install under: the space, then the package.
+      val key = "install:${managed.id}:${mail.packageName}"
+      assertEquals(OperationRecord(AppInstallState.Installed, finished = true), runners.install.record(key))
+      assertEquals(AppInstallState.Installed, vm.install.value[mail.packageName])
+    }
+
+  @Test
   fun `an install that lands while the screen is gone is shown when the screen comes back`() =
     runVmTest {
       packages.addedInProfile = true

@@ -88,7 +88,7 @@ class SpaceDetailViewModel(
       }
     }
     viewModelScope.launch {
-      installOperations.records.collect(::showInstalls)
+      installOperations.records.collect { records -> showInstalls(records) }
     }
     loadApps()
     loadIsolation()
@@ -368,12 +368,14 @@ class SpaceDetailViewModel(
    * refused, never left at the state it was asked for.
    */
   private fun showInstalls(records: Map<String, OperationRecord<AppInstallState>>) {
-    _install.value =
-      records
-        .filterKeys { it.startsWith(SpaceOperationKeys.installPrefix(_space.value.id)) }
-        .mapValues { (_, record) ->
-          if (record.error == null) record.state else AppInstallState.Failed(record.error)
-        }
+    val prefix = SpaceOperationKeys.installPrefix(_space.value.id)
+    val shown = mutableMapOf<String, AppInstallState>()
+    for ((key, record) in records) {
+      if (!key.startsWith(prefix)) continue
+      val error = record.error
+      shown[key] = if (error == null) record.state else AppInstallState.Failed(error)
+    }
+    _install.value = shown
   }
 
   private companion object {
