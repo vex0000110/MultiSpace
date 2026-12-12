@@ -4,6 +4,7 @@ import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.UserManager
 import com.vex.multispace.admin.ProfilePostProvisioner
 import com.vex.multispace.domain.gateway.BridgeResult
@@ -50,6 +51,10 @@ class AndroidSelfCheck(
    * rather than as "not installed".
    */
   override suspend fun ourAppInSpace(userSerial: Long): Result<Boolean> {
+    // Extra users cannot exist below Android 9 either, so there is nothing to look inside.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+      return Result.failure(DomainException(DomainError.UnsupportedOnThisAndroid))
+    }
     val policy =
       context.getSystemService(DevicePolicyManager::class.java)
         ?: return Result.failure(DomainException(DomainError.Unexpected("NO_DEVICE_POLICY")))
