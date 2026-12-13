@@ -373,7 +373,8 @@ class SpaceDetailViewModel(
     for ((key, record) in records) {
       if (!key.startsWith(prefix)) continue
       val error = record.error
-      shown[key] = if (error == null) record.state else AppInstallState.Failed(error)
+      // The screen asks by package name, so the space's part of the key must not leak into it.
+      shown[key.removePrefix(prefix)] = if (error == null) record.state else AppInstallState.Failed(error)
     }
     _install.value = shown
   }
