@@ -1,11 +1,11 @@
 [versions]
 agp = "9.1.1"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 coreKtx = "1.18.0"
 activityCompose = "1.10.1"
 lifecycle = "2.8.7"
 composeBom = "2024.09.00"
-coroutines = "1.10.2"
+coroutines = "1.11.0"
 junit = "4.13.2"
 zxing = "3.5.3"
 androidxTestJunit = "1.2.1"
