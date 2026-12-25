@@ -7,7 +7,7 @@ lifecycle = "2.8.7"
 composeBom = "2024.09.00"
 coroutines = "1.10.2"
 junit = "4.13.2"
-zxing = "3.5.3"
+zxing = "3.5.4"
 androidxTestJunit = "1.2.1"
 androidxTestRunner = "1.6.2"
 
